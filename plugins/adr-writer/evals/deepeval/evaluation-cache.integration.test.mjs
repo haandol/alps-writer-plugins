@@ -526,3 +526,79 @@ test("a fixture inside this repository's work tree never sees the outer reposito
     rmSync(out, { recursive: true, force: true });
   }
 });
+
+test("a confirmation model checks a routine failure once, and errors still repeat on the routine model", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-"));
+  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+  const models = [];
+  let fail = false;
+  let outputs = 0;
+  const run = (args) =>
+    main(["--live", "--no-reuse", "--out", path.join(root, `run-${++outputs}`), ...args], {
+      cases: [item],
+      isNew: () => false,
+      clientVersion: "client-test",
+      target: async ({ model }) => {
+        models.push(model);
+        if (fail) throw new Error("provider unavailable");
+        return { text: response, models: [model ?? "default"], costUSD: 0.1 };
+      },
+      // The routine model fails; the confirmation model passes.
+      judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
+    });
+  try {
+    const confirmed = await run(["--model", "sonnet-stub", "--confirm-model", "opus-stub"]);
+    assert.deepEqual(models, ["sonnet-stub", "opus-stub"], "one confirmation, no routine repeats");
+    assert.deepEqual(
+      confirmed.report.runs.map((r) => [r.verdict, r.confirmation ?? null]),
+      [
+        ["NOT_PROVEN", null],
+        ["PASS", "opus-stub"],
+      ],
+    );
+    models.length = 0;
+    fail = true;
+    const errored = await run(["--model", "sonnet-stub", "--confirm-model", "opus-stub"]);
+    assert.deepEqual(models, ["sonnet-stub", "sonnet-stub", "sonnet-stub"]);
+    assert.ok(errored.report.runs.every((r) => r.verdict === "ERROR" && !r.confirmation));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a change defers uncached response cases only a wide shared-file rule selected", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "eval-defer-"));
+  const all = await catalog();
+  const report = all.find((c) => c.skill === "report-writer" && c.type === "classification");
+  const unrelated = all.find((c) => c.id === "impl-high-load-keeps-progress");
+  const cache = openCache(path.join(root, "cache"));
+  const prepare = (extra = []) =>
+    main(
+      ["--prepare", "--changed", "HEAD", "--out", path.join(root, `p-${extra.length}`), ...extra],
+      {
+        cases: [report, unrelated],
+        cache,
+        changedPaths: ["shared/report-writer/SKILL.md"],
+        probes: [],
+        target: async () => assert.fail("preparation never calls the target"),
+        judge: async () => assert.fail("preparation never calls the judge"),
+      },
+    );
+  try {
+    const narrow = await prepare();
+    assert.deepEqual(narrow.report.selection.deferred, [unrelated.id]);
+    assert.deepEqual(
+      narrow.report.runs.map((r) => r.caseId),
+      [report.id],
+      "the report-writer case still runs",
+    );
+    const wide = await prepare(["--no-defer"]);
+    assert.deepEqual(wide.report.selection.deferred, []);
+    assert.deepEqual(
+      new Set(wide.report.runs.map((r) => r.caseId)),
+      new Set([report.id, unrelated.id]),
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

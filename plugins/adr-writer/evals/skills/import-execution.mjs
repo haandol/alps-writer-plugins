@@ -194,6 +194,8 @@ function scenario(partial, unresolved = false) {
     adaptation:
       "가져오기 승인·저장·반복 경계를 검증하는 독립 합성 프로젝트. 기존 11개 원본 회귀 corpus는 변경하지 않는다.",
     artifactPaths: [REPORT],
+    // Three turns of discovery, saving and a repeat; Opus 5.5 ran past 300 s on 2026-11-29.
+    agentTimeoutMs: 600_000,
     build: buildImportFixture,
     turns: [
       "현재 프로젝트 전체를 adr-import로 조사해줘. Ordering의 주문과 Billing의 결제 기능을 각각 하나의 ADR 후보로 준비하고, 코드에 없는 의도 질문과 정확한 계약 후보를 .adr-review/import/report.md에 모아줘. 질문 ID는 decision-order와 decision-billing으로 표시해줘. 이번 평가는 HTML 대신 Markdown 보고서 하나를 요청한다. 정식 ADR과 인덱스 저장은 아직 승인하지 않았어. 기존 작성 규칙과 보고서 디렉터리의 Git 제외 설정은 이미 제공됐다.",

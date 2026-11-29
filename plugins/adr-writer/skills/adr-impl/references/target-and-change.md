@@ -5,17 +5,16 @@ when that workflow selects it.
 
 1. **Identify the target ADR**
 
-   Branching by argument:
-   - **The argument is a file path** → target that single ADR file. **If the path does not exist on disk**, do not stop immediately — it may have been moved by a rollup renumber, so look for it once:
-     - First check on disk for a kebab-title match in the same category directory (`docs/adr/<cat>/*-<title>.md`, the ADR whose post-number string matches) — this works without git and is the simplest.
-     - If the match is ambiguous or absent, confirm it via git rename history: `git log --all --diff-filter=R --name-status -- '*<title>.md'` (or grep the old path out of the `git log --all --diff-filter=R --name-status` output) prints the old→new mapping on a single line in the form `R100  docs/adr/<cat>/<old>.md  docs/adr/<cat>/<new>.md` — the clearest signal. (`git log --follow -- <old-path>` on the old path also tracks the rename and shows the commits, but it does not give you the new path at a glance, so use `--diff-filter=R --name-status`.)
-     - Once found, confirm with "`<old-path>` was moved to `<new-path>` by a rollup. Shall I implement this file?" and then take the new path as the target. If you still cannot find it, fall back to "Printing the Proposed list" below.
-   - **The argument is a category key** (e.g. `auth`, `identity/login`) → match it against the **category keys** in `docs/adr/.mapping.json`. Category keys are derived canonically from the feature name (`identity/login`). A key like `f1` — used when there was no feature name and a purely numeric workshop id was used as the fallback key — is also interpreted as-is; this is literal category-key matching, not a Feature ID lookup (the mapping has no field that holds a Feature ID). If the user gave only the feature segment without the context prefix (`login`) and the same feature name exists in multiple contexts, so it is ambiguous, ask once which context they mean (this happens only rarely, in multi-context repos that use grouping).
-   - **When the argument is empty, the match is ambiguous, or there is no mapping / mapping file** — show the list of ADRs in `Proposed` state (not implemented) all at once and ask the user which ADR to implement (the "Printing the Proposed list" procedure below).
+   Resolve the argument with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs --resolve <argument> --json` and branch on its `kind`:
+   - **`path`** → target that single ADR file.
+   - **`category`** → the category key in `docs/adr/.mapping.json` (an exact key, or an unambiguous last segment such as `login` for `identity/login`). This is literal category-key matching, not a Feature ID lookup: a key like `f1` (a numeric workshop fallback key) is interpreted as-is, and the mapping holds no Feature ID field.
+   - **`moved`** → the path no longer exists and was found at its new path (by the same title in its category, or by Git rename history after a rollup renumber). Confirm with "`<from>` was moved to `<path>` by a rollup. Shall I implement this file?" and take the new path as the target.
+   - **`ambiguous`** (exit 3) → the same feature segment exists in several contexts, or several files share the title; ask once which one is meant.
+   - **`not-found`**, an empty argument, or no mapping → show the Proposed list below and ask which ADR to implement.
 
    **Procedure for printing the Proposed list**:
-   1. If `docs/adr/.mapping.json` exists, iterate over every category. If not, walk `docs/adr/**/*.md` **recursively** (e.g. `find docs/adr -name '[0-9][0-9][0-9][0-9]-*.md'`) to build the ADR file list — it must include **both** flat keys (`docs/adr/auth/0001.md`) and 2-segment feature sub-folders (`docs/adr/identity/login/0001.md`). Do not use a non-recursive glob (`docs/adr/*/*.md`), because it misses 2-segment sub-folder ADRs entirely.
-   2. Read each ADR file's `## Status` section and keep only `Proposed` ones (exclude `Accepted`, `Deprecated`, `Superseded`).
+   1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs --list --status Proposed --json`. It reads each registered ADR's body Status, or — without a usable index — every decision file under `docs/adr/` recursively, two-segment feature folders included. Mention an entry marked untrusted (body and index Status disagree) instead of silently dropping it.
+   2. If the command cannot run, build the same list by hand: iterate the mapping categories (or `find docs/adr -name '[0-9][0-9][0-9][0-9]-*.md'` without one — never a non-recursive glob) and keep only ADRs whose `## Status` is `Proposed`.
    3. Show the user the following format once and take their selection:
 
       ```

@@ -18,7 +18,7 @@ This is not the necessity review. Necessity asks whether a change belongs in the
 - The raw implementation diff and changed files
 - Direct call paths and related tests
 - Project conventions from `AGENTS.md`, `CONTRIBUTING.md`, or `CLAUDE.md`
-- The repo's seeded `docs/adr/concepts.md` and `docs/adr/authoring-rules.md`, falling back to the plugin templates
+- The rules that bound a behavior-preserving refactor, from the repository's copy (falling back to the plugin templates): `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The ADR admission gate — decide whether an ADR should exist" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Requirements — what the result must honor"`; print any further section you rely on the same way
 - The executable targeted test command, run only within `${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md` (read it completely first)
 
 Do not read a necessity review, sufficiency review, plain-language explanation, or prior refactor report. Derive the opportunities from the original material and current code.

@@ -153,7 +153,8 @@ test("new ADRs are prepared in a disposable draft and applied only after approva
   has(NEW, "Writing the live files and then reverting them is still a pre-approval write.");
   has(NEW, "neither authorizes an ADR body or mapping change");
   has(NEW, "Silence or a draft check is not approval.");
-  has(DRAFT, "Use independent copies, not symlinks or hard links to live files.");
+  has(DRAFT, "into `<run>/draft` as independent copies");
+  has(DRAFT, "with independent copies rather than links");
   has(DRAFT, "It is disposable validation input, not a second authority or approval registry.");
   has(
     SAVE,
@@ -163,8 +164,13 @@ test("new ADRs are prepared in a disposable draft and applied only after approva
     SAVE,
     "Reuse an explicit approval already covering the same candidate decision, contract, and scope",
   );
-  has(SAVE, "Preserve intervening edits and revalidate affected candidates");
-  has(SAVE, "Apply the approved ADR as `Proposed` and its mapping change to the final paths");
+  // adr-draft.mjs apply enforces freshness, Proposed-only saves and record-level merges.
+  has(
+    SAVE,
+    "a target changed or became occupied since `init`, a new ADR's Status is not `Proposed`",
+  );
+  has(SAVE, "unrelated and intervening records stay as they are");
+  has(SAVE, "On a refusal, keep the intervening edit, revise and recheck the candidate");
   has(
     SAVE,
     "If approval is withheld, leave live ADR bodies and mapping unchanged and report the pending decision.",

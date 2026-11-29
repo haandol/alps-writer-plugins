@@ -139,6 +139,275 @@ export function hasCycle(mapping) {
   return cyclic;
 }
 
+const dependsOnOf = (entry) => (Array.isArray(entry?.dependsOn) ? entry.dependsOn : []);
+
+// The categories entangled in each multi-category dependsOn cycle: every strongly
+// connected group of two or more categories, each sorted, so a report can name them.
+// A self-edge is selfEdges' finding and is not repeated here.
+export function dependsOnCycles(mapping) {
+  const g = mapping?.categories || {};
+  const index = new Map();
+  const low = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const groups = [];
+  const visit = (n) => {
+    index.set(n, index.size);
+    low.set(n, index.get(n));
+    stack.push(n);
+    onStack.add(n);
+    for (const m of [...dependsOnOf(g[n])].sort()) {
+      if (!g[m]) continue;
+      if (!index.has(m)) {
+        visit(m);
+        low.set(n, Math.min(low.get(n), low.get(m)));
+      } else if (onStack.has(m)) low.set(n, Math.min(low.get(n), index.get(m)));
+    }
+    if (low.get(n) !== index.get(n)) return;
+    const group = [];
+    let m;
+    do {
+      m = stack.pop();
+      onStack.delete(m);
+      group.push(m);
+    } while (m !== n);
+    if (group.length > 1) groups.push(group.sort());
+  };
+  for (const n of Object.keys(g).sort()) if (!index.has(n)) visit(n);
+  return groups.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+}
+
+// ── Implementation prerequisite gate (adr-impl references/dependencies.md) ──
+// The gate walks dependsOn hop by hop from the targets. A prerequisite category is
+// dangling when it has no index entry or not one ADR file on disk; it is complete
+// when none of its ADRs is Proposed and at least one is Accepted. A category that
+// holds only retired ADRs has no current decision, so the gate cannot call it
+// complete and asks for a repair instead of guessing. The walk reads each visited
+// ADR's body Status (the record the index mirrors) through `statusOf`.
+
+/**
+ * @param {object|null} mapping the parsed ADR index, or null when there is none
+ * @param {string[]} targets the category keys about to be implemented or promoted
+ * @param {{adrExists: (path: string) => boolean, statusOf: (path: string) => string|null}} io
+ * @returns {{state: "ready"|"blocked"|"repair"|"skipped", targets: object[],
+ *   categories: object, dangling: object[], cycles: string[][], mismatches: object[],
+ *   noCurrent: string[], proposed: string[], order: string[], toImplement: string[]}}
+ */
+export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
+  const gate = {
+    state: "ready",
+    targets: [],
+    categories: {},
+    dangling: [],
+    cycles: [],
+    mismatches: [],
+    noCurrent: [],
+    proposed: [],
+    order: [],
+    toImplement: [],
+  };
+  const cats = mapping?.categories;
+  if (!cats || typeof cats !== "object" || Array.isArray(cats)) {
+    gate.state = "skipped";
+    gate.targets = targets.map((category) => ({ category, declared: "no-mapping" }));
+    return gate;
+  }
+  const targetSet = new Set(targets);
+  for (const category of targets) {
+    const entry = cats[category];
+    const declared = !entry
+      ? "no-entry"
+      : !("dependsOn" in entry)
+        ? "undeclared"
+        : !Array.isArray(entry.dependsOn)
+          ? "invalid"
+          : entry.dependsOn.length === 0
+            ? "empty"
+            : "listed";
+    gate.targets.push({ category, declared });
+  }
+
+  const describe = (key) => {
+    const adrs = [];
+    for (const record of Array.isArray(cats[key]?.adrs) ? cats[key].adrs : []) {
+      if (typeof record?.path !== "string" || !adrExists(record.path)) continue;
+      const body = statusOf(record.path);
+      if (!targetSet.has(key) && body !== record.status)
+        gate.mismatches.push({ category: key, path: record.path, body, index: record.status });
+      adrs.push({ path: record.path, status: body ?? record.status ?? null });
+    }
+    const kinds = adrs.map((adr) => statusKind(adr.status));
+    const status =
+      adrs.length === 0
+        ? null
+        : kinds.includes("Proposed")
+          ? "proposed"
+          : kinds.includes("Accepted")
+            ? "accepted"
+            : "no-current";
+    return { status, adrs };
+  };
+
+  // Depth-first from each target in key order, so the order does not follow the
+  // order the targets were typed in; post-order puts the deepest prerequisite first.
+  const seen = new Set();
+  const walk = (key, via) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    if (!cats[key]) {
+      gate.dangling.push({ category: key, via, reason: "no-entry" });
+      return;
+    }
+    const info = describe(key);
+    gate.categories[key] = info;
+    if (info.status === null) {
+      gate.dangling.push({ category: key, via, reason: "no-adr-file" });
+      return;
+    }
+    for (const next of [...dependsOnOf(cats[key])].sort()) walk(next, [...via, next]);
+    gate.order.push(key);
+  };
+  for (const category of [...targets].sort()) if (cats[category]) walk(category, [category]);
+
+  const reached = new Set(Object.keys(gate.categories));
+  gate.cycles = [
+    ...selfEdges(mapping)
+      .filter((key) => reached.has(key))
+      .map((key) => [key]),
+    ...dependsOnCycles(mapping).filter((group) => reached.has(group[0])),
+  ];
+  for (const key of gate.order) {
+    if (targetSet.has(key)) continue;
+    const { status } = gate.categories[key];
+    if (status === "proposed") gate.proposed.push(key);
+    else if (status === "no-current") gate.noCurrent.push(key);
+  }
+  gate.toImplement = gate.order.filter((key) => gate.categories[key].status === "proposed");
+  if (gate.targets.every((t) => t.declared === "no-entry")) gate.state = "skipped";
+  if (
+    gate.dangling.length ||
+    gate.cycles.length ||
+    gate.mismatches.length ||
+    gate.noCurrent.length ||
+    gate.targets.some((t) => t.declared === "invalid")
+  )
+    gate.state = "repair";
+  else if (gate.proposed.length) gate.state = "blocked";
+  return gate;
+}
+
+/** The gate's findings as report lines, each naming what resolves it. */
+export function prerequisiteGateLines(gate) {
+  const lines = [];
+  const code = (key) => `\`${key}\``;
+  for (const { category, declared } of gate.targets) {
+    if (declared === "no-mapping")
+      lines.push(
+        `${code(category)}: there is no ADR index, so no prerequisite can be checked; record dependsOn in .mapping.json or run /feature-to-adr to add the order.`,
+      );
+    else if (declared === "no-entry")
+      lines.push(
+        `${code(category)}: the ADR index has no entry for this category, so no prerequisite can be checked; add its entry and dependsOn to .mapping.json.`,
+      );
+    else if (declared === "invalid")
+      lines.push(
+        `${code(category)}: dependsOn is not a list of category keys; repair it in .mapping.json before implementing.`,
+      );
+    else if (declared === "undeclared")
+      lines.push(
+        `${code(category)}: dependsOn is not declared, so no prerequisite was checked; if it has prerequisite ADRs, record them in .mapping.json dependsOn or through /feature-to-adr.`,
+      );
+  }
+  for (const { category, via, reason } of gate.dangling)
+    lines.push(
+      `${via.map(code).join(" → ")}: ${code(category)} ${
+        reason === "no-entry" ? "has no ADR index entry" : "has no ADR file on disk"
+      }; repair dependsOn or the index entry before implementing (do not create a placeholder ADR).`,
+    );
+  for (const group of gate.cycles)
+    lines.push(
+      `${group.length === 1 ? `${code(group[0])} depends on itself` : `dependsOn cycle: ${group.map(code).join(" ↔ ")}`}; correct the dependency model in .mapping.json before implementing.`,
+    );
+  for (const { path: file, body, index } of gate.mismatches)
+    lines.push(
+      `${file}: body Status "${body ?? ""}" and index status "${index ?? ""}" differ; make them agree before trusting the gate.`,
+    );
+  for (const key of gate.noCurrent)
+    lines.push(
+      `${code(key)} holds no Proposed or Accepted ADR, so the gate cannot tell whether it is satisfied; ask the user whether to remove the dependsOn link or record a current decision.`,
+    );
+  for (const key of gate.proposed) {
+    const files = gate.categories[key].adrs
+      .filter((adr) => statusKind(adr.status) === "Proposed")
+      .map((adr) => adr.path);
+    lines.push(`${code(key)} is Proposed (${files.join(", ")}); implement it first.`);
+  }
+  if (gate.order.length > 1 && !gate.cycles.length)
+    lines.push(`Implementation order: ${gate.order.map(code).join(" → ")}.`);
+  return lines;
+}
+
+// ── Status lifecycle (concepts.md "Status") ──────────────────────────────
+// The transitions the cycle makes. Writing the same value again is not a
+// transition (a summary refresh); every other move is refused.
+export const STATUS_TRANSITIONS = Object.freeze({
+  Proposed: Object.freeze(["Accepted", "Deprecated", "Superseded"]),
+  Accepted: Object.freeze(["Proposed", "Deprecated", "Superseded"]),
+  Deprecated: Object.freeze([]),
+  Superseded: Object.freeze([]),
+});
+
+/** The lifecycle state a valid Status value names, or null. */
+export function statusKind(statusValue) {
+  const status = classifyStatus(statusValue);
+  return status.ok ? /^(Proposed|Accepted|Deprecated|Superseded)\b/.exec(status.value)[1] : null;
+}
+
+/** Why moving from one Status value to another is not a lifecycle transition, or null. */
+export function statusTransitionError(from, to) {
+  const target = statusKind(to);
+  if (!target) return `"${to}" is not a valid Status value`;
+  const current = statusKind(from);
+  if (!current)
+    return target === "Proposed"
+      ? null
+      : `the current Status "${from}" is not a valid value; transition it to Proposed first, then let /adr-impl promote it after its review`;
+  if (current === target) {
+    if (from.trim() === to.trim()) return null;
+    return current === "Accepted"
+      ? `the ADR is already ${from.trim()}; re-dating is not a transition. A changed decision returns to Proposed and is promoted again after its review`
+      : `the ADR is already ${current}; keep its recorded value "${from.trim()}"`;
+  }
+  if (STATUS_TRANSITIONS[current].includes(target)) return null;
+  return `a ${current} ADR is final; record the new decision with /adr-new instead of reviving it`;
+}
+
+/**
+ * Why the date in a dated Status value is not a real calendar day on or before
+ * `today` (one day of slack for time zones), or null. `today` is YYYY-MM-DD.
+ */
+export function statusDateError(statusValue, today) {
+  const match = /\((\d{4})-(\d{2})-(\d{2})\)$/.exec(String(statusValue ?? "").trim());
+  if (!match) return null;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const stated = `${match[1]}-${match[2]}-${match[3]}`;
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  )
+    return `${stated} is not a calendar date`;
+  if (today) {
+    const latest = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    if (stated > latest)
+      return `${stated} is later than today (${today}); record the transition date`;
+  }
+  return null;
+}
+
 // ── Status line (R1 enum/format half) ────────────────────────────────────
 // The code-reality half of R1 ("does the described behavior exist in code?")
 // is LLM/adr-sync territory; only the closed vocabulary + date convention is
@@ -607,7 +876,33 @@ export function validateMappingShape(mapping) {
     err("dependson-dangling", `dependsOn references a missing category key: ${d}`);
   for (const k of selfEdges(mapping))
     err("dependson-self-edge", `category "${k}" depends on itself`);
-  if (hasCycle(mapping)) err("dependson-cycle", "dependsOn graph has a cycle (not a DAG)");
+  // A prerequisite the gate cannot satisfy because its category holds no ADR record.
+  for (const [k, e] of Object.entries(cats))
+    for (const d of dependsOnOf(e))
+      if (cats[d] && (!Array.isArray(cats[d].adrs) || cats[d].adrs.length === 0))
+        warn(
+          "dependson-empty-target",
+          `category "${k}" depends on "${d}", which holds no ADR record; the prerequisite gate treats it as dangling — repair dependsOn or record the prerequisite decision (no placeholder ADR)`,
+        );
+  // Completion order: an Accepted dependent above a Proposed prerequisite.
+  const kinds = (key) =>
+    (Array.isArray(cats[key]?.adrs) ? cats[key].adrs : []).map((r) => statusKind(r?.status));
+  for (const [k, e] of Object.entries(cats)) {
+    if (!kinds(k).includes("Accepted")) continue;
+    for (const d of dependsOnOf(e))
+      if (d !== k && cats[d] && kinds(d).includes("Proposed"))
+        warn(
+          "dependson-status-inversion",
+          `category "${k}" has Accepted ADRs but its prerequisite "${d}" is Proposed; implement "${d}" (/adr-impl ${d}) and recheck that "${k}" still holds`,
+        );
+  }
+  if (hasCycle(mapping)) {
+    const cycles = dependsOnCycles(mapping).map((group) => group.join(" ↔ "));
+    err(
+      "dependson-cycle",
+      `dependsOn graph has a cycle (not a DAG)${cycles.length ? `: ${cycles.join("; ")}` : ""}`,
+    );
+  }
 
   return issues;
 }

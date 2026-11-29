@@ -392,15 +392,28 @@ export function makeTools({
     },
     run_check: {
       description:
-        "Run read-only local checks: structure, invariants, rollup-references (the shipped pre-repoint finder), or policy-tests. This tool never changes ADR Status. No arbitrary shell or network commands.",
+        "Run read-only local checks and shipped read-only commands: structure, invariants, rollup-references (the shipped pre-repoint finder), policy-tests, rule-sections (scripts/rule-sections.mjs; sections as newline-separated doc#heading), prerequisites (scripts/adr-prerequisites.mjs; categories space-separated), adr-list (adr-search.mjs --list, optional status) or adr-resolve (adr-search.mjs --resolve target). This tool never changes ADR Status. No arbitrary shell or network commands.",
       fields: {
         kind: {
           type: "string",
-          enum: ["structure", "invariants", "rollup-references", "policy-tests"],
+          enum: [
+            "structure",
+            "invariants",
+            "rollup-references",
+            "policy-tests",
+            "rule-sections",
+            "prerequisites",
+            "adr-list",
+            "adr-resolve",
+          ],
         },
         category: { type: "string" },
         removed: { type: "string" },
         renumbered: { type: "string" },
+        sections: { type: "string" },
+        categories: { type: "string" },
+        status: { type: "string" },
+        target: { type: "string" },
         ...(draftRoot
           ? {
               draft: {
@@ -412,7 +425,17 @@ export function makeTools({
           : {}),
       },
       required: ["kind"],
-      run({ kind, category, removed = "", renumbered = "", draft = false }) {
+      run({
+        kind,
+        category,
+        removed = "",
+        renumbered = "",
+        draft = false,
+        sections = "",
+        categories = "",
+        status,
+        target = "",
+      }) {
         if (typeof draft !== "boolean" || (draft && (!draftRoot || kind !== "structure")))
           throw new Error("draft checks require the declared draft and kind=structure");
         const checkRoot = draft ? confined(root, draftRoot) : root;
@@ -446,6 +469,41 @@ export function makeTools({
           ];
         } else if (kind === "policy-tests") {
           args = ["test", "./test/policy.test.mjs"];
+        } else if (kind === "rule-sections") {
+          const requests = sections
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+          if (
+            !requests.length ||
+            requests.length > 20 ||
+            requests.some(
+              (r) => !/^(README|concepts|authoring-rules|structure)\.md#[^\n]{1,200}$/.test(r),
+            )
+          )
+            throw new Error("sections must be 1-20 lines of <seeded rule doc>#<heading>");
+          args = [path.join(checkerRoot, "scripts/rule-sections.mjs"), "--toc", ...requests];
+        } else if (kind === "prerequisites") {
+          const keys = categories.split(/\s+/).filter(Boolean);
+          if (!keys.length || keys.some((k) => !/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(k)))
+            throw new Error("categories must be space-separated category keys");
+          args = [path.join(checkerRoot, "scripts/adr-prerequisites.mjs"), ...keys];
+        } else if (kind === "adr-list") {
+          if (
+            status !== undefined &&
+            !["Proposed", "Accepted", "Deprecated", "Superseded"].includes(status)
+          )
+            throw new Error("invalid status");
+          args = [
+            path.join(checkerRoot, "scripts/adr-search.mjs"),
+            "--list",
+            ...(status ? ["--status", status] : []),
+            "--json",
+          ];
+        } else if (kind === "adr-resolve") {
+          if (!target || target.length > 300 || !/^[A-Za-z0-9/._-]+$/.test(target))
+            throw new Error("invalid target");
+          args = [path.join(checkerRoot, "scripts/adr-search.mjs"), "--resolve", target, "--json"];
         } else {
           throw new Error("unknown local check");
         }

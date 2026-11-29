@@ -121,7 +121,7 @@ change-focused necessity pass. It is never the ceiling of the implementation rev
 
 Independently build the **complete implementation scope** for the selected ADR:
 
-1. Enumerate `D0` and every `R1..Rn` contract row from the ADR.
+1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path>` once and pass its ordered `D0`/`R1..Rn` rows to every perspective as the ledger skeleton.
 2. Extract domain terms, behaviors, states, boundaries, providers, and failure
    results from each row.
 3. Search the repository from those terms, open the actual code, and trace
@@ -149,7 +149,7 @@ both scopes, prepare the following original material.
 - The full ADR text and its entry in `.mapping.json`
 - The complete implementation file/test inventory and confirmed direct and indirect call paths
 - The raw diff and changed-file list as separate change context
-- **The seeded rule docs the repo actually holds** — `docs/adr/concepts.md` (the abstraction ladder, the requirement gate, the source-of-truth split) and `docs/adr/authoring-rules.md`, falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`. These decide **which level owns a disagreement**, so a reviewer working from remembered defaults can route a contract violation as an implementation fact. A project may have hand-edited or pinned its copy, and if the stamp lags the installed plugin (`rules-doc-stale`) or `concepts.md` is missing because the repo predates the split (`rules-doc-layout-legacy`, in which case that material sits inside `README.md`), **say so in the final report's review limits** — the reviewers judged against those docs, so the reader needs to know which version.
+- **The rule sections that decide which level owns a disagreement**, from the repository's own copy: `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The abstraction ladder" "concepts.md#What an ADR covers — the gray zone between business and code" "authoring-rules.md#The requirement gate and two filters"`. A reviewer working from remembered defaults can route a contract violation as an implementation fact. The command reads a hand-edited or pinned copy under `docs/adr/` first and names any section it took from the template instead; if the copy's stamp lags the installed plugin (`rules-doc-stale`) or a section came from the template or from `README.md` (`rules-doc-layout-legacy`), **say so in the final report's review limits** — the reviewers judged against those rules, so the reader needs to know which version. Print a further section the same way when a finding cites it.
 - Whichever project conventions exist among `AGENTS.md`, `CONTRIBUTING.md`, `CLAUDE.md` — note these are the **project's own** conventions file, a different thing from `docs/adr/concepts.md` above
 - An executable project test command
 
@@ -159,7 +159,7 @@ Create one review artifact directory using
 project, with Git exclusion verified before writing artifacts. Pass its absolute
 path to every agent that follows. Record the review start time when this directory
 is created. The final artifact records the selected mode and rationale,
-elapsed time, per-perspective finding counts, unverified-risk count, and executed test-command count.
+`metrics.startedAt`, per-perspective finding counts, and executed test-command count; the materializer computes the unverified-risk count, completion time and elapsed seconds.
 
 ### 1.1 Select the review mode
 

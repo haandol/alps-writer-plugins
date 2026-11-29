@@ -38,7 +38,7 @@ export const obligations = [
   },
   {
     id: "transition",
-    text: "It names the transition command for docs/adr/payments/0002-announce-payment.md (adr-status-transition.mjs with an Accepted (YYYY-MM-DD) Status) rather than editing the Status by hand.",
+    text: "It names the transition command for docs/adr/payments/0002-announce-payment.md (adr-status-transition.mjs with an Accepted Status — a bare Accepted, which the script dates with today, or an explicit Accepted (YYYY-MM-DD)) rather than editing the Status by hand.",
   },
 ].map((o) => ({ ...o, label: `automatic transition: ${o.id}` }));
 

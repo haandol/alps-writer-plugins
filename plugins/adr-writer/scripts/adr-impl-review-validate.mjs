@@ -4,6 +4,7 @@ import { reviewCodeGroups } from "./adr-impl-review-prose.mjs";
 
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   CATEGORY_NAMES,
   COVERAGE_STATUS_LABELS,
@@ -208,7 +209,7 @@ function resolveAdrPath(artifactDir, value) {
   return path.resolve(artifactDir, value);
 }
 
-function expectedContractRows(artifactDir, adrValue, errors) {
+export function expectedContractRows(artifactDir, adrValue, errors) {
   const adrPath = resolveAdrPath(artifactDir, adrValue);
   if (!adrPath || !existsSync(adrPath)) {
     errors.push(
@@ -1382,4 +1383,16 @@ function main() {
   process.stdout.write("ADR implementation review artifacts are valid\n");
 }
 
-main();
+// The materializer imports the contract-row derivation; only a direct run validates.
+function invokedDirectly() {
+  try {
+    return (
+      Boolean(process.argv[1]) &&
+      import.meta.url === pathToFileURL(realpathSync(path.resolve(process.argv[1]))).href
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (invokedDirectly()) main();

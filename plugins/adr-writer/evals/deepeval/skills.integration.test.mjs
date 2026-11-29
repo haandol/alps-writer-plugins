@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
-import { main, parseSkillsArgs, selectImpacted } from "../skills/run.mjs";
+import { main, parseSkillsArgs, REGRESSION_MODEL, selectImpacted } from "../skills/run.mjs";
 import { catalog, skillCatalog, checkReferences, PLUGIN } from "../skills/catalog.mjs";
 import { routingCases } from "../skills/catalog.mjs";
 import { comparePairs } from "../skills/metrics.mjs";
@@ -241,7 +241,7 @@ test("unified CLI rejects ambiguous live intent and undefined comparison conditi
   assert.equal(parseSkillsArgs([]).runs, "auto");
   assert.equal(parseSkillsArgs(["--runs", "2"]).runs, 2);
   // Routine regression targets a lower-cost model; a release check runs the default fresh.
-  assert.equal(parseSkillsArgs([]).model, "sonnet");
+  assert.equal(parseSkillsArgs([]).model, REGRESSION_MODEL);
   assert.equal(parseSkillsArgs(["--model", "opus"]).model, "opus");
   assert.equal(parseSkillsArgs(["--release"]).model, undefined);
   assert.equal(parseSkillsArgs(["--release"])["no-reuse"], true);

@@ -51,15 +51,18 @@ candidates and confirm the changed decision or contract. Reuse an explicit
 approval already covering the same candidate decision, contract, and scope;
 validation alone does not require another confirmation.
 
-Before applying, recheck the target path, existing decision owners, and affected
-mapping records against the drafting baseline. Preserve intervening edits and
-revalidate affected candidates; if a path is occupied or ownership changed,
-resolve it before writing. Ask again only for a changed decision, contract, or
-approval scope. Apply the approved ADR as `Proposed` and its mapping change to
-the final paths, together with any approved supporting-document changes. Do not
-replace the entire live tree or overwrite unrelated mapping records from the
-draft snapshot. Verify the final document structure, links, and mapping agreement
-from the repository root. Preserve the approved ADR as the implementation
+Apply the approved draft with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-draft.mjs apply --run <run>`. It writes nothing when
+a target changed or became occupied since `init`, a new ADR's Status is not
+`Proposed`, an ADR lacks its matching index record, or the current index changed the
+same field or record the draft changed. Otherwise it merges the index record by
+record into the current one — unrelated and intervening records stay as they are —
+writes the ADRs and approved supporting documents together or not at all, never
+deletes, and runs the structure lint from the repository root. On a refusal, keep
+the intervening edit, revise and recheck the candidate, and ask again only for a
+changed decision, contract, or approval scope. Without the command (a host-supplied
+workspace), make the same checks by hand: recheck target paths, decision owners and
+affected mapping records against the drafting baseline, apply only the approved
+files and records, and verify the structure from the repository root. Preserve the approved ADR as the implementation
 baseline; after code and review pass, `/adr-impl` promotes it without another
 routine confirmation. If approval is withheld, leave live ADR bodies and mapping
 unchanged and report the pending decision.

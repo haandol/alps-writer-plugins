@@ -46,7 +46,7 @@ model.
 
 ### 1. Fix the scope
 
-- **No argument** → every ADR on disk. Enumerate `docs/adr/**/NNNN-*.md` **recursively** (e.g. `find docs/adr -name '[0-9][0-9][0-9][0-9]-*.md'`) so both flat keys (`docs/adr/auth/0001-x.md`) and two-segment feature sub-folders (`docs/adr/identity/login/0001-x.md`) are included. A non-recursive glob (`docs/adr/*/*.md`) silently misses the sub-folder ADRs.
+- **No argument** → every ADR on disk. Take the list from the step 2 harness run with `--json`: its `documents` array holds every `docs/adr/**/NNNN-*.md` found recursively, registered or not, flat keys (`docs/adr/auth/0001-x.md`) and two-segment feature sub-folders (`docs/adr/identity/login/0001-x.md`) alike. Without the harness, use `find docs/adr -name '[0-9][0-9][0-9][0-9]-*.md'`; a non-recursive glob (`docs/adr/*/*.md`) silently misses the sub-folder ADRs.
 - **A category key** (`auth`, `identity/login`) → the ADRs in that category.
 - **An ADR file path** → that one ADR.
 - `decision-log.md` is a convention file, not an ADR (`structure.md` "Decision log") — exclude it from the sweep. It gets its own lightweight check in step 5.
@@ -129,7 +129,7 @@ A per-ADR punch list is just N separate reviews. What a sweep adds is what only 
 
 ### 5. Companion checks (cheap, and only where they need no code)
 
-- **`decision-log.md`** in each selected category of a category review or sweep, if present — the harness already verifies its ADR pointers resolve (`decision-log-link-broken`), so trust that and only check by eye that no old ADR number is embedded in the prose, no PRD is cited, and it holds no duplicated current state or implementation constants (`authoring-rules.md` "Decision log").
+- **`decision-log.md`** in each selected category of a category review or sweep, if present — the harness already verifies its ADR pointers resolve (`decision-log-link-broken`) and reports PRD citations (`decision-log-prd-reference`), so trust that and only check by eye that no old ADR number is embedded in the prose and it holds no duplicated current state or implementation constants (`authoring-rules.md` "Decision log").
 - **Index hygiene** is fully covered by the step 2 harness (mapping↔disk, status↔body, `dependsOn` integrity) — report its result rather than re-checking.
 - **Rule-doc health leads the report, above the per-ADR findings.** A sweep is the one command that reveals this as a set-wide fact: if the repo's rules predate an upstream rule, every reviewer in this run judged that axis against a document the project does not have, so the axis is unjudged across all N ADRs at once — a far larger hole than any single ADR's finding. Two kinds, both from the step 2 harness:
   - **Version lag** (`rules-doc-stale` / `rules-doc-unstamped`) — report which docs lag and which rules that costs.

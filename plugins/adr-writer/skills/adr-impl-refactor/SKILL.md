@@ -28,7 +28,7 @@ Identify the ADR and diff with the same target rules as `/adr-impl-review`:
 4. Otherwise use current staged and unstaged changes.
 5. For a clean worktree, use the merge-base diff against the default branch.
 
-Read the full ADR, its `.mapping.json` entry, the raw diff, direct call paths, related tests, the repo's seeded `docs/adr/concepts.md` and `docs/adr/authoring-rules.md`, and project conventions. Confirm the code scope by opening the actual code; never infer it from the category name alone.
+Read the full ADR, its `.mapping.json` entry, the raw diff, direct call paths, related tests, the rules that bound a refactor (`bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The ADR admission gate — decide whether an ADR should exist" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Requirements — what the result must honor"`, from the repository's copy first), and project conventions. Confirm the code scope by opening the actual code; never infer it from the category name alone.
 
 If the selected diff mixes several implementations and cannot be mapped cleanly to the target ADR, stop and get a narrower base or range. Do not apply a refactor across an uncertain ownership boundary.
 

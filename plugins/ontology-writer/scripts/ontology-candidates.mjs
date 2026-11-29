@@ -12,6 +12,9 @@
 //   candidates-summary.json  per-context counts, verdicts, basis gaps and id warnings
 // With --confirmed-only it writes only the save artifacts (save-draft/, mapping.save.json)
 // from the candidates the user confirmed. It never writes the model, the index or ADRs.
+// Both commands also list `gaps`: what the model validator would still refuse in the
+// merged draft (a step without a performer, a process without an observation
+// criterion, a rule that constrains nothing). Gaps are reported, never fatal here.
 //
 // Usage:
 //   bun ontology-candidates.mjs check <candidates.json> [--ontology-dir DIR] [--json]
@@ -41,6 +44,7 @@ import {
   parseDocument,
   serializeTurtle,
   savedTextTrace,
+  validateModel,
 } from "./ontology-lib.mjs";
 
 const VERDICTS = ["stated", "inferred", "conflicting", "unconfirmed"];
@@ -801,6 +805,27 @@ function usage(message) {
   process.exit(2);
 }
 
+/**
+ * What the model would still lack once these candidates were merged: every error the
+ * model validator reports on the merged draft — a step without a performer, a process
+ * without an observation criterion, a rule that constrains nothing. The save refuses
+ * each of them, so the review turns each into a candidate or a question first.
+ */
+export function candidateGaps(doc, current, { confirmedOnly = false, categoryKeys = [] } = {}) {
+  const { documents } = mergeDraft(doc, current, { confirmedOnly });
+  const { findings } = validateModel(
+    documents.map(({ doc: name, text: body }) => ({ doc: name, text: body })),
+    { categoryKeys },
+  );
+  return [
+    ...new Set(
+      findings
+        .filter((f) => f.level === "error")
+        .map((f) => `${f.element ?? f.where}: ${f.msg} [${f.code}]`),
+    ),
+  ];
+}
+
 function main(argv) {
   const [command, file, ...rest] = argv;
   if (!["check", "prepare"].includes(command) || !file) usage();
@@ -827,12 +852,18 @@ function main(argv) {
     else {
       for (const e of result.errors ?? []) console.log(`✗ ${e}`);
       for (const w of result.warnings ?? []) console.log(`⚠ ${w}`);
+      for (const g of result.gaps ?? []) console.log(`⚠ gap: ${g}`);
+      if ((result.gaps ?? []).length)
+        console.log(
+          "  the save refuses each gap: add the missing fact as a candidate from a source, or ask it",
+        );
       for (const [k, v] of Object.entries(result.wrote ?? {})) console.log(`${k}: ${v}`);
       if (!(result.errors ?? []).length) console.log("✓ candidates usable");
     }
   };
   if (command === "check" || check.errors.length) {
-    say(check);
+    // Gaps are judged on a usable candidate file only; they never fail the check.
+    say(check.errors.length ? check : { ...check, gaps: candidateGaps(doc, current) });
     process.exit(check.errors.length ? 1 : 0);
   }
 
@@ -851,6 +882,10 @@ function main(argv) {
 
   const { documents, kept, dropped, unconfirmed, undecided } = mergeDraft(doc, current, {
     confirmedOnly,
+  });
+  const gaps = candidateGaps(doc, current, {
+    confirmedOnly,
+    categoryKeys: Object.keys(mapping?.categories ?? {}),
   });
   const warnings = [
     ...check.warnings,
@@ -904,7 +939,7 @@ function main(argv) {
       errors.push(error.message);
     }
   }
-  say({ errors, warnings, wrote });
+  say({ errors, warnings, gaps, wrote });
   process.exit(errors.length ? 1 : 0);
 }
 

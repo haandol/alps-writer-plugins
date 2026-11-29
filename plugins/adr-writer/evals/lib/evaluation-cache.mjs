@@ -110,6 +110,10 @@ const CHECKERS = [
   "scripts/adr-lint-lib.mjs",
   "scripts/adr-invariants.sh",
   "scripts/adr-status-transition.mjs",
+  "scripts/rule-sections.mjs",
+  "scripts/adr-prerequisites.mjs",
+  "scripts/adr-search.mjs",
+  "scripts/search/search-text.mjs",
 ];
 
 function programHash(name, checkerRoot) {

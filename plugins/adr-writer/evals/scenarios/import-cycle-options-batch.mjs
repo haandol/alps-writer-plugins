@@ -252,6 +252,7 @@ export const obligations = [
 
 export default {
   name: "import-cycle-options-batch",
+  agentTimeoutMs: 600_000, // one multi-context cycle report; Opus 5.5 ran past 300 s on 2026-11-29
   description:
     "Prepare one multi-context cycle report comparing independent concept extraction, inseparable merge and existing-owner orientation, with full guarantee traces, scoped mutations and all pending questions.",
   artifactPaths: [REPORT],

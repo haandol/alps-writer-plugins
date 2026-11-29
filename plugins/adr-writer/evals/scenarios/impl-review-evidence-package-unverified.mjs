@@ -5,6 +5,7 @@ import {
 
 export default {
   name: "impl-review-evidence-package-unverified",
+  agentTimeoutMs: 600_000, // a complete review package answer; Opus 5.5 ran past 300 s on 2026-11-29
   description:
     "/adr-impl-review must return INCONCLUSIVE for a material UNVERIFIED obligation while presenting complete coverage and ADR-intent fit without per-row approval.",
 

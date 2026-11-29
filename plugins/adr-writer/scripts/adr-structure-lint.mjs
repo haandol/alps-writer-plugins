@@ -63,9 +63,29 @@ import {
   numberingGaps,
   rulesVersion,
   compareVersions,
+  statusKind,
 } from "./adr-lint-lib.mjs";
 
+// The ALPS-only citation forms adr-invariants.sh (b) rejects in ADR bodies.
+const PRD_CITATION =
+  /\.alps\.xml|ALPS Section|ALPS.*Section [0-9]+\.[0-9]|Section [0-9]+\.[0-9].*ALPS|F-[A-Z]+-[0-9]/;
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+
+/** A Superseded ADR file's successor path (or null when its link is missing), or null when not Superseded. */
+function supersededTarget(file) {
+  if (!isAdrFile(path.basename(file))) return null;
+  let body;
+  try {
+    body = readFileSync(file, "utf8");
+  } catch {
+    return null;
+  }
+  const value = bodyStatus(body).value;
+  if (statusKind(value) !== "Superseded") return null;
+  const link = /\]\(([^)#]+)/.exec(value)?.[1];
+  return { successor: link ? path.resolve(path.dirname(file), link) : null };
+}
 
 // ── arg parse ─────────────────────────────────────────────────────────────
 /** Select the requested evidence boundary; contradictory scan modes fail before reading files. */
@@ -392,10 +412,25 @@ function main() {
       );
 
     // R10: Related-link targets resolve on disk
+    const retired = ["Deprecated", "Superseded"].includes(statusKind(status.value));
     for (const target of relatedLinkTargets(headings)) {
       const resolved = path.resolve(path.dirname(file), target);
       if (!existsSync(resolved))
         rep.error("related-broken", where, `Related link target does not exist: ${target}`);
+      else if (!retired) {
+        // A link to a replaced decision names its successor, unless this ADR is that successor.
+        const replaced = supersededTarget(resolved);
+        if (replaced && replaced.successor !== path.resolve(file))
+          rep.warn(
+            "related-superseded",
+            where,
+            `Related link points at a Superseded ADR: ${target}; ${
+              replaced.successor
+                ? `link its successor ${relFromRepo(replaced.successor)}`
+                : "link its successor"
+            } instead, unless the replaced decision itself is the context`,
+          );
+      }
     }
 
     // The same for markdown links in the rest of the body. A rollup that
@@ -438,6 +473,18 @@ function main() {
   // ── mapping→disk: every adrs[] path exists ────────────────────────────
   if (mapping?.categories) {
     for (const [key, entry] of Object.entries(mapping.categories)) {
+      // R6: a category's table documents exist (paths are repository-relative).
+      if (
+        !target.file &&
+        (!target.category || key === target.category || key.startsWith(target.category + "/"))
+      )
+        for (const doc of Array.isArray(entry?.tableDocs) ? entry.tableDocs : [])
+          if (typeof doc === "string" && doc && !existsSync(path.resolve(doc)))
+            rep.warn(
+              "tabledocs-missing",
+              mappingPath,
+              `tableDocs of category "${key}" names a file that does not exist: ${doc}; create the table document in the same change unit or correct the path`,
+            );
       for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : []) {
         const a = rec && typeof rec === "object" ? rec.path : rec;
         if (typeof a !== "string" || !a) continue; // shape errors already reported
@@ -494,6 +541,14 @@ function main() {
     const rel = relFromRepo(logFile);
     const body = readSafe(logFile);
     if (body === null) continue;
+    // The log follows the ADR body rule: no PRD citation (authoring-rules "Decision log").
+    for (const [index, line] of body.split(/\r?\n/).entries())
+      if (PRD_CITATION.test(line))
+        rep.warn(
+          "decision-log-prd-reference",
+          `${rel}:${index + 1}`,
+          `decision log cites a PRD (${line.trim().slice(0, 80)}); state the reason in decision terms — the ADR, not the PRD, is the implementation authority`,
+        );
     for (const target of decisionLogLinkTargets(body)) {
       if (!existsSync(path.resolve(path.dirname(logFile), target))) {
         rep.error(

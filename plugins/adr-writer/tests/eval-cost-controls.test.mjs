@@ -1,0 +1,31 @@
+// Judge token accounting of the skill eval runner (dependency-free).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { judgeUsage } from "../evals/skills/metrics.mjs";
+
+const judgeCall = (usage) => ({ stage: "judge", models: ["us.openai.gpt-6.1-sol"], usage });
+
+test("judge tokens are totalled and priced only from an explicit rate", () => {
+  const runs = [
+    {
+      calls: [
+        { stage: "target", usage: { output_tokens: 999 }, costUSD: 0.1 },
+        judgeCall({ inputTokens: 2, outputTokens: 400, cacheWriteInputTokens: 28_000 }),
+      ],
+    },
+    { calls: [judgeCall({ inputTokens: 8, outputTokens: 100, cacheReadInputTokens: 1_000 })] },
+  ];
+  const unpriced = judgeUsage(runs, undefined);
+  assert.deepEqual(unpriced, {
+    calls: 2,
+    input: 10,
+    output: 500,
+    cacheWrite: 28_000,
+    cacheRead: 1_000,
+    total: 29_510,
+    estimatedUSD: null,
+  });
+  const priced = judgeUsage(runs, "1,10,2,0.5");
+  assert.equal(priced.estimatedUSD, (10 * 1 + 500 * 10 + 28_000 * 2 + 1_000 * 0.5) / 1_000_000);
+  assert.equal(judgeUsage(runs, "1,2").estimatedUSD, null, "an incomplete rate is not a price");
+});

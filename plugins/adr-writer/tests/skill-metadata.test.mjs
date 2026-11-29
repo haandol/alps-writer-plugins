@@ -442,7 +442,7 @@ test("decision identity is checked before a new ADR is created", () => {
   );
   assert.ok(
     adrNew.indexOf("Decision identity check — update before create") <
-      adrNew.indexOf("Assign the next number within the category"),
+      adrNew.indexOf("Use the number `init` printed"),
     "/adr-new must search for an existing owner before allocating a number",
   );
   assert.match(adrNew, /stop the new-ADR path/);
@@ -720,7 +720,8 @@ test("every stage that filters an ADR body names the requirement-value rule", ()
   const synthesis = read(
     path.join(ADR_ROOT, "skills/adr-impl-review/references/evidence-synthesis.md"),
   );
-  assert.match(synthesis, /preserve each source bullet verbatim/);
+  // Contract rows come verbatim from the validator's own derivation.
+  assert.match(synthesis, /Take the IDs and exact bases from the `--contract-rows` output/);
   assert.match(synthesis, /Reject omissions, duplicates, and invented IDs/);
   // the ALPS-side importer must hand the numbers over instead of summarizing
   assert.match(

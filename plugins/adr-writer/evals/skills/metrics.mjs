@@ -23,7 +23,39 @@ export function summarize(runs) {
     elapsedMs: runs.reduce((n, r) => n + (r.elapsedMs ?? 0), 0),
     knownCostUSD: runs.flatMap((r) => r.calls ?? []).reduce((n, c) => n + (c.costUSD ?? 0), 0),
     unpricedCalls: runs.flatMap((r) => r.calls ?? []).filter((c) => c.costUSD == null).length,
+    judge: judgeUsage(runs),
   };
+}
+
+/**
+ * Judge token use across runs. The provider reports no price for the judge, so its
+ * cost is estimated only from `ADR_EVAL_JUDGE_PRICE` — USD per million tokens as
+ * "input,output,cacheWrite,cacheRead" — and is otherwise null, never zero.
+ */
+export function judgeUsage(runs, price = process.env.ADR_EVAL_JUDGE_PRICE) {
+  const calls = runs.flatMap((r) => r.calls ?? []).filter((c) => c.stage === "judge");
+  const sum = (keys) =>
+    calls.reduce((n, c) => n + keys.reduce((m, k) => m + (Number(c.usage?.[k]) || 0), 0), 0);
+  const tokens = {
+    calls: calls.length,
+    input: sum(["inputTokens", "input_tokens"]),
+    output: sum(["outputTokens", "output_tokens"]),
+    cacheWrite: sum(["cacheWriteInputTokens", "cache_creation_input_tokens"]),
+    cacheRead: sum(["cacheReadInputTokens", "cache_read_input_tokens"]),
+  };
+  tokens.total = tokens.input + tokens.output + tokens.cacheWrite + tokens.cacheRead;
+  const rates = String(price ?? "")
+    .split(",")
+    .map(Number);
+  tokens.estimatedUSD =
+    price && rates.length === 4 && rates.every((r) => Number.isFinite(r) && r >= 0)
+      ? (tokens.input * rates[0] +
+          tokens.output * rates[1] +
+          tokens.cacheWrite * rates[2] +
+          tokens.cacheRead * rates[3]) /
+        1_000_000
+      : null;
+  return tokens;
 }
 
 /** Compare only complete pairs with known identical models, tasks, verifiers, and execution limits. */

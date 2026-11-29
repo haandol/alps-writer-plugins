@@ -1,0 +1,60 @@
+// The eval fixture exposes the shipped read-only ADR commands the guidance names,
+// so a live run can follow it instead of improvising around a missing tool.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { makeTools } from "../evals/regression/workspace.mjs";
+import { PLUGIN_ROOT, withTmp, write } from "./helpers.mjs";
+
+function seed(dir) {
+  const categories = {
+    cart: {
+      adrs: [{ path: "docs/adr/cart/0001-cart.md", status: "Proposed", summary: "cart" }],
+      dependsOn: [],
+    },
+    checkout: {
+      adrs: [{ path: "docs/adr/checkout/0001-checkout.md", status: "Proposed", summary: "co" }],
+      dependsOn: ["cart"],
+    },
+  };
+  for (const [key, entry] of Object.entries(categories))
+    write(dir, entry.adrs[0].path, `# ADR 0001: ${key}\n\n## Status\n\nProposed\n`);
+  write(dir, "docs/adr/.mapping.json", JSON.stringify({ categories }));
+  return makeTools({
+    root: dir,
+    pluginRoot: PLUGIN_ROOT,
+    logPath: path.join(dir, "events.jsonl"),
+    turn: 1,
+  });
+}
+
+test("run_check runs the shipped section, prerequisite, list and resolve commands", () => {
+  withTmp((dir) => {
+    const tools = seed(dir);
+    const sections = tools.call("run_check", {
+      kind: "rule-sections",
+      sections: "concepts.md#Status\nauthoring-rules.md#Conventions",
+    });
+    assert.equal(sections.exitCode, 0, sections.stderr);
+    assert.match(sections.stdout, /### Automatic transition rules/);
+    const gate = tools.call("run_check", { kind: "prerequisites", categories: "checkout" });
+    assert.equal(gate.exitCode, 3);
+    assert.match(gate.stdout, /`cart` is Proposed/);
+    const list = tools.call("run_check", { kind: "adr-list", status: "Proposed" });
+    assert.equal(JSON.parse(list.stdout).total, 2);
+    const resolved = tools.call("run_check", { kind: "adr-resolve", target: "checkout" });
+    assert.equal(JSON.parse(resolved.stdout).category, "checkout");
+  });
+});
+
+test("run_check keeps those commands confined to validated arguments", () => {
+  withTmp((dir) => {
+    const tools = seed(dir);
+    const refused = (args) => assert.throws(() => tools.call("run_check", args));
+    refused({ kind: "rule-sections", sections: "" });
+    refused({ kind: "rule-sections", sections: "/etc/passwd#x" });
+    refused({ kind: "prerequisites", categories: "../escape" });
+    refused({ kind: "adr-list", status: "Done" });
+    refused({ kind: "adr-resolve", target: "a;rm -rf" });
+  });
+});

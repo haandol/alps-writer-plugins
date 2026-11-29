@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseMermaid, parseMermaidAll, renderMermaid, mermaidRuntime } from "./mermaid.mjs";
@@ -165,7 +165,30 @@ function diagramSources(doc) {
  * Validate observable hierarchy and coverage, never claim to grade prose quality.
  * `requireQuiz` enforces the HTML report's mandatory quiz; the CLI sets it for HTML output only.
  */
-export function validateReport(doc, { requireQuiz = false, requireOpening = false } = {}) {
+/**
+ * Why a local evidence source does not name an existing file or directory from the
+ * delivered report's directory, or null. URLs and fragments are checked elsewhere.
+ */
+function unresolvedLocalSource(source, baseDir) {
+  if (/^https?:/i.test(source) || source.startsWith("#")) return null;
+  const file = source.replace(/[?#].*$/, "");
+  if (!file) return null;
+  let decoded = file;
+  try {
+    decoded = decodeURI(file);
+  } catch {
+    // A literal percent sign stays as written.
+  }
+  const candidates = [file, decoded].map((f) =>
+    path.isAbsolute(f) ? f : path.resolve(baseDir, f),
+  );
+  return candidates.some((f) => existsSync(f)) ? null : candidates[0];
+}
+
+export function validateReport(
+  doc,
+  { requireQuiz = false, requireOpening = false, baseDir = null } = {},
+) {
   if (doc && typeof doc === "object" && !Array.isArray(doc)) rejectPlaceholders(doc);
   if (!doc || !nonempty(doc.title) || !["en", "ko"].includes(doc.language))
     throw new Error("A report needs title and language en|ko");
@@ -216,7 +239,9 @@ export function validateReport(doc, { requireQuiz = false, requireOpening = fals
   const ids = new Set(),
     evidenceIds = new Set(),
     fragments = [],
-    warnings = [];
+    warnings = [],
+    // Authoring diagnostics about the delivered location; they are not rendered.
+    unresolvedSources = [];
   /** Optional figures warn instead of failing; required figures must parse. */
   function checkDiagram(diagram, owner) {
     if (typeof diagram !== "object" || Array.isArray(diagram))
@@ -282,6 +307,11 @@ export function validateReport(doc, { requireQuiz = false, requireOpening = fals
           evidenceIds.add(item.id);
           sourceUrl(item.source);
           if (item.source.startsWith("#")) fragments.push(item.source.slice(1));
+          const unresolved = baseDir && unresolvedLocalSource(item.source, baseDir);
+          if (unresolved)
+            unresolvedSources.push(
+              `${item.id}: evidence source "${item.source}" does not exist at ${unresolved}; use a path relative to the delivered report, an absolute path or a URL`,
+            );
           keys(item, ["id", "label", "source", "excerpt", "expanded", "kind"], item.id);
           if (item.kind !== undefined && !["excerpt", "diff"].includes(item.kind))
             throw new Error(`${item.id}: evidence kind must be excerpt or diff`);
@@ -348,6 +378,7 @@ export function validateReport(doc, { requireQuiz = false, requireOpening = fals
     nodes: ids.size,
     evidence: evidenceIds.size,
     warnings,
+    ...(baseDir ? { unresolvedSources } : {}),
     semanticReview: doc.review.status,
   };
 }
@@ -619,7 +650,12 @@ function main(args) {
     );
   const doc = JSON.parse(readFileSync(input, "utf8"));
   // Only HTML can stage the quiz; a Markdown-only report needs no comprehensionCheck.
-  const result = validateReport(doc, { requireQuiz: format === "html", requireOpening });
+  // Local evidence links resolve from the delivered file's directory.
+  const result = validateReport(doc, {
+    requireQuiz: format === "html",
+    requireOpening,
+    baseDir: path.dirname(path.resolve(out)),
+  });
   const output =
     format === "html" ? renderValidatedHtml(doc, result) : renderValidatedMarkdown(doc);
   writeFileSync(out, output);
