@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   relatedAdrComparisonProse,
   hillNarrativeParagraphs,
@@ -9,6 +10,7 @@ import {
 } from "./adr-impl-review-prose.mjs";
 import { proseLines } from "./adr-impl-review-diagrams.mjs";
 import { COVERAGE_STATUS_LABELS } from "./adr-impl-review-categories.mjs";
+import { expectedContractRows } from "./adr-impl-review-validate.mjs";
 
 function usage(message) {
   if (message) process.stderr.write(`adr-impl-review-materialize: ${message}\n`);
@@ -313,6 +315,56 @@ function diagnosticsSection(diagnostics, language) {
     .join("\n\n");
 }
 
+/**
+ * Fill the values the tooling can compute so a review does not copy or count them by
+ * hand: an empty `adrBasis` gets its ADR source row, and supplied metrics get the
+ * `Unverified risk` count, the completion time when it is missing, and the elapsed
+ * seconds. A written basis is left for the validator to compare — a mismatch there can
+ * mean a row was given the wrong contract ID. Returns the filled field names.
+ */
+export function fillDerivedFields(data, artifactDir, now = new Date()) {
+  const filled = [];
+  if (Array.isArray(data.contractCoverage) && typeof data.adr === "string") {
+    const rows = new Map(
+      expectedContractRows(artifactDir, data.adr, []).map((row) => [row.contractId, row]),
+    );
+    for (const row of data.contractCoverage) {
+      const expected = rows.get(row?.contractId);
+      if (expected && (typeof row.adrBasis !== "string" || !row.adrBasis.trim())) {
+        row.adrBasis = expected.adrBasis;
+        filled.push(`contractCoverage.${row.contractId}.adrBasis`);
+      }
+    }
+  }
+  const metrics = data.metrics;
+  if (metrics && typeof metrics === "object" && !Array.isArray(metrics)) {
+    if (Array.isArray(data.findings)) {
+      const count = data.findings.filter((f) => f?.category === "Unverified risk").length;
+      if (metrics.unverifiedRiskCount !== count) {
+        metrics.unverifiedRiskCount = count;
+        filled.push("metrics.unverifiedRiskCount");
+      }
+    }
+    const started = Date.parse(metrics.startedAt);
+    if (
+      !Number.isNaN(started) &&
+      (typeof metrics.completedAt !== "string" || !metrics.completedAt.trim())
+    ) {
+      metrics.completedAt = now.toISOString();
+      filled.push("metrics.completedAt");
+    }
+    const completed = Date.parse(metrics.completedAt);
+    if (!Number.isNaN(started) && !Number.isNaN(completed)) {
+      const elapsed = Math.max(0, Math.round((completed - started) / 1000));
+      if (metrics.elapsedSeconds !== elapsed) {
+        metrics.elapsedSeconds = elapsed;
+        filled.push("metrics.elapsedSeconds");
+      }
+    }
+  }
+  return filled;
+}
+
 function main() {
   const artifactDirArg = process.argv[2];
   if (!artifactDirArg || process.argv.length !== 3) usage();
@@ -333,6 +385,9 @@ function main() {
   } catch (error) {
     usage(`cannot read findings.json: ${error.message}`);
   }
+
+  const filled = data && typeof data === "object" ? fillDerivedFields(data, artifactDir) : [];
+  if (filled.length) writeFileSync(findingsPath, `${JSON.stringify(data, null, 2)}\n`);
 
   if (!data?.atAGlance || typeof data.atAGlance !== "object") {
     usage("findings.json atAGlance must be an object");
@@ -436,6 +491,19 @@ function main() {
 
   writeFileSync(reportPath, `${report.trim()}\n`);
   process.stdout.write(`materialized ${reportPath}\n`);
+  if (filled.length)
+    process.stdout.write(`filled derived findings.json fields: ${filled.join(", ")}\n`);
 }
 
-main();
+function invokedDirectly() {
+  try {
+    return (
+      Boolean(process.argv[1]) &&
+      import.meta.url === pathToFileURL(realpathSync(path.resolve(process.argv[1]))).href
+    );
+  } catch {
+    return false;
+  }
+}
+
+if (invokedDirectly()) main();

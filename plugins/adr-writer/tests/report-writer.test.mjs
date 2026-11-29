@@ -493,7 +493,11 @@ test("CLI and API preserve output and diagnostics for optional figures at any de
             assert.equal(validation.warnings.length, warnings);
             assert.equal(result.status, 0, result.stderr);
             assert.equal(readFileSync(output, "utf8"), render(doc));
-            assert.deepEqual(JSON.parse(result.stdout), { output, ...validation });
+            // The CLI also resolves local evidence from the delivered file's directory.
+            assert.deepEqual(JSON.parse(result.stdout), {
+              output,
+              ...validateReport(doc, { baseDir: path.dirname(output) }),
+            });
             if (warnings) assert.match(render(doc), /Diagram not rendered/);
           }
         }

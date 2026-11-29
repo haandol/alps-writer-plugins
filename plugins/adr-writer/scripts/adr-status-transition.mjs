@@ -1,15 +1,26 @@
 #!/usr/bin/env bun
 
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { classifyStatus, parseHeadings } from "./adr-lint-lib.mjs";
+import {
+  bodyStatus,
+  classifyStatus,
+  parseHeadings,
+  prerequisiteGate,
+  prerequisiteGateLines,
+  statusDateError,
+  statusKind,
+  statusTransitionError,
+} from "./adr-lint-lib.mjs";
 
 const UNSAFE_SUMMARY_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
 function usage(message) {
   if (message) console.error(`Error: ${message}`);
   console.error(
-    'Usage: bun adr-status-transition.mjs <adr-path> "<status>" [--summary "<text>"] [--root <repo-root>] [--adr-dir DIR | --index FILE]',
+    'Usage: bun adr-status-transition.mjs <adr-path> "<status>" [--summary "<text>"] [--root <repo-root>] [--adr-dir DIR | --index FILE]\n' +
+      "  <status> is Proposed, Accepted (YYYY-MM-DD), Deprecated (YYYY-MM-DD) or Superseded by [ADR XXXX](link);\n" +
+      "  a bare Accepted or Deprecated records today's local date.",
   );
   process.exit(2);
 }
@@ -130,11 +141,53 @@ function writeBothOrRollback(files) {
   }
 }
 
+// The local calendar date, the date a transition records.
+const today = () => new Date().toLocaleDateString("sv-SE");
+
+/** Refuse promotion while the gate /adr-impl runs before implementing would still stop. */
+function prerequisiteRefusal(root, mapping, category, adrPath) {
+  const inside = (file) => path.join(root, ...file.split("/"));
+  const gate = prerequisiteGate(mapping, [category], {
+    adrExists: (file) => {
+      try {
+        return statSync(inside(file)).isFile();
+      } catch {
+        return false;
+      }
+    },
+    statusOf: (file) => {
+      try {
+        return bodyStatus(readFileSync(inside(file), "utf8")).value;
+      } catch {
+        return null;
+      }
+    },
+  });
+  if (gate.state !== "blocked" && gate.state !== "repair") return null;
+  const lines = prerequisiteGateLines(gate).filter(
+    (line) => !line.startsWith("Implementation order"),
+  );
+  const next =
+    gate.state === "blocked"
+      ? `Implement and promote the prerequisites first, in this order: ${gate.toImplement.join(" → ")}.`
+      : "Repair the ADR index before promoting.";
+  return `${adrPath}: refusing Accepted because the implementation prerequisites of \`${category}\` are not complete:\n${lines
+    .map((line) => `  - ${line}`)
+    .join("\n")}\n${next} Nothing was written.`;
+}
+
 function main() {
-  const { adrArg, status, summary, root, indexFile } = parseArgs(process.argv.slice(2));
+  const args = parseArgs(process.argv.slice(2));
+  const { adrArg, summary, root, indexFile } = args;
+  // A bare Accepted or Deprecated records today's date instead of one typed by hand.
+  const status = /^(Accepted|Deprecated)$/.test(args.status)
+    ? `${args.status} (${today()})`
+    : args.status;
   if (!classifyStatus(status).ok) {
     usage(`invalid ADR status: ${status}`);
   }
+  const dateError = statusDateError(status, today());
+  if (dateError) usage(`invalid ADR status date: ${dateError}`);
   if (summary !== undefined) validateSummary(summary);
 
   const adrPath = normalizeAdrPath(root, adrArg);
@@ -153,6 +206,13 @@ function main() {
     throw new Error(
       `${adrPath}: refusing transition because body status "${statusLine.value}" and mapping status "${record.status}" differ`,
     );
+  }
+  const transitionError = statusTransitionError(statusLine.value, status);
+  if (transitionError)
+    throw new Error(`${adrPath}: refusing transition: ${transitionError}. Nothing was written.`);
+  if (statusKind(status) === "Accepted" && statusKind(statusLine.value) !== "Accepted") {
+    const refusal = prerequisiteRefusal(root, mapping, category, adrPath);
+    if (refusal) throw new Error(refusal);
   }
 
   statusLine.lines[statusLine.index] = status;
