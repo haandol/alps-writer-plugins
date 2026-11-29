@@ -22,7 +22,7 @@ import {
   recordDependencies,
   scoringFingerprint,
 } from "../lib/evaluation-cache.mjs";
-import { routingCounts } from "./metrics.mjs";
+import { routingCounts, summarize } from "./metrics.mjs";
 import { carriedChanges, changedProbes, defaultBase, knownCaseIds } from "./evidence-selection.mjs";
 import { startSkillsReport, renderSavedSkillsReport } from "./report.mjs";
 import {
@@ -97,6 +97,10 @@ model, client and judge are recorded, not reuse keys; --no-reuse runs fresh.
 --changed adds cases whose prompt carries a changed hunk or whose cached
 fingerprints changed, and reports the omitted rest.
 --runs N runs N fresh repeats (defect reproduction); comparisons default to 3.
+--confirm-model M confirms a routine-model semantic failure once on M (for example
+us.anthropic.claude-opus-5-5) instead of repeating the routine model; errors still repeat.
+--changed defers response and routing cases that have no evidence and that only the
+wide shared-file rule selected; --no-defer runs them too.
 Routine --runs auto targets --model ${REGRESSION_MODEL} (ADR_EVAL_REGRESSION_MODEL overrides)
 unless --model is given; the target model is recorded, not a reuse key, so rerun results
 of another model with --runs N; --release
@@ -125,6 +129,7 @@ export function parseSkillsArgs(args) {
     "no-reuse",
     "confirm",
     "release",
+    "no-defer",
   ]);
   const values = new Set([
     "suite",
@@ -146,6 +151,7 @@ export function parseSkillsArgs(args) {
     "report",
     "rejudge",
     "reference-date",
+    "confirm-model",
   ]);
   for (let i = 0; i < args.length; i++) {
     const key = args[i].replace(/^--/, "");
@@ -188,6 +194,8 @@ export function parseSkillsArgs(args) {
   if (o.release) o["no-reuse"] = true;
   if (o.confirm && o.runs !== "auto")
     throw new Error("--confirm applies to --runs auto; --runs N already fixes the count");
+  if (o["confirm-model"] && o.runs !== "auto")
+    throw new Error("--confirm-model applies to --runs auto");
   for (const key of ["jobs", "timeout"]) {
     o[key] = Number(o[key]);
     if (!Number.isInteger(o[key]) || o[key] < 1)
@@ -237,20 +245,36 @@ export function changedPaths(base) {
 }
 
 /** Apply the same change selection to existing scenarios and the separate execution/routing corpora. */
-export function selectImpacted(cases, changedPaths) {
+/**
+ * Cases a change may affect. The wide view adds every case for shared report and
+ * harness changes, which costs nothing for a case with reusable evidence. The
+ * narrow view (`wide: false`) keeps only what a change reaches by name: the case's
+ * own file, a specific impact rule, its skill, or the fixture tools every run gets.
+ */
+export function selectImpacted(cases, changedPaths, { wide = true } = {}) {
   const paths = evaluationImpactPaths(changedPaths);
   const classification = scenarioNamesForChangedPaths(
     paths,
     cases.filter((c) => c.type === "classification").map((c) => ({ ...c, name: c.id })),
+    { wide },
   );
-  const shared = paths.some((p) =>
-    /^(shared\/report-writer\/|plugins\/adr-writer\/skills\/report-writer\/|plugins\/adr-writer\/evals\/(skills|lib|deepeval)\/|plugins\/adr-writer\/evals\/regression\/(judge|claude|workspace|tool-server|tool-config)\.mjs$)/.test(
-      p,
-    ),
+  const tools = paths.some((p) =>
+    /^plugins\/adr-writer\/evals\/regression\/(workspace|tool-server|tool-config)\.mjs$/.test(p),
   );
+  const reports = paths.some((p) =>
+    /^(shared\/report-writer\/|plugins\/(adr|ontology)-writer\/skills\/report-writer\/)/.test(p),
+  );
+  const shared = wide
+    ? paths.some((p) =>
+        /^(shared\/report-writer\/|plugins\/adr-writer\/skills\/report-writer\/|plugins\/adr-writer\/evals\/(skills|lib|deepeval)\/|plugins\/adr-writer\/evals\/regression\/(judge|claude|workspace|tool-server|tool-config)\.mjs$)/.test(
+          p,
+        ),
+      )
+    : tools;
   return cases.filter(
     (c) =>
       shared ||
+      (reports && (c.skill === "report-writer" || c.type === "execution")) ||
       (c.type === "classification"
         ? classification.has(c.id)
         : c.type === "routing"
@@ -871,6 +895,7 @@ function openReport(file) {
 /** Orchestrate explicit paid runs and reusable free reports with every requested outcome represented. */
 export async function main(args, injected = {}) {
   const options = parseSkillsArgs(args);
+  const runOptions = options;
   if (options.help) {
     process.stdout.write(HELP);
     return { status: 0 };
@@ -1038,6 +1063,7 @@ export async function main(args, injected = {}) {
   // longer matches its current inputs, plugin reads included.
   const reasons = new Map();
   let omitted = [];
+  const deferred = [];
   if (options.changed) {
     const selected = new Set(cases.map((c) => c.id));
     for (const item of available) {
@@ -1059,8 +1085,27 @@ export async function main(args, injected = {}) {
           );
       }
     }
+    // A response or routing case the wide view alone selected, with no evidence yet,
+    // is one this change does not reach: its whole input is its prompt, and the prompt
+    // carries no changed hunk. Running it would buy a first baseline, not change
+    // evidence, so it is deferred unless --no-defer asks for it.
+    if (!options["no-defer"]) {
+      const reached = new Set(selectImpacted(available, changed, { wide: false }).map((c) => c.id));
+      for (const item of available) {
+        if (!selected.has(item.id) || reached.has(item.id) || item.type === "execution") continue;
+        if (cache?.entries(item.id).length) continue;
+        const inputs = probes.length ? await inputsOf(item) : null;
+        if (inputs?.text && carriedChanges(inputs.text, probes).length) continue;
+        selected.delete(item.id);
+        deferred.push(item.id);
+      }
+    }
     cases = available.filter((c) => selected.has(c.id) || reasons.has(c.id));
     omitted = available.filter((c) => !cases.includes(c)).map((c) => c.id);
+    if (deferred.length)
+      process.stdout.write(
+        `Deferred ${deferred.length} case(s) with no evidence that this change does not reach; run them with --only (or --no-defer) to record a baseline.\n`,
+      );
     for (const [id, reason] of reasons)
       process.stdout.write(`Selected beyond the impact map: ${id} — ${reason}\n`);
     process.stdout.write(
@@ -1101,7 +1146,10 @@ export async function main(args, injected = {}) {
     const complete = failing || rejudgeable.length > 0;
     const reuse = complete ? reusable : reusable.slice(0, required);
     const rejudge = complete ? rejudgeable : [];
-    const count = Math.max(required, reuse.length + rejudge.length, failing ? AUTO_MAX_RUNS : 0);
+    // With a confirmation model, a known failure is confirmed there once instead of
+    // repeated on the routine model (see the repeat step below).
+    const repeats = failing && !options["confirm-model"] ? AUTO_MAX_RUNS : 0;
+    const count = Math.max(required, reuse.length + rejudge.length, repeats);
     return { count, reuse, rejudge };
   }
   const plans = new Map();
@@ -1120,6 +1168,7 @@ export async function main(args, injected = {}) {
       paths: changed ?? null,
       compare: options.compare,
       beyondImpactMap: Object.fromEntries(reasons),
+      deferred,
       omitted,
     },
     runsPerCase: auto
@@ -1199,7 +1248,11 @@ export async function main(args, injected = {}) {
     `Evidence plan: execute ${byMode("execute").length}${listed(byMode("execute"), 20)}; ` +
       `rejudge ${byMode("rejudge").length}${listed(byMode("rejudge"))}; ` +
       `reuse ${byMode("reuse").length}${listed(byMode("reuse"))}` +
-      (auto ? `; failures add repeats up to ${AUTO_MAX_RUNS}` : "") +
+      (auto
+        ? options["confirm-model"]
+          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, errors repeat up to ${AUTO_MAX_RUNS}`
+          : `; failures add repeats up to ${AUTO_MAX_RUNS}`
+        : "") +
       "\n",
   );
   const progress = startSkillsReport(output, report, (byCase) => {
@@ -1218,7 +1271,9 @@ export async function main(args, injected = {}) {
     );
   });
 
-  async function runGroup({ item, trials, mode, entry }) {
+  async function runGroup({ item, trials, mode, entry, model }) {
+    // A confirmation group runs on its own target model; everything else is shared.
+    const options = model ? { ...runOptions, model } : runOptions;
     for (const { record: slot, variant } of trials) {
       const record = structuredClone(slot);
       const folder = confined(output, record.artifactDirectory);
@@ -1303,7 +1358,9 @@ export async function main(args, injected = {}) {
       progress.completed(item);
       process.stdout.write(
         `${item.type} ${item.id} ${variant.name} #${record.repeat}: ${record.verdict}` +
-          `${record.origin ? ` (${record.origin})` : ""}${record.error ? ` — ${record.error}` : ""}\n`,
+          `${record.origin ? ` (${record.origin})` : ""}` +
+          `${record.confirmation ? ` [confirmation on ${record.confirmation}]` : ""}` +
+          `${record.error ? ` — ${record.error}` : ""}\n`,
       );
     }
   }
@@ -1320,10 +1377,26 @@ export async function main(args, injected = {}) {
         await Promise.all(groupsByCase.get(item.id).map((group) => limit(() => runGroup(group))));
         // Regression evidence runs once; a failure, judging error or unscored run adds repeats.
         const runs = report.runs.filter((r) => r.caseId === item.id);
+        if (!auto || !options.live) return;
+        const confirmModel = options["confirm-model"];
+        // A semantic failure on the routine model is confirmed once on the
+        // confirmation model; repeating the same model rarely changes a capability
+        // gap. Execution and judging errors still repeat on the routine model.
+        if (confirmModel && !runs.some((r) => r.verdict === "PASS")) {
+          if (runs.some((r) => r.verdict === "NOT_PROVEN") && !runs.some((r) => r.confirmation)) {
+            const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
+              mode: "execute",
+              model: confirmModel,
+            });
+            for (const { record } of group.trials) record.confirmation = confirmModel;
+            await limit(() => runGroup(group));
+            return;
+          }
+          if (!runs.some((r) => r.verdict === "ERROR")) return;
+        }
         if (
-          !auto ||
-          !options.live ||
           !runs.some((r) => ["NOT_PROVEN", "ERROR"].includes(r.verdict)) ||
+          (confirmModel && !runs.some((r) => r.verdict === "ERROR")) ||
           groupsByCase.get(item.id).length >= AUTO_MAX_RUNS
         )
           return;
@@ -1343,6 +1416,15 @@ export async function main(args, injected = {}) {
   }
   const html = progress.finish();
   if (options.open) (injected.open ?? openReport)(html);
+  const spend = summarize(report.runs);
+  process.stdout.write(
+    `Spend: known target cost $${spend.knownCostUSD.toFixed(2)}; judge ${spend.judge.calls} call(s), ` +
+      `${spend.judge.total} tokens (${spend.judge.cacheWrite} cache-write, ${spend.judge.output} output)` +
+      (spend.judge.estimatedUSD === null
+        ? ""
+        : `, estimated $${spend.judge.estimatedUSD.toFixed(2)}`) +
+      "\n",
+  );
   process.stdout.write(`HTML: ${html}\nResults: ${path.join(output, "results.json")}\n`);
   return {
     status: options.live

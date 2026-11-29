@@ -259,7 +259,7 @@ export const IMPACT_RULES = [
   },
 ];
 
-export function scenarioNamesForChangedPaths(changedPaths, scenarios) {
+export function scenarioNamesForChangedPaths(changedPaths, scenarios, { wide = true } = {}) {
   const names = new Set();
   const normalized = evaluationImpactPaths(changedPaths);
 
@@ -277,7 +277,8 @@ export function scenarioNamesForChangedPaths(changedPaths, scenarios) {
     if (!matched) continue;
 
     if (rule.allScenarios) {
-      for (const scenario of scenarios) names.add(scenario.name);
+      // A wide rule names no case it actually reaches; the narrow view skips it.
+      if (wide) for (const scenario of scenarios) names.add(scenario.name);
       continue;
     }
 

@@ -426,7 +426,13 @@ function summaryText(runs, { includeResources = true } = {}) {
       : "";
   const counts = `요청 ${s.requested}회 · 채점 완료 ${s.scored}회 · 충족 ${s.passed}회 · 미충족·미검증 ${s.notProven}회 · 오류 ${s.errors}회 · 미실행 ${s.notRun}회.${origin} 채점 완료 중 충족률 ${rate(s.successRate)}.`;
   if (!includeResources) return counts;
-  return `${counts} 알려진 비용 $${s.knownCostUSD.toFixed(4)}, 금액 미측정 호출 ${s.unpricedCalls}회. 누적 실행 시간 ${(s.elapsedMs / 1000).toFixed(1)}초.`;
+  const judge = s.judge.calls
+    ? ` 판정 호출 ${s.judge.calls}회 · 토큰 ${s.judge.total}(cache 쓰기 ${s.judge.cacheWrite} · 출력 ${s.judge.output})` +
+      (s.judge.estimatedUSD === null
+        ? "."
+        : ` · 추정 비용 $${s.judge.estimatedUSD.toFixed(4)}(ADR_EVAL_JUDGE_PRICE 기준).`)
+    : "";
+  return `${counts} 알려진 비용 $${s.knownCostUSD.toFixed(4)}, 금액 미측정 호출 ${s.unpricedCalls}회.${judge} 누적 실행 시간 ${(s.elapsedMs / 1000).toFixed(1)}초.`;
 }
 
 /** Name reused, rejudged, executed and omitted cases separately, with the clients that produced them. */

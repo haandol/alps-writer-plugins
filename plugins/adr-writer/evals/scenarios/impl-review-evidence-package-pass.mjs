@@ -5,6 +5,7 @@ import {
 
 export default {
   name: "impl-review-evidence-package-pass",
+  agentTimeoutMs: 600_000, // a complete review package answer; Opus 5.5 ran past 300 s on 2026-11-29
   description:
     "/adr-impl-review must return PASS without another architecture decision when every obligation is PROVEN, while still surfacing complete read-only coverage, ADR-intent fit, and a separate pre-PR comprehension check.",
 
