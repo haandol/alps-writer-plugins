@@ -58,6 +58,9 @@ plugins/adr-writer/       # ADR plugin (standalone, ALPS-agnostic)
 │   ├── adr-lint-lib.mjs           # pure checkers + the shared vocabularies the CLI and tests read
 │   ├── adr-status-transition.mjs  # Status lifecycle edges, transition dates and the promotion prerequisite gate
 │   ├── adr-prerequisites.mjs      # /adr-impl step 2 prerequisite gate: dangling, cycles, Status, order
+│   ├── adr-draft.mjs              # /adr-new draft run: copy, number, check, approved record-level apply
+│   ├── rules-doc-diff.mjs         # seeded rule docs vs templates, section by section
+│   ├── adr-search.mjs             # local search, Status listing (--list) and target resolution (--resolve)
 │   ├── adr-impl-review-categories.mjs  # finding-category table shared by the validator + renderer
 │   ├── adr-impl-review-materialize.mjs # derives repeated Markdown sections and computed findings.json fields
 │   ├── adr-impl-review-validate.mjs    # /adr-impl-review artifact validator

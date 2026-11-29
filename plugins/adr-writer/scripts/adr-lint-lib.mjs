@@ -876,6 +876,26 @@ export function validateMappingShape(mapping) {
     err("dependson-dangling", `dependsOn references a missing category key: ${d}`);
   for (const k of selfEdges(mapping))
     err("dependson-self-edge", `category "${k}" depends on itself`);
+  // A prerequisite the gate cannot satisfy because its category holds no ADR record.
+  for (const [k, e] of Object.entries(cats))
+    for (const d of dependsOnOf(e))
+      if (cats[d] && (!Array.isArray(cats[d].adrs) || cats[d].adrs.length === 0))
+        warn(
+          "dependson-empty-target",
+          `category "${k}" depends on "${d}", which holds no ADR record; the prerequisite gate treats it as dangling — repair dependsOn or record the prerequisite decision (no placeholder ADR)`,
+        );
+  // Completion order: an Accepted dependent above a Proposed prerequisite.
+  const kinds = (key) =>
+    (Array.isArray(cats[key]?.adrs) ? cats[key].adrs : []).map((r) => statusKind(r?.status));
+  for (const [k, e] of Object.entries(cats)) {
+    if (!kinds(k).includes("Accepted")) continue;
+    for (const d of dependsOnOf(e))
+      if (d !== k && cats[d] && kinds(d).includes("Proposed"))
+        warn(
+          "dependson-status-inversion",
+          `category "${k}" has Accepted ADRs but its prerequisite "${d}" is Proposed; implement "${d}" (/adr-impl ${d}) and recheck that "${k}" still holds`,
+        );
+  }
   if (hasCycle(mapping)) {
     const cycles = dependsOnCycles(mapping).map((group) => group.join(" ↔ "));
     err(
