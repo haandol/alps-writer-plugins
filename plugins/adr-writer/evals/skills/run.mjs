@@ -60,8 +60,19 @@ import {
 /** The automatic policy's repeat ceiling after a failed, erroneous or unscored run. */
 export const AUTO_MAX_RUNS = 3;
 
-/** The target for routine regression; `--release` or `--model` choose another. */
-export const REGRESSION_MODEL = "sonnet";
+/**
+ * The lower-cost target for routine regression; `--release` or `--model` choose
+ * another. `ADR_EVAL_REGRESSION_MODEL` overrides it. On Amazon Bedrock without
+ * `ANTHROPIC_DEFAULT_SONNET_MODEL`, the client resolves the `sonnet` alias to an
+ * older Sonnet, so the current Sonnet's inference profile is named instead.
+ */
+export function regressionModel(env = process.env) {
+  if (env.ADR_EVAL_REGRESSION_MODEL) return env.ADR_EVAL_REGRESSION_MODEL;
+  if (env.CLAUDE_CODE_USE_BEDROCK && !env.ANTHROPIC_DEFAULT_SONNET_MODEL)
+    return "us.anthropic.claude-sonnet-5-5";
+  return "sonnet";
+}
+export const REGRESSION_MODEL = regressionModel();
 
 const HELP = `Skill evaluation — classification, routing, execution
 
@@ -86,7 +97,9 @@ model, client and judge are recorded, not reuse keys; --no-reuse runs fresh.
 --changed adds cases whose prompt carries a changed hunk or whose cached
 fingerprints changed, and reports the omitted rest.
 --runs N runs N fresh repeats (defect reproduction); comparisons default to 3.
-Routine --runs auto targets --model ${REGRESSION_MODEL} unless --model is given; --release
+Routine --runs auto targets --model ${REGRESSION_MODEL} (ADR_EVAL_REGRESSION_MODEL overrides)
+unless --model is given; the target model is recorded, not a reuse key, so rerun results
+of another model with --runs N; --release
 runs the user's default model fresh (no reuse) for a release check.
 All catalog classification responses receive DeepEval GEval judgments; existing
 local checks remain independent gates. Routing is scored deterministically.

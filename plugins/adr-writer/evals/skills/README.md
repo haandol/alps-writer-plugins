@@ -89,8 +89,12 @@ only when a run reads, searches or checks it; editing a template then re-runs
 just those cases. A copy the scenario changed (an old stamp, a legacy layout)
 keeps its own content in the fingerprint.
 
-Routine `--runs auto` regression targets `--model sonnet` unless `--model` is
-given. `--release` runs the user's default model fresh, without reuse, for the
+Routine `--runs auto` regression targets the current lower-cost Sonnet unless
+`--model` is given: `sonnet`, or `us.anthropic.claude-sonnet-5-5` on Amazon
+Bedrock without `ANTHROPIC_DEFAULT_SONNET_MODEL`, where the client would resolve
+the alias to an older Sonnet; `ADR_EVAL_REGRESSION_MODEL` overrides both. The
+target model is recorded, not a reuse key, so rerun another model's results with
+`--runs N`. `--release` runs the user's default model fresh, without reuse, for the
 release check. The judge reads the user task, replies, original and changed
 files and tool records; shipped guidance embedded in a prompt reaches it only as
 a path and hash (`judgeGuidance: true` on a case keeps the full text), so
