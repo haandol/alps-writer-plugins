@@ -11,7 +11,9 @@ kinds and Hill boundaries. Reuse already loaded owners. The
 
 For either mode, obtain the ordered `contractId` and exact `adrBasis` fields
 once with `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs" --contract-rows <adr-path>`.
-Use that output directly when composing coverage. The reviewer supplies the
+Use that output directly when composing coverage, or leave a row's `adrBasis`
+empty: the materializer fills it from the ADR, and the validator compares a
+written one exactly. The reviewer supplies the
 meaning, implementation, observations, tests and verdict. Extraction does not
 verify a row; final validation compares every row to the current ADR again.
 
@@ -246,11 +248,13 @@ are distinct from contract-row statuses and the implementation verdict.
 
 ### Contract source and nested evidence
 
-For contract IDs, enumerate top-level bullets and table data rows under the
-canonical Requirement contract in source order as `R1..Rn`. Set `D0.adrBasis`
-to the literal `Decision`. Preserve a bullet verbatim in
-`adrBasis`; for a table row, join trimmed source cells with the literal separator `" | "`
-(one space on each side of the pipe), excluding the header and separator. Retain both the obligation and its observable evidence.
+Contract IDs and bases come from `--contract-rows`: `R1..Rn` are the top-level
+bullets and table data rows under the canonical Requirement contract in source
+order. Set `D0.adrBasis` to the literal `Decision`. A hand-written basis keeps a
+bullet verbatim; a table row's trimmed cells are joined
+with the literal separator `" | "` (one space on each side of the pipe),
+excluding the header and separator.
+Retain both the obligation and its observable evidence.
 
 Apply evidence-synthesis.md's proof coverage within these existing fields.
 Source rows and semantic obligations are different counts: preserve every
@@ -306,8 +310,9 @@ missing or reordered report/check sections, rejects
 a missing or inconsistent Hill assignment, rejects invalid question counts or exposed answer criteria,
 and rejects `PASS` when tests were not executed, a coverage row is not `PROVEN`,
 an unverified risk remains, or a blocking finding remains. Count the raw findings each independent
-perspective produced before deduplication, count `Unverified risk` entries after
-synthesis, and count distinct test or reproduction commands actually executed.
+perspective produced before deduplication and count distinct test or reproduction
+commands actually executed; the materializer sets `unverifiedRiskCount` from the
+synthesized findings, `completedAt` when absent, and `elapsedSeconds`.
 In standard mode the necessity count is zero by definition.
 
 Allowed categories:

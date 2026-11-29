@@ -15,8 +15,11 @@ or shared vocabulary alone does not establish a prerequisite. Explain a proven
 misclassification; do not rename a real dependency or move it to `Related` to
 hide it from `dependsOn` checks.
 
-Group mutually dependent decisions for review, using strongly connected
-components when useful. A review group is not automatically one ADR, one
+Group mutually dependent decisions for review by their strongly connected
+components: write the projected category graph as an index (categories with
+`dependsOn`) in the run directory and run
+`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-prerequisites.mjs <category>... --index <projected.json> --json`;
+its `cycles` names the members of each group. A review group is not automatically one ADR, one
 bounded context or one deployment unit. Preserve all affected decisions and
 contract owners, including edges crossing the group boundary.
 

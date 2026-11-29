@@ -5,14 +5,17 @@ when that workflow selects it.
 
 ### 3. Draft the ADR
 
-Use [review artifact storage](../../report-writer/references/review-artifacts.md) to
-allocate a unique ignored run directory. Under it, create a draft root containing
-a copy of the existing `docs/adr/` tree, including its mapping, rule documents,
-and prerequisite ADRs. Copy other documents needed to resolve Related links at
-their repository-relative paths. Use independent copies, not symlinks or hard
-links to live files. Keep new or changed ADR bodies and supporting document
-candidates in this tree, with their intended final paths. It is disposable
-validation input, not a second authority or approval registry.
+From the repository root run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-draft.mjs init --category <key> --slug <kebab-title> [--related <path>]... --json`.
+It allocates a unique ignored run directory under `.adr-review/`, copies the existing
+`docs/adr/` tree (mapping, rule documents and prerequisite ADRs) and each `--related`
+document needed to resolve Related links into `<run>/draft` as independent copies,
+records the baseline the save is checked against, and prints the next ADR number and
+path. Keep new or changed ADR bodies and supporting document candidates in that tree,
+at their intended final paths. It is disposable validation input, not a second
+authority or approval registry. When the host supplies its own draft workspace or the
+command cannot run, prepare the same tree by hand per
+[review artifact storage](../../report-writer/references/review-artifacts.md), with
+independent copies rather than links.
 
 Make Purpose useful to an agent resolving unspecified details: preserve the
 user's problem, intended outcome, and supplied priorities or boundaries that
@@ -25,7 +28,7 @@ assumptions. Keep the normal ADR structure.
 Follow `concepts.md`, `authoring-rules.md`, and `structure.md` under `docs/adr/` strictly (falling back to the same files under `${CLAUDE_PLUGIN_ROOT}/templates/adr/`).
 
 - Candidate category directory: `<draft-root>/docs/adr/<category>/` (create it in the draft tree if absent; for flat-structure projects use `<draft-root>/docs/adr/` alone)
-- Assign the next number within the category. Filename: `NNNN-kebab-title.md` — always canonical form. **Never put an ALPS Feature ID in the filename** (no `0001-f1-...`) — Feature IDs are stored nowhere, and `/adr-impl` matches targets by category key.
+- Use the number `init` printed: the highest in the category plus one (gaps stay; `0001` for a new category). Filename: `NNNN-kebab-title.md` — always canonical form. **Never put an ALPS Feature ID in the filename** (no `0001-f1-...`) — Feature IDs are stored nowhere, and `/adr-impl` matches targets by category key.
 - **Fill the `Date:` at the top of the body with the authoring date (`YYYY-MM-DD`)** — it records when the ADR was written and is separate from the Status transition date (`Accepted (YYYY-MM-DD)`). A `Proposed` Status line carries no date.
 - **Status always starts as `Proposed`** (`/adr-impl` switches it to `Accepted` automatically after implementation, tests, and the final implementation review pass). Never ask the user about promotion — see `concepts.md` "Automatic transition rules".
 - Body structure: Status / Purpose / Decision Drivers / Decision / alternatives / Consequences / (optional) Implementation Notes / Related. **The four required sections are Status, Purpose, Decision, and Consequences**, and `adr-structure-lint` hard-checks their presence. Decision Drivers and the alternatives section are strongly recommended (a warning when absent), and Implementation Notes is an optional section kept only when there are architecture-level implementation considerations (matching README's `## ADR template`).

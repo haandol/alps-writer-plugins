@@ -43,10 +43,10 @@ when that workflow selects it.
    - If the target is `Proposed`, without asking the user run the deterministic transition command:
 
      ```bash
-     bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-status-transition.mjs <target-adr-path> "Accepted (YYYY-MM-DD)" --summary "<current one-line decision summary>"
+     bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-status-transition.mjs <target-adr-path> Accepted --summary "<current one-line decision summary>"
      ```
 
-   - The script updates the Status line in the target ADR body and the `status` of the exact matching `adrs[]` record in `.mapping.json` together. It fails instead of guessing when the path is absent, duplicated, or already inconsistent.
+   - The script records today's date, updates the Status line in the target ADR body and the `status` of the exact matching `adrs[]` record in `.mapping.json` together, and fails instead of guessing when the path is absent, duplicated, or already inconsistent. It also refuses the promotion while a prerequisite category is still `Proposed`, dangling or cyclic; implement those first in the order it prints.
    - Keep a custom current index selected: the script honors `ALPS_ADR_MAPPING`,
      or pass `--index FILE` explicitly (`--adr-dir DIR` selects `DIR/.mapping.json`).
      Explicit selection overrides the environment; relative paths use `--root` or the current repository.

@@ -544,7 +544,12 @@ test("adr-impl uses a risk-selected refactor assessment before final review", ()
   assert.match(remediationRouting, /Auto-remediate in the caller/);
   assert.match(artifactContract, /must not ask the user to rule\s+`apply \/ skip \/ defer`/);
   assert.match(remediationRouting, /no routine post-implementation approval\s+remains/);
-  assert.match(finalReviewSkill, /elapsed time, per-perspective finding counts/);
+  // The review records what only it knows; the materializer computes the rest.
+  assert.match(finalReviewSkill, /`metrics\.startedAt`, per-perspective finding counts/);
+  assert.match(
+    finalReviewSkill,
+    /the materializer computes the unverified-risk count, completion time and elapsed seconds/,
+  );
   assert.match(finalReviewSkill, /complete implementation scope/i);
   assert.match(finalReviewSkill, /never the ceiling of the implementation\s+review/i);
   assert.match(finalReviewSkill, /direct and indirect callers and callees/i);

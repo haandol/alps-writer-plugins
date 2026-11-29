@@ -34,11 +34,12 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 
 ## Procedure
 
-> **Read the seeded rule docs the repo actually holds before implementing** — `docs/adr/concepts.md` (the abstraction ladder, the gray zone, the requirement contract, Status and its automatic transitions) and `docs/adr/authoring-rules.md`, falling back to the same files under `${CLAUDE_PLUGIN_ROOT}/templates/adr/`. A project may have hand-edited or pinned its copy, and this command both **enforces requirement values at face value** (step 4) and **transitions a completed `Proposed` target** (step 7), so it must act on the rules that repo holds rather than remembered defaults. In a repo seeded before 0.5.0 there is no `concepts.md` — that material sits inside `README.md`, so read it there.
+> **Read the rules this command acts on before implementing:** run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#What an ADR covers — the gray zone between business and code" "concepts.md#Status" "authoring-rules.md#Requirements — what the result must honor" "authoring-rules.md#Conventions"` from the repository root. It prints the repository's own copy (hand-edited or pinned copies included), names any section taken from the plugin template or a pre-0.5.0 `README.md`, and lists the other headings. This command **enforces requirement values at face value** (step 4) and **transitions a completed `Proposed` target** (step 7), so act on those rules, not remembered defaults. Print any further cited section the same way before relying on it.
 
 1. **Identify the target ADR**
 
-   Use the exact path or category in `.mapping.json`. For a missing/ambiguous
+   Resolve the argument with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs --resolve <argument>`.
+   For a missing/ambiguous
    target, no selection, or a requested change to an `Accepted` decision, read
    [target and change](references/target-and-change.md). It owns renamed-path
    recovery, Proposed selection, decision identity and ADR-first changes.
@@ -49,12 +50,11 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 
 2. **Dependency check before planning**
 
-   Read [dependencies](references/dependencies.md) for every selected target.
-   Traverse `dependsOn` transitively. A dangling reference or cycle blocks
-   implementation; a `Proposed` prerequisite blocks downstream work until it is
-   implemented and `Accepted`. Implement multiple targets in topological order,
-   never input order. Distinguish explicit `[]`, undeclared dependencies and
-   missing legacy mapping, with the notices that module requires.
+   Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-prerequisites.mjs <category>...` for every
+   selected target and act on its result through [dependencies](references/dependencies.md).
+   A dangling reference or cycle blocks implementation; a `Proposed` prerequisite
+   blocks downstream work until it is implemented and `Accepted`. Implement
+   multiple targets in the printed dependency order, never input order.
 
 3. **Build the plan**
 

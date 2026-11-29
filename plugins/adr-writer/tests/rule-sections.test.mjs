@@ -1,0 +1,113 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { findSection, ruleSections } from "../scripts/rule-sections.mjs";
+import { PLUGIN_ROOT, withTmp, write } from "./helpers.mjs";
+
+const SECTIONS = path.join(PLUGIN_ROOT, "scripts", "rule-sections.mjs");
+
+const DOC = `# Rules
+
+## Status — the lifecycle
+
+Proposed or Accepted.
+
+### Automatic transition rules
+
+Promote after review.
+
+## Conventions
+
+Write in the user's language.
+`;
+
+test("a section runs to the next heading of its level, or to its first subsection with own", () => {
+  assert.equal(
+    findSection(DOC, "Status — the lifecycle").text,
+    "## Status — the lifecycle\n\nProposed or Accepted.\n\n### Automatic transition rules\n\nPromote after review.",
+  );
+  assert.equal(
+    findSection(DOC, "Status", { own: true }).text,
+    "## Status — the lifecycle\n\nProposed or Accepted.",
+  );
+  assert.equal(
+    findSection(DOC, "Automatic transition rules").text.split("\n")[0],
+    "### Automatic transition rules",
+  );
+  assert.equal(findSection(DOC, "Missing"), null);
+});
+
+test("the repository copy wins, a missing section comes from the template, and legacy layouts read README", () => {
+  withTmp((dir) => {
+    const adrDir = path.join(dir, "docs/adr");
+    write(
+      dir,
+      "docs/adr/concepts.md",
+      "# Concepts\n\n## Status\n\nHouse rule: Proposed means agreed.\n",
+    );
+    const { results, toc } = ruleSections(
+      [
+        { name: "concepts.md", heading: "Status" },
+        { name: "concepts.md", heading: "The abstraction ladder" },
+        { name: "authoring-rules.md", heading: "Conventions" },
+        { name: "structure.md", heading: "No such heading" },
+      ],
+      { adrDir },
+    );
+    assert.equal(results[0].source, path.join(adrDir, "concepts.md"));
+    assert.match(results[0].text, /House rule/);
+    assert.equal(results[1].source, "template concepts.md");
+    assert.match(results[1].note, /absent from the repository copy/);
+    assert.match(results[2].note, /the repository has no authoring-rules\.md/);
+    assert.equal(results[3].text, null);
+    assert.ok(toc.some((t) => t.doc === "concepts.md" && t.source === "template"));
+
+    write(dir, "legacy/docs/adr/README.md", "# ADR\n\n## Status\n\nLegacy status rules.\n");
+    const legacy = ruleSections([{ name: "concepts.md", heading: "Status" }], {
+      adrDir: path.join(dir, "legacy/docs/adr"),
+    }).results[0];
+    assert.match(legacy.text, /Legacy status rules/);
+    assert.match(legacy.note, /predates the README\/concepts split/);
+  });
+});
+
+test("the CLI prints the requested sections and exits 1 when one is in neither copy", () => {
+  withTmp((dir) => {
+    const run = (...args) =>
+      spawnSync(process.execPath, [SECTIONS, ...args], { cwd: dir, encoding: "utf8" });
+    const found = run("--toc", "concepts.md#Status", "authoring-rules.md#Final-state wording");
+    assert.equal(found.status, 0, found.stderr);
+    assert.match(found.stdout, /### Automatic transition rules/);
+    assert.match(found.stdout, /<!-- other sections of concepts\.md \(template\): -->/);
+    assert.equal(run("concepts.md#Nothing here").status, 1);
+    assert.equal(run("glossary.md#Terms").status, 2);
+    assert.equal(run().status, 2);
+  });
+});
+
+test("every section a shipped prompt asks rule-sections.mjs for exists in the templates", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (entry.name.endsWith(".md")) files.push(file);
+    }
+  };
+  for (const dir of ["skills", "agents", "references"]) walk(path.join(PLUGIN_ROOT, dir));
+  const requests = [];
+  for (const file of files)
+    for (const command of readFileSync(file, "utf8").match(/rule-sections\.mjs[^`]*/g) ?? [])
+      for (const [, name, heading] of command.matchAll(/"([a-z-]+\.md)#([^"]+)"/g))
+        requests.push({ file: path.relative(PLUGIN_ROOT, file), name, heading });
+  assert.ok(requests.length >= 20, `found only ${requests.length} section requests`);
+  for (const { file, name, heading } of requests) {
+    const template = readFileSync(path.join(PLUGIN_ROOT, "templates", "adr", name), "utf8");
+    assert.ok(
+      findSection(template, heading),
+      `${file} asks for a missing section: ${name}#${heading}`,
+    );
+  }
+});

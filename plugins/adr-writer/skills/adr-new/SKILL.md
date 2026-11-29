@@ -137,8 +137,8 @@ If the user answers everything at once, take it as given; if they answer briefly
 
 ### 3–5. Draft the ADR and index
 
-Read [draft and index](references/draft-and-index.md) before drafting. Use an
-independent disposable candidate tree, keep the full requirement contract and
+Read [draft and index](references/draft-and-index.md) before drafting. Start the
+disposable candidate tree with `adr-draft.mjs init`, keep the full requirement contract and
 observable evidence, and run the regeneration test. The draft describes the
 current decision, intent, valid Drivers and realistic alternatives; remove
 mechanical writing patterns without losing contracts. Start new ADRs as
@@ -156,8 +156,8 @@ regeneration checklist for step 7.
 Read [approval and save](references/approval-and-save.md) when the candidate is
 ready. Present the Decision Digest, exact contracts, prerequisites and written
 regeneration checklist. Reuse unchanged approval; otherwise confirm the baseline
-once. Apply only the approved files after checking source/destination freshness,
-then verify official structure. Silence or a draft check is not approval.
+once, then save with `adr-draft.mjs apply` (freshness, index merge, structure).
+Silence or a draft check is not approval.
 
 ### 8. Recommended review and next step
 

@@ -13,21 +13,13 @@ not replace this pre-save verification or approval.
 
 **(a) The deterministic harness — `adr-structure-lint`**:
 
-Set `adr_draft_root` to the absolute draft-root path, `adr_category` to the target
-category key, and `CLAUDE_PLUGIN_ROOT` to the absolute plugin path. Run from the
-draft root so mapping paths such as `docs/adr/<category>/NNNN-title.md` resolve
-against the copied tree:
-
-```bash
-(
-  cd "$adr_draft_root" || exit 1
-  bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs" --adr-dir docs/adr --documents-only "$adr_category"
-)
-```
-
-`--adr-dir` selects the document root; it does not change the working directory
-used for mapping paths. Passing only an absolute draft ADR directory from the
-live repository root would make the mapping and disk paths disagree.
+Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-draft.mjs check --run <run>`: it lists what the draft adds or changes and
+runs the structure lint from the draft root, so mapping paths such as
+`docs/adr/<category>/NNNN-title.md` resolve against the copied tree. For a draft
+workspace the host supplied, run the lint from that root instead:
+`(cd "$adr_draft_root" && bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs" --adr-dir docs/adr --documents-only "$adr_category")`.
+Passing only an absolute draft ADR directory from the live repository root would
+make the mapping and disk paths disagree.
 
 This candidate run mechanically verifies the following (grounded in `authoring-rules.md`, `concepts.md`, and `structure.md`):
 
