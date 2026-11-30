@@ -59,6 +59,8 @@ import {
 
 /** The automatic policy's repeat ceiling after a failed, erroneous or unscored run. */
 export const AUTO_MAX_RUNS = 3;
+/** Errors that recur under the same limits: repeating them spends again for nothing. */
+export const SETTLED_ERROR = /agent timed out|exceeds context budget/;
 
 /**
  * The lower-cost target for routine regression; `--release` or `--model` choose
@@ -98,7 +100,8 @@ model, client and judge are recorded, not reuse keys; --no-reuse runs fresh.
 fingerprints changed, and reports the omitted rest.
 --runs N runs N fresh repeats (defect reproduction); comparisons default to 3.
 --confirm-model M confirms a routine-model semantic failure once on M (for example
-us.anthropic.claude-opus-5-5) instead of repeating the routine model; errors still repeat.
+us.anthropic.claude-opus-5-5) instead of repeating the routine model. Errors repeat, except a
+timeout or judge evidence over budget, which recur under the same limits.
 --changed defers response and routing cases that have no evidence and that only the
 wide shared-file rule selected; --no-defer runs them too.
 Routine --runs auto targets --model ${REGRESSION_MODEL} (ADR_EVAL_REGRESSION_MODEL overrides)
@@ -1253,7 +1256,7 @@ export async function main(args, injected = {}) {
       `reuse ${byMode("reuse").length}${listed(byMode("reuse"))}` +
       (auto
         ? options["confirm-model"]
-          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, errors repeat up to ${AUTO_MAX_RUNS}`
+          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, other errors repeat up to ${AUTO_MAX_RUNS} (not timeouts or over-budget evidence)`
           : `; failures add repeats up to ${AUTO_MAX_RUNS}`
         : "") +
       "\n",
@@ -1382,9 +1385,14 @@ export async function main(args, injected = {}) {
         const runs = report.runs.filter((r) => r.caseId === item.id);
         if (!auto || !options.live) return;
         const confirmModel = options["confirm-model"];
+        // A timeout or evidence over the judge's budget recurs with the same limits, so
+        // repeating it only spends again; other errors (a lost connection, a malformed
+        // judgment) are worth another attempt.
+        const repeatable = (r) => r.verdict === "ERROR" && !SETTLED_ERROR.test(r.error ?? "");
         // A semantic failure on the routine model is confirmed once on the
         // confirmation model; repeating the same model rarely changes a capability
-        // gap. Execution and judging errors still repeat on the routine model.
+        // gap. Execution and judging errors still repeat on the routine model, except
+        // SETTLED_ERROR ones.
         if (confirmModel && !runs.some((r) => r.verdict === "PASS")) {
           if (runs.some((r) => r.verdict === "NOT_PROVEN") && !runs.some((r) => r.confirmation)) {
             const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
@@ -1395,11 +1403,11 @@ export async function main(args, injected = {}) {
             await limit(() => runGroup(group));
             return;
           }
-          if (!runs.some((r) => r.verdict === "ERROR")) return;
+          if (!runs.some(repeatable)) return;
         }
         if (
-          !runs.some((r) => ["NOT_PROVEN", "ERROR"].includes(r.verdict)) ||
-          (confirmModel && !runs.some((r) => r.verdict === "ERROR")) ||
+          !runs.some((r) => r.verdict === "NOT_PROVEN" || repeatable(r)) ||
+          (confirmModel && !runs.some(repeatable)) ||
           groupsByCase.get(item.id).length >= AUTO_MAX_RUNS
         )
           return;

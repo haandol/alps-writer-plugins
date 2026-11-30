@@ -561,3 +561,25 @@ test("execution ablation keeps task files and verifiers fixed, blocks guidance, 
   assert.equal(result.report.runs[0].conditionHash, result.report.runs[1].conditionHash);
   assert.ok(existsSync(path.join(result.output, result.report.runs[0].capture)));
 });
+
+test("automatic regression repeats a transient error but not a timeout or an over-budget run", async () => {
+  const [routing] = routingCases;
+  for (const [message, expected] of [
+    ["agent timed out: ", 1],
+    ["DeepEval evidence exceeds context budget; nothing was silently truncated", 1],
+    ["connection reset", 3],
+  ]) {
+    let calls = 0;
+    const result = await main(["--live", "--suite", "routing", "--out", temp()], {
+      cases: [routing],
+      cache: null,
+      clientVersion: "stub",
+      target: async () => {
+        calls++;
+        throw new Error(message);
+      },
+    });
+    assert.equal(calls, expected, message);
+    assert.ok(result.report.runs.every((r) => r.verdict === "ERROR"));
+  }
+});

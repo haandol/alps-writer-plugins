@@ -116,9 +116,46 @@ const CHECKERS = [
   "scripts/search/search-text.mjs",
 ];
 
+// The plugin programs each fixture tool runs. A run depends only on the programs it
+// ran, with their imports, so editing one checker leaves runs of the others current.
+// An unlisted check kind falls back to every checker.
+const CHECK_PROGRAMS = {
+  structure: ["scripts/adr-structure-lint.mjs", "scripts/adr-invariants.sh"],
+  invariants: ["scripts/adr-invariants.sh"],
+  "rollup-references": ["scripts/adr-invariants.sh"],
+  "policy-tests": [],
+  "rule-sections": ["scripts/rule-sections.mjs"],
+  prerequisites: ["scripts/adr-prerequisites.mjs"],
+  "adr-list": ["scripts/adr-search.mjs"],
+  "adr-resolve": ["scripts/adr-search.mjs"],
+  status: ["scripts/adr-status-transition.mjs"],
+};
+
+/** The programs one fixture-tool request ran, as dependency subjects. */
+export function checkPrograms(event) {
+  if (event.tool === "demote_adr_status") return ["scripts/adr-status-transition.mjs"];
+  return CHECK_PROGRAMS[event.arguments?.kind] ?? ["checkers"];
+}
+
 function programHash(name, checkerRoot) {
   if (name === "checkers")
     return sha(CHECKERS.map((file) => fileHash(path.join(checkerRoot, file))));
+  if (name.startsWith("scripts/")) {
+    const entry = path.join(checkerRoot, name);
+    if (!name.endsWith(".mjs")) return fileHash(entry);
+    // Read afresh: a checker can change between two checks in one process.
+    const hashes = new Map();
+    const walk = (file) => {
+      if (hashes.has(file) || !existsSync(file)) return;
+      const source = readFileSync(file, "utf8");
+      hashes.set(file, sha(source));
+      for (const [, spec] of source.matchAll(/(?:from|import\()\s*["'](\.{1,2}\/[^"']+)["']/g))
+        walk(path.resolve(path.dirname(file), spec));
+    };
+    walk(entry);
+    if (!hashes.has(entry)) return null;
+    return sha([...hashes].map(([file, hash]) => [path.relative(checkerRoot, file), hash]).sort());
+  }
   if (name === "ontology") {
     const seen = moduleClosure(path.join(ONTOLOGY_PLUGIN_ROOT, "scripts/ontology.mjs"));
     return sha(
@@ -183,7 +220,7 @@ export function recordDependencies(events, context, { guidance = true, skills = 
     else if (event.tool === "search") keys.add("template:*");
     else if (["run_check", "demote_adr_status"].includes(event.tool)) {
       // The checkers read the seeded rule documents too.
-      keys.add("program:checkers");
+      for (const program of checkPrograms(event)) keys.add(`program:${program}`);
       keys.add("template:*");
     } else if (["query_business_context", "change_business_model"].includes(event.tool))
       keys.add("program:ontology");

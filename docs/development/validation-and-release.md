@@ -109,7 +109,9 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
   then errors without them.
 - **Timeouts.** Opus explores more than Sonnet: one import case ran past 600 s
   on Opus after Sonnet finished in about a minute. Give a heavy case an
-  `agentTimeoutMs`; never treat a timeout as a quality result.
+  `agentTimeoutMs`; never treat a timeout as a quality result. Automatic regression
+  does not repeat a timeout or an over-budget run under the same limits; other
+  errors repeat up to three times.
 - **Judge budget.** Judge input is capped at 240,000 characters and is never
   truncated. It omits shipped guidance: embedded skill bodies and printed rule
   sections. A write whose final file repeats it verbatim appears once. A case that
