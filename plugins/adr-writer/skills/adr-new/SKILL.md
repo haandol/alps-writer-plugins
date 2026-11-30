@@ -63,7 +63,8 @@ Before interpreting delegated choices, read
 ## Authoritative working model
 
 Print the authoring rules with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`
-(repository copy first, then templates); print another listed section when a step
+(repository copy first, then templates; add `--skip "<doc>#<heading>"` for a section
+this session already printed and still holds, e.g. under `/adr-import`); print another listed section when a step
 needs it, such as "Changing an ADR" when revising. They own the abstraction
 ladder, single-level read test, and regeneration test: the ADR must explain the
 decision and complete requirement contract independently, while replaceable

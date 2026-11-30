@@ -143,3 +143,31 @@ test("every named section set resolves in the templates", async () => {
       assert.ok(findSection(template, heading.replace(/::own$/, "")), `${set}: ${request}`);
     }
 });
+
+test("--skip replaces a section this session already printed with a marker", () => {
+  withTmp((dir) => {
+    const adrDir = path.join(dir, "docs/adr");
+    const skip = (...args) =>
+      spawnSync(process.execPath, [SECTIONS, "--adr-dir", adrDir, ...args], {
+        encoding: "utf8",
+      });
+    const full = skip("concepts.md#Status");
+    assert.equal(full.status, 0, full.stderr);
+    const skipped = skip(
+      "--skip",
+      "concepts.md#Status",
+      "concepts.md#Status::own",
+      "concepts.md#Status",
+    );
+    assert.equal(skipped.status, 0, skipped.stderr);
+    assert.equal((skipped.stdout.match(/skipped: already printed/g) ?? []).length, 2);
+    assert.ok(!skipped.stdout.includes("### Automatic transition rules"));
+    // Only the section's own text was printed before, so its subsections still print.
+    const partly = skip("--skip", "concepts.md#Status::own", "concepts.md#Status");
+    assert.ok(partly.stdout.includes("### Automatic transition rules"));
+    // The short form of a heading names the same section.
+    const set = skip("--set", "author", "--skip", "authoring-rules.md#ADR review checklist");
+    assert.match(set.stdout, /ADR review checklist — skipped: already printed/);
+    assert.equal(skip("--skip").status, 2);
+  });
+});
