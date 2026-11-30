@@ -54,6 +54,11 @@ premises at their point of use; retain real evidence gaps and limit affected cla
   unrelated claim? Do simplifications retain the caveats,
   failures and exceptions that change the answer? Substantive parents explain
   their children's relationship; simple source lists need no filler paragraph.
+- **Source fidelity:** does each sentence and figure path say only what the
+  source supports? Keep a condition's direction ("when P, Q is possible" does not
+  mean "Q only when P"), keep the condition on each path to an action or result,
+  and add no actor, timing, limit or prohibition the source leaves unstated;
+  state what it leaves open as unknown.
 - **Reader fit:** does the opening connect relevant known context to the subject's
   whole role and result, with the unfamiliar part identifiable? Check reviews and
   comparisons too. Background name-dropping, broad category labels and simpler
