@@ -202,6 +202,9 @@ test("the document tools refuse the model and Ontology Writer's guidance stays r
   t.call("write_file", { path: `${DRAFT_ROOT}/${SEAT}`, content: "draft" });
   const skill = t.call("read_file", { path: "ontology-plugin/skills/ontology-edit/SKILL.md" });
   assert.match(skill, /^---\nname: ontology-edit/);
+  // Its own references resolve under the served root, not an installed plugin path.
+  assert.doesNotMatch(skill, /CLAUDE_PLUGIN_ROOT/);
+  assert.match(skill, /ontology-plugin\/references\/ontology\.md/);
   const listed = t.call("list_files", { prefix: "ontology-plugin/references" });
   assert.ok(listed.includes("ontology-plugin/references/change-unit.md"));
   assert.ok(listed.every((file) => file.startsWith("ontology-plugin/references/")));

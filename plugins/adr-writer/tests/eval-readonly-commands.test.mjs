@@ -37,6 +37,12 @@ test("run_check runs the shipped section, prerequisite, list and resolve command
     });
     assert.equal(sections.exitCode, 0, sections.stderr);
     assert.match(sections.stdout, /### Automatic transition rules/);
+    // The document may be named by its path, as models often write it.
+    const byPath = tools.call("run_check", {
+      kind: "rule-sections",
+      sections: "docs/adr/authoring-rules.md#Conventions",
+    });
+    assert.equal(byPath.exitCode, 0, byPath.stderr);
     // The working set the guidance prints, minus a section the session already holds.
     const authored = tools.call("run_check", {
       kind: "rule-sections",
@@ -82,6 +88,7 @@ test("run_check keeps those commands confined to validated arguments", () => {
     const refused = (args) => assert.throws(() => tools.call("run_check", args));
     refused({ kind: "rule-sections", sections: "" });
     refused({ kind: "rule-sections", sections: "/etc/passwd#x" });
+    refused({ kind: "rule-sections", sections: "../docs/adr/concepts.md#Status" });
     refused({ kind: "rule-sections", set: "everything" });
     refused({ kind: "rule-sections", set: "author", skip: "../secret.md#x" });
     refused({ kind: "prerequisites", categories: "../escape" });

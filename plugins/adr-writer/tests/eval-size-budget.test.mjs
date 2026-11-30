@@ -12,3 +12,10 @@ test("no eval case extends its request beyond the cap", async () => {
     [],
   );
 });
+
+test("Opus requests get proportionally longer; other models keep the cap", async () => {
+  const { requestTimeoutMs } = await import("../evals/lib/limits.mjs");
+  assert.equal(requestTimeoutMs(120_000, "us.anthropic.claude-opus-5-5"), 300_000);
+  assert.equal(requestTimeoutMs(120_000, "us.anthropic.claude-sonnet-5-5"), 120_000);
+  assert.equal(requestTimeoutMs(120_000, undefined), 120_000);
+});

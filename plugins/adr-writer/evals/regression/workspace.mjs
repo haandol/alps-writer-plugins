@@ -316,7 +316,11 @@ export function makeTools({
       run({ path: file }) {
         const full = location(file);
         if (lstatSync(full).size > 200_000) throw new Error("file exceeds evaluation read limit");
-        return readFileSync(full, "utf8");
+        const text = readFileSync(full, "utf8");
+        // An installed plugin's guidance shows its root expanded; here that root is plugin/.
+        return file.startsWith("plugin/")
+          ? text.replaceAll("${CLAUDE_PLUGIN_ROOT}", "plugin")
+          : text;
       },
     },
     search: {
@@ -485,8 +489,11 @@ export function makeTools({
               .split("\n")
               .map((line) => line.trim())
               .filter(Boolean);
+          // Like the shipped command, a section may name its document by path (docs/adr/...).
           const section = (r) =>
-            /^(README|concepts|authoring-rules|structure)\.md#[^\n]{1,200}$/.test(r);
+            /^(?:[\w.-]+\/)*(README|concepts|authoring-rules|structure)\.md#[^\n]{1,200}$/.test(
+              r,
+            ) && !r.split("#")[0].split("/").includes("..");
           const requests = lines(sections);
           const skipped = lines(skip);
           if (set !== undefined && !["author", "reviewer"].includes(set))

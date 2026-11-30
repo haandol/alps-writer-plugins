@@ -36,8 +36,10 @@ drafting: query the feature's business context, judge an unlinked feature, and
 connect workflow outcomes and relevant exceptions/hand-offs to feature-level
 contracts and observation criteria. When a category query omits the criteria,
 query the connected process before presenting the revision for approval. Name
-the context you checked and its relevant criteria in that summary. Without model
-documents, skip this check.
+the context you checked and its relevant criteria in that summary. A request
+that changes a business meaning the model owns runs `/ontology-edit` through its
+`impact` review in the same reply, before the ADR draft; describing or deferring
+that change is not proposing it. Without model documents, skip this check.
 
 > When to use: whenever a decision passes the **ADR admission gate** and must be recorded before changing code — a requirement contract, external boundary, data/key design, security trust boundary, adopted algorithm, fallback policy, or durable trade-off. A replaceable implementation means does not enter this skill.
 >
@@ -65,7 +67,8 @@ Before interpreting delegated choices, read
 Print the authoring rules with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`
 (repository copy first, then templates; add `--skip "<doc>#<heading>"` for a section
 this session already printed and still holds, e.g. under `/adr-import`); print another listed section when a step
-needs it, such as "Changing an ADR" when revising. They own the abstraction
+needs it, such as "Changing an ADR" when revising. Issue this print and the
+startup reads named above in one step: none depends on another's result. The rules own the abstraction
 ladder, single-level read test, and regeneration test: the ADR must explain the
 decision and complete requirement contract independently, while replaceable
 implementation detail stays in code. Apply the requirement gate before the

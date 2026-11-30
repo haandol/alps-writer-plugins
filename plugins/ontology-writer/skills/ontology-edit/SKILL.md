@@ -15,7 +15,8 @@ Use [next-action guidance](../../references/next-action.md) in each user-facing 
 
 Read `${CLAUDE_PLUGIN_ROOT}/references/ontology.md` completely before
 drafting: it owns what the model may hold, the vocabulary and the validation
-rules. Business changes flow down — model, ADR index link, ADR, code — and this
+rules. Read it in one step with the two references section 4 applies; none
+depends on another. Business changes flow down — model, ADR index link, ADR, code — and this
 skill is the only path that changes model meaning. An ADR edit, a category move or
 a code change never changes the model.
 
@@ -97,9 +98,9 @@ yourself:
 
 ## 4. Classify and propagate
 
-Read [change meaning](../../references/change-meaning.md) before classifying the
-diff or choosing a lifecycle transition. Then read the
-[approved change unit](../../references/change-unit.md) completely and follow its
+Apply [change meaning](../../references/change-meaning.md) when classifying the
+diff or choosing a lifecycle transition. Then follow the
+[approved change unit](../../references/change-unit.md) completely through its
 preparation, single approval summary, apply and cascade stages. It owns affected
 ADR revisions, index links, glossary cleanup, stale-summary recovery and partial
 failure reporting; do not repeat those rules here or work from memory.

@@ -75,7 +75,8 @@ contract and Consequences and its regeneration checklist (group the unrevised on
 by reason, one line each); new realizing candidates; the glossary cleanup decision; change-log
 lines; and any Turtle comments the rewrite drops. Approving it approves exactly
 the shown ontology change and ADR revisions; do not ask again for the same
-revision in `/adr-impl`.
+revision in `/adr-impl`. State the values, conditions and open scope the request
+already settled as given; ask only about what it leaves unresolved.
 
 Name the outcome for each of the four ADR sections, including a section whose
 meaning stays unchanged. For each proposed revision state how a later

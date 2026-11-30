@@ -171,3 +171,16 @@ test("--skip replaces a section this session already printed with a marker", () 
     assert.equal(skip("--skip").status, 2);
   });
 });
+
+test("a section may name its rule document by path", () => {
+  withTmp((dir) => {
+    const adrDir = path.join(dir, "docs/adr");
+    const r = spawnSync(
+      process.execPath,
+      [SECTIONS, "--adr-dir", adrDir, "docs/adr/authoring-rules.md#Conventions"],
+      { encoding: "utf8" },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /^<!-- authoring-rules\.md # Conventions/m);
+  });
+});
