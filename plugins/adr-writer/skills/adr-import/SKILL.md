@@ -42,8 +42,8 @@ Local checks are allowed only when known not to contact external services.
 
 Read the full `docs/adr/.mapping.json` when present and relevant ADR bodies
 before allocating names or numbers. Also inspect existing numbered documents
-when the index is absent or incomplete. Use repository authoring rules when
-present, otherwise the plugin templates. Read an existing glossary only when
+when the index is absent or incomplete. Use the repository's authoring rules
+(`bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`, which falls back to the plugin templates). Read an existing glossary only when
 needed; where `docs/ontology/` holds Turtle documents, apply
 `${CLAUDE_PLUGIN_ROOT}/references/glossary.md` to the business terms adopted ADRs
 rely on. A corrupt index is a reported repair question, not permission to replace
@@ -139,6 +139,8 @@ path/status/summary and real prerequisite categories. Use at most two category
 segments under the bounded-context model. `dependsOn` expresses a needed behavior
 or contract prerequisite, not an import statement or convenient processing order.
 Check that references exist and the graph has no cycle or self-edge before saving.
+Include pending decisions in that projection: while their categories form a
+cycle, save none of the decisions in those categories.
 Do not add code paths, scan inventories, approval records or upstream document
 references. Preserve unrelated entries and already established glossary meanings.
 Persist confirmed meanings, boundaries and exact contracts in their owning ADRs.

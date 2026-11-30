@@ -11,8 +11,9 @@
 // The output ends with the headings not printed, to open on demand.
 //
 // Usage:
-//   bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] "<doc>#<heading>"...
-//   e.g. "concepts.md#Status" "authoring-rules.md#Final-state wording"
+//   bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] [--set author|reviewer] "<doc>#<heading>[::own]"...
+//   e.g. "concepts.md#Status" "concepts.md#The abstraction ladder::own"
+// `::own` (or --own for every request) stops a section at its first subsection.
 // A heading matches its exact text or, when unique, the text before " — " or "(".
 // Exit codes: 0 every section found, 1 a section is in neither copy, 2 usage.
 import { readFileSync } from "node:fs";
@@ -38,6 +39,60 @@ function readOrNull(file) {
   }
 }
 
+/**
+ * Named section sets for roles whose rule set is long: `author` is what /adr-new and
+ * its R1-R20 self-check cite; `reviewer` is the adr-reviewer's working set, whose
+ * rules print their further cited sections on demand.
+ */
+export const SECTION_SETS = Object.freeze({
+  author: [
+    "concepts.md#The abstraction ladder::own",
+    "concepts.md#Named applications of the same test",
+    "concepts.md#The ADR admission gate — decide whether an ADR should exist",
+    "concepts.md#The decision identity check — update before create",
+    "concepts.md#What an ADR covers — the gray zone between business and code",
+    "concepts.md#Dependencies run one way; references are written in neither direction",
+    "concepts.md#What an ADR is not (anti-patterns)",
+    "concepts.md#Status::own",
+    "concepts.md#Automatic transition rules",
+    "authoring-rules.md#ADR admission gate — decide whether the decision belongs here",
+    "authoring-rules.md#Decision identity check — update before create",
+    "authoring-rules.md#What an ADR must satisfy — the regeneration test",
+    "authoring-rules.md#The requirement gate and two filters",
+    "authoring-rules.md#Requirements — what the result must honor",
+    "authoring-rules.md#Code references — folder level only",
+    "authoring-rules.md#What to exclude from an ADR",
+    "authoring-rules.md#What to keep in an ADR",
+    "authoring-rules.md#Decision Drivers",
+    "authoring-rules.md#Decision-changing assumptions — use the existing structure",
+    "authoring-rules.md#Alternatives — realistic comparison, not a quota",
+    "authoring-rules.md#API section",
+    "authoring-rules.md#DB schema and access patterns — one change unit",
+    "authoring-rules.md#One ADR = one decision",
+    "authoring-rules.md#Final-state wording — record the result, not the transition",
+    "authoring-rules.md#Reading order — intent before detail",
+    "authoring-rules.md#Prose style — say it in the fewest words, in the active voice",
+    "authoring-rules.md#Diagram selection",
+    "authoring-rules.md#Conventions",
+    "authoring-rules.md#ADR review checklist",
+    "structure.md#Directory structure — DDD domain (bounded context) × feature (vertical slice)::own",
+    "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
+    "README.md#ADR template",
+  ],
+  reviewer: [
+    "concepts.md#The abstraction ladder::own",
+    "concepts.md#Named applications of the same test",
+    "concepts.md#The ADR admission gate — decide whether an ADR should exist",
+    "concepts.md#What an ADR covers — the gray zone between business and code",
+    "concepts.md#Dependencies run one way; references are written in neither direction",
+    "concepts.md#Status::own",
+    "concepts.md#Automatic transition rules",
+    "authoring-rules.md#ADR review checklist",
+    "structure.md#Directory structure — DDD domain (bounded context) × feature (vertical slice)::own",
+    "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
+  ],
+});
+
 const short = (text) => text.split(/ — | \(/)[0].trim();
 
 /** The section `heading` names in `text`, or null; `own` excludes subsections. */
@@ -58,6 +113,7 @@ export function findSection(text, heading, { own = false } = {}) {
       .join("\n")
       .trimEnd(),
     lineStart: head.line + 1,
+    lineEnd: next?.line ?? lines.length,
   };
 }
 
@@ -75,7 +131,8 @@ export function ruleSections(requests, { adrDir = "docs/adr", own = false } = {}
     return docs.get(key);
   };
   const printed = new Map();
-  const results = requests.map(({ name, heading }) => {
+  const results = requests.map((request) => {
+    const { name, heading } = request;
     // The repository copy first; a legacy layout keeps the concepts material in README.md.
     const candidates = [
       ["repository", name],
@@ -87,10 +144,11 @@ export function ruleSections(requests, { adrDir = "docs/adr", own = false } = {}
     for (const [where, file] of candidates) {
       const text = doc(file, where);
       if (text === null) continue;
-      const section = findSection(text, heading, { own });
+      const section = findSection(text, heading, { own: own || request.own });
       if (!section) continue;
       if (!printed.has(`${where}:${file}`)) printed.set(`${where}:${file}`, new Set());
-      printed.get(`${where}:${file}`).add(section.heading);
+      // The printed line range, so the table of contents skips what it already holds.
+      printed.get(`${where}:${file}`).add([section.lineStart - 1, section.lineEnd]);
       return {
         doc: name,
         heading: section.heading,
@@ -127,7 +185,9 @@ export function ruleSections(requests, { adrDir = "docs/adr", own = false } = {}
       doc: file,
       source: where,
       headings: heads
-        .filter((h) => h.level >= 2 && !seen.has(h.text))
+        .filter(
+          (h) => h.level >= 2 && ![...seen].some(([from, to]) => h.line >= from && h.line < to),
+        )
         .map((h) => `${"#".repeat(h.level)} ${h.text}`),
     });
   }
@@ -146,7 +206,12 @@ function main(argv) {
       if (!adrDir) usage("--adr-dir requires a value");
     } else if (arg === "--own") own = true;
     else if (arg === "--toc") showToc = true;
-    else if (arg === "-h" || arg === "--help") usage();
+    else if (arg === "--set") {
+      const name = argv[++i];
+      if (!SECTION_SETS[name])
+        usage(`--set must be one of ${Object.keys(SECTION_SETS).join(", ")}`);
+      argv.splice(i + 1, 0, ...SECTION_SETS[name]);
+    } else if (arg === "-h" || arg === "--help") usage();
     else if (arg.startsWith("--")) usage(`unknown option: ${arg}`);
     else {
       const at = arg.indexOf("#");
@@ -155,7 +220,10 @@ function main(argv) {
         usage(
           `a request is "<doc>#<heading>" with doc one of ${SEEDED_RULE_DOCS.join(", ")}: ${arg}`,
         );
-      requests.push({ name, heading: arg.slice(at + 1).trim() });
+      // `doc#Heading::own` prints the heading's own text without its subsections.
+      const target = arg.slice(at + 1).trim();
+      const ownOnly = target.endsWith("::own");
+      requests.push({ name, heading: ownOnly ? target.slice(0, -5).trim() : target, own: ownOnly });
     }
   }
   if (!requests.length) usage("name at least one section");

@@ -52,7 +52,7 @@ model.
 - `decision-log.md` is a convention file, not an ADR (`structure.md` "Decision log") — exclude it from the sweep. It gets its own lightweight check in step 5.
 - If there are no ADRs at all, say so and suggest `/adr-new <category>`, then finish.
 
-Then load `docs/adr/.mapping.json`, plus **only the rule-document sections this session itself needs** (falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`):
+Then load `docs/adr/.mapping.json`, plus **only the rule-document sections this session itself needs**, printed with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs "authoring-rules.md#Decision log (decision-log.md)" "authoring-rules.md#Requirements live in the code and in the ADR — layers, not duplication" "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)" "structure.md#Decision log (decision-log.md) — a convention file not registered in the mapping"` (repository copy first, templates as fallback):
 
 - `authoring-rules.md` — "Decision log" (step 5's by-eye check) and "Requirements live in the code and in the ADR" (the step 7 routing and the Prohibited guard).
 - `structure.md` — "Anti-pattern categories" (the step 4 duplication finding) and "Decision log" (the step 1 exclusion).

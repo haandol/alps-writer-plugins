@@ -39,7 +39,7 @@ query the connected process before presenting the revision for approval. Name
 the context you checked and its relevant criteria in that summary. Without model
 documents, skip this check.
 
-> When to use: whenever a decision passes the **ADR admission gate** and must be recorded before changing code — a requirement contract, external boundary, data/key design, security trust boundary, adopted algorithm, fallback policy, or durable trade-off. A replaceable implementation means does not enter this skill. The ADR you write can go straight into `/adr-impl`.
+> When to use: whenever a decision passes the **ADR admission gate** and must be recorded before changing code — a requirement contract, external boundary, data/key design, security trust boundary, adopted algorithm, fallback policy, or durable trade-off. A replaceable implementation means does not enter this skill.
 >
 > **Refactoring is out of scope** — a structural change that does not alter behavior is left to the coding agent's planning step rather than turned into an ADR (`concepts.md` "What an ADR is not"). If the user tries to record a refactor as an ADR, ask once: "Does this change alter behavior or a decision (the adopted alternative, a state transition, the key design)? If it is pure structural cleanup, planning without an ADR is the better path." If a decision does change, it is not a refactor, so proceed.
 
@@ -51,10 +51,10 @@ Before eliciting or drafting, read
 `${CLAUDE_PLUGIN_ROOT}/references/reader-first-writing.md` completely. Apply it
 to the ADR body and the Decision Digest without weakening any contract.
 
-For acceptance and improvement criteria, apply
+For metrics, KPIs or improvement targets, apply
 `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md`: for every metric, always
-propose a tension metric with the abuse or opposite-failure scenario it exposes
-(users rarely think of one), let the user decide adoption, and preserve
+propose a tension metric with the abuse or opposite-failure scenario it exposes,
+let the user decide adoption, and preserve
 monitoring versus required meaning.
 
 Before interpreting delegated choices, read
@@ -62,9 +62,9 @@ Before interpreting delegated choices, read
 
 ## Authoritative working model
 
-Read the target repository's `docs/adr/concepts.md` and
-`docs/adr/authoring-rules.md`, falling back to the plugin templates. Reuse
-unchanged guidance already loaded in this context. They own the abstraction
+Print the authoring rules with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`
+(repository copy first, then templates); print another listed section when a step
+needs it, such as "Changing an ADR" when revising. They own the abstraction
 ladder, single-level read test, and regeneration test: the ADR must explain the
 decision and complete requirement contract independently, while replaceable
 implementation detail stays in code. Apply the requirement gate before the

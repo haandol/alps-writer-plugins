@@ -65,7 +65,11 @@ Check both the decision graph and its projection into existing category
 `dependsOn`. A newly independent C must not leave an unexplained return edge or
 another affected cycle. A genuine category-only conflict may need a separately
 approved grouping change; do not merge unrelated decisions to repair a display
-problem. Do not change the dependency schema or bypass prerequisite completion
+problem. Until that grouping question is answered, keep every decision in the
+projected cycle's categories pending, even one whose own save would stay
+acyclic. Recording it fixes a grouping the answer may change, and its category
+edge becomes a prerequisite of unrelated decisions there. Decisions outside
+those categories proceed. Do not change the dependency schema or bypass prerequisite completion
 rules. An impossible pair of temporal preconditions needs an explicit contract
 change, not just an extra node.
 

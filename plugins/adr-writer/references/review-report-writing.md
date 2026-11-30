@@ -54,9 +54,10 @@ blockquote or bold sentence. These are rewrite signals, not banned words.
   two sentences explain gets no diagram. Never add a participant or relation the
   evidence does not establish; name the unverified axis in text instead. The
   prose must remain reviewable when Mermaid does not render.
-- **Implementation review:** use
+- **Implementation review:** compact standard uses the short presentation
+  contract in the artifact schema. For full mode or a detailed zoom, use
   `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/review-hiking.md` for
-  Context and the vertical causal flow, and
+  Context and the vertical causal flow; when a diagram is selected, use
   `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/visualization.md` for
   its native diagram metadata. The implementation artifact contract owns
   serialization and validation; it does not change common report presentation.
