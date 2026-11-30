@@ -88,47 +88,15 @@ test("every shipped classification probe has a fixed GEval contract and prepares
   }
   assert.throws(() => responseObligations({ name: "empty" }), /Missing authored/);
   const selected = items.filter((c) => c.skill === "report-writer");
-  assert.deepEqual(selected.map((c) => c.id).sort(), [
-    "report-artifact-catalog-publication",
-    "report-artifact-evaluation-pipeline",
-    "report-artifact-limited-evidence",
-    "report-diagram-notation-freedom",
-    "report-drilldown-comparison",
-    "report-drilldown-distinguishes-shallow",
-    "report-drilldown-experienced-reader",
-    "report-drilldown-familiar-reader",
-    "report-drilldown-incident",
-    "report-drilldown-no-reader-profile",
-    "report-drilldown-opening-purpose",
-    "report-drilldown-overview-default",
-    "report-drilldown-overview-excluded",
-    "report-drilldown-overview-explicit",
-    "report-drilldown-overview-review-missing",
-    "report-drilldown-overview-unavailable",
-    "report-drilldown-path-review",
-    "report-drilldown-print-handout",
-    "report-drilldown-rejects-cosmetic-depth",
-    "report-drilldown-visual-detail",
-    "report-drilldown-visual-restraint",
-    "report-preserves-evaluation-evidence",
-    "report-regression-accounting-review",
-    "report-regression-artifact-evidence-review",
-    "report-regression-notification-authoring",
-    "report-regression-shared-recovery-control",
-    "report-regression-timeout-artifact-review",
-    "report-rejects-unsupported-success",
-    "report-scope-ambiguous",
-    "report-scope-chat-as-instructed",
-    "report-scope-chat-by-judgment",
-    "report-scope-complex-flow",
-    "report-scope-finish-delivery",
-    "report-scope-requested-artifacts",
-    "report-scope-text-without-quiz",
-    "report-slop-rewrites-obscured-meaning",
-    "report-terminology-introduction",
-    "report-terminology-review-control",
-    "report-terminology-source-hierarchy",
-  ]);
+  // Report probes are named report-*: each routes to report-writer, and only they do.
+  assert.ok(selected.length > 0);
+  assert.deepEqual(
+    selected.map((c) => c.id).sort(),
+    items
+      .filter((c) => c.id.startsWith("report-"))
+      .map((c) => c.id)
+      .sort(),
+  );
   const result = await main(
     ["--prepare", "--suite", "classification", "--runs", "1", "--out", temp()],
     {

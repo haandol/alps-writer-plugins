@@ -152,9 +152,17 @@ and the guidance.
   Relax or remove an over-constrained obligation rather than tuning guidance to
   it. A stable failure on the same obligation is a behavior or guidance defect.
 
-Unit tests run in CI `build` before its install step, so a unit test must not
-import an installed dependency, even transitively through an eval runner. Put
-such tests in `evals/deepeval/*.integration.test.mjs`. Pin guidance wording only
+The ADR unit tests (`unit-adr`) run in CI `build` before its install step, so an
+ADR unit test must not import an installed dependency, even transitively through
+an eval runner. Put such tests in `evals/deepeval/*.integration.test.mjs`. A test
+that starts git, even indirectly through a fixture or the code under test, is an
+integration test.
+
+No test spends money on a model. The test runner sets `ADR_EVAL_OFFLINE=1`
+(`scripts/test-env.mjs`), and the eval invokers then refuse a real `claude` or
+`codex` CLI and the real Bedrock client. A test injects its target, judge or
+client instead, and a live eval runs only through its explicit `--live` entry
+point. Pin guidance wording only
 where a parser or fixture consumes it, or where it is a named contract term;
 assert behavior through the shipped scripts rather than sentences that are free
 to change.
@@ -244,7 +252,8 @@ matching/ranking module. BM25 ranks body relevance below direct
 identifier/title matches. Search does not replace full mapping/ADR reads or
 the ontology's mandatory relationships, scope diagnostics and BC-only overview.
 
-New Bun command tests belong to integration tests; pure ranking tests remain
+Search command tests follow the general rule: one that needs git or another
+external tool is an integration test, and pure ranking tests remain
 dependency-free unit tests. The runtime CI job installs Bun and checks the
 shipped scripts without npm dependencies.
 

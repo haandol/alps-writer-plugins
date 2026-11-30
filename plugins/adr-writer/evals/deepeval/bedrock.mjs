@@ -14,6 +14,9 @@ export function bedrockClientConfig({ profile, region }) {
   };
 }
 
+/** The real Bedrock client; a test injects its own `clientFactory`. */
+const bedrockClient = (config) => new BedrockRuntimeClient(config);
+
 export async function invokeBedrock({
   prompt,
   schema,
@@ -21,8 +24,12 @@ export async function invokeBedrock({
   profile = BEDROCK_DEFAULTS.profile,
   region = BEDROCK_DEFAULTS.region,
   timeoutMs = 300_000,
-  clientFactory = (config) => new BedrockRuntimeClient(config),
+  clientFactory = bedrockClient,
 }) {
+  if (clientFactory === bedrockClient && process.env.ADR_EVAL_OFFLINE === "1")
+    throw new Error(
+      "Bedrock judge calls are disabled under the test runner (ADR_EVAL_OFFLINE=1); inject clientFactory, or run the eval outside bun test",
+    );
   const client = clientFactory(bedrockClientConfig({ profile, region }));
   const started = Date.now();
   try {

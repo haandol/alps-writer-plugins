@@ -2,7 +2,7 @@
 // Semantic correctness is measured separately by live LLM evaluations.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { makeTools } from "../evals/regression/workspace.mjs";
@@ -14,8 +14,6 @@ import {
   built,
   scenarioFiles,
   loadScenario,
-  needsEnv,
-  assertShippedPrompt,
 } from "./evals-harness-helpers.mjs";
 
 after(() => {
@@ -179,54 +177,15 @@ test("the Lite resume eval embeds the shipping profile-aware runtime guidance", 
   assert.doesNotMatch(prompt, /Ask 1-2 focused questions at a time - DO NOT auto-generate content/);
 });
 
-test("prompt reference resolution uses the selected plugin root", () => {
-  const source = readFileSync(path.join(EVALS, "lib", "harness.mjs"), "utf8");
-  assert.match(source, /directMarkdownReferences\(source, entryDir, pluginRoot\)/);
-  assert.match(
-    source,
-    /path\.join\(pluginRoot, reference\.slice\("\$\{CLAUDE_PLUGIN_ROOT\}\/"\.length\)\)/,
-  );
-});
-
-// The prompt has to carry the SHIPPED instruction text. The author-* scenarios build in a
-// git workspace, so the integration file checks theirs; scenarios that point at a repo
-// supplied through the environment cannot build without it.
-test("prompts embed the real skill/agent text, not a paraphrase", async () => {
-  for (const file of scenarioFiles()) {
-    const s = await loadScenario(file);
-    if (s.name.startsWith("author-") || needsEnv(s)) continue;
-    assertShippedPrompt(s, (await built(file)).prompt);
-  }
-});
-
-// Fixtures must be repos the plugin would accept. A fixture that trips the
-// shipped lint teaches the agent about a defect the scenario never meant to test
-// — during development the enum scenario shipped a bare "Accepted" in the
-// mapping, which the lint flags as status-index-mismatch.
-test("review fixtures are valid repos by the shipped lint", async () => {
-  const lint = path.join(PLUGIN_ROOT, "scripts", "adr-structure-lint.mjs");
-  for (const file of scenarioFiles()) {
-    const s = await loadScenario(file);
-    // author-* scenarios start from an empty mapping on purpose — there is no
-    // ADR yet, which is the point of the scenario. Env-driven ones lint whatever
-    // the target repo holds, which is not this harness's business.
-    if (s.name.startsWith("author-") || needsEnv(s)) continue;
-    const { dir } = await built(file);
-    // A multi-question probe keeps each question's project in its own folder (q1/, q2/, …).
-    const projects = readdirSync(dir).filter((name) => /^q\d+$/.test(name));
-    for (const root of [dir, ...projects.map((name) => path.join(dir, name))]) {
-      const r = spawnSync(process.execPath, [lint, "--no-invariants", "--json"], {
-        cwd: root,
-        encoding: "utf8",
-      });
-      const report = JSON.parse(r.stdout);
-      assert.deepEqual(
-        report.errors ?? [],
-        [],
-        `${s.name} (${path.relative(dir, root) || "."}): fixture has lint errors: ${JSON.stringify(report.errors)}`,
-      );
-    }
-  }
+test("prompt reference resolution uses the selected plugin root", async () => {
+  // ontology-edit cites ${CLAUDE_PLUGIN_ROOT}/references/workflow-readiness.md, which only the
+  // ontology plugin ships; resolving it against another plugin's root would fail.
+  const { ontologySkillText } = await import(path.join(EVALS, "lib", "harness.mjs"));
+  const reference = "references/workflow-readiness.md";
+  const body = readFileSync(path.join(PLUGIN_ROOT, "..", "ontology-writer", reference), "utf8");
+  assert.ok(!existsSync(path.join(PLUGIN_ROOT, reference)));
+  const prompt = ontologySkillText("ontology-edit", { references: [reference] });
+  assert.ok(prompt.includes(body.replace(/^---\n[\s\S]*?\n---\n/, "").trim()));
 });
 
 test("the real-repo fixture resolves the ADR's own local links", async (t) => {

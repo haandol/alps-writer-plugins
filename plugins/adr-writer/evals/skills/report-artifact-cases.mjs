@@ -11,10 +11,23 @@ import {
   FINAL_REPORT_INSTRUCTION,
 } from "./report-evaluation.mjs";
 
+// Whole string literals let evidence selection recognise each case as new or known.
+const CASE_IDS = {
+  "catalog-publication": "report-artifact-catalog-publication",
+  "evaluation-pipeline": "report-artifact-evaluation-pipeline",
+  "limited-evidence": "report-artifact-limited-evidence",
+};
+
+function caseId(item) {
+  const id = CASE_IDS[item.id];
+  if (!id) throw new Error(`report-artifact fixture ${item.id} needs a literal case ID`);
+  return id;
+}
+
 /** Final-report probes reuse the fixed process corpus and confined MCP. */
 export const reportArtifactCases = reportProcessFixtures.map((item) => ({
-  id: `report-artifact-${item.id}`,
-  name: `report-artifact-${item.id}`,
+  id: caseId(item),
+  name: caseId(item),
   title: `실제 보고서 저장 · ${item.title}`,
   description: item.title,
   type: "classification",

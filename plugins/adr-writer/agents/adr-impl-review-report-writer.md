@@ -94,6 +94,8 @@ data into Markdown. Use this source skeleton, repeating Hills as needed:
 
 ## Findings
 
+<!-- generated review diagnostics from findings.json -->
+
 ## ADR contract coverage
 
 <!-- generated from findings.json -->

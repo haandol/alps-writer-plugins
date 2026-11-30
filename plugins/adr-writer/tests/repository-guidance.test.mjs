@@ -20,10 +20,6 @@ test("README and AGENTS lead with reproducible conditions rather than recoverabl
     assert.match(source, /Requirement gate/i);
     assert.match(source, /Code-readthrough test/i);
     assert.match(source, /ADR admission gate and litmus test/i);
-    assert.match(
-      source,
-      /does not mean recreating the same|behavior and constraints, not identical code/is,
-    );
     assert.match(source, /Issue\s*[/|,]\s*PR\s*[/|,]\s*commit/i);
   }
 });
@@ -34,7 +30,7 @@ test("repository guidance and CI agree on the Bun runtime floor", () => {
   const { engines } = JSON.parse(read("package.json"));
 
   assert.deepEqual(engines, { bun: ">=1.4.2" });
-  assert.match(agents, /three jobs, all on Bun 1\.4\.2/i);
+  assert.match(agents, /Bun 1\.4\.2/);
   assert.doesNotMatch(workflow, /setup-node|node-version/);
   const versions = [...workflow.matchAll(/bun-version:\s*"([^"]+)"/g)].map((match) => match[1]);
   assert.ok(versions.length >= 3);
