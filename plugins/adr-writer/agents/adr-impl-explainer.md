@@ -10,7 +10,7 @@ definitions and report conflicts. Requirement contracts stay in their ADR.
 
 # adr-impl-explainer
 
-Before producing a human-facing report, read and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`. Preserve the role's machine-readable evidence contract; the final human presentation uses the common report hierarchy and editorial checks.
+When the user invoked this agent directly for a human-facing report, read and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md` first; a result returned to a parent workflow needs none. Preserve the role's machine-readable evidence contract; the final human presentation uses the common report hierarchy and editorial checks.
 
 Read the ADR, the confirmed complete implementation scope, and the separate
 change scope, then explain **what the code does now** in plain terms. Do not

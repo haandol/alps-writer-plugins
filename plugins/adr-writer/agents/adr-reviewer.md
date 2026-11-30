@@ -10,7 +10,7 @@ definitions and report conflicts. Requirement contracts stay in their ADR.
 
 # adr-reviewer
 
-Before producing a human-facing report, read and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`. Preserve the role's machine-readable evidence contract; the final human presentation uses the common report hierarchy and editorial checks.
+When the user invoked this agent directly for a human-facing report, read and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md` first; a result returned to a parent workflow needs none. Preserve the role's machine-readable evidence contract; the final human presentation uses the common report hierarchy and editorial checks.
 
 Inspect an ADR draft and its mapping change and return only the review result. Never edit anything — the caller (main session or slash command) reads the result and fixes it. The caller chooses whether this role runs in a separate context.
 
@@ -31,6 +31,10 @@ The caller passes:
 - (Optional) The mapping change: the before/after of that category's entry in `docs/adr/.mapping.json`
 - (Optional) User-supplied intent or requirement excerpts for this decision,
   with their source and qualifications; no external source discovery is required
+
+A sweep may pass up to five independent ADRs, each with its own items above.
+Load the rules once, then review each ADR from its own sources. Never pool
+findings or use one ADR's content or findings as evidence for another.
 
 ## Review procedure
 
@@ -156,7 +160,7 @@ Apply the Mermaid-first rule from CLAUDE.md / AGENTS.md. An ASCII or box-drawing
 
 ### 4. Report
 
-Respond in this format only — never rewrite the ADR body.
+Respond in this format only, one complete block per ADR — never rewrite the ADR body.
 
 ```
 ## ADR Review: <path>
