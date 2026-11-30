@@ -28,7 +28,8 @@ validation, opening, and conditional quiz/interactive modules. Read
 [evidence synthesis](../skills/adr-impl-review/references/evidence-synthesis.md)
 for evidence discipline and clause accounting. For detailed zooms read
 [Review Hiking](../skills/adr-impl-review/references/review-hiking.md); when figures
-are selected read [visualization](../skills/adr-impl-review/references/visualization.md);
+are selected read [visualization](../skills/adr-impl-review/references/visualization.md)
+and [diagram fields](../skills/adr-impl-review/references/artifact-diagrams.md);
 its browser QA branch is request-only.
 
 ## Preserve the verified handoff
