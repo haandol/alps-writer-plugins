@@ -450,7 +450,11 @@ export function withModelChange(
             );
             if (lstatSync(file).size > 200_000)
               throw new Error("file exceeds evaluation read limit");
-            return readFileSync(file, "utf8");
+            // Inside Ontology Writer's guidance its expanded root is ontology-plugin/.
+            return readFileSync(file, "utf8").replaceAll(
+              "${CLAUDE_PLUGIN_ROOT}",
+              "ontology-plugin",
+            );
           },
           { read: true },
         );

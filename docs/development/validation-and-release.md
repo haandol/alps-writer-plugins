@@ -111,7 +111,8 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
   or other case checks. One model request should finish in about a minute on
   Sonnet 5.5; a case that needs longer is the wrong size, so shrink it into a
   focused probe or remove it. A case may not extend its request beyond 120 s
-  (`agentTimeoutMs` is capped). Target effort is fixed at `medium` (`--effort`)
+  (`agentTimeoutMs` is capped); an Opus target gets 2.5× that limit because it
+  runs slower, not because a case may grow. Target effort is fixed at `medium` (`--effort`)
   and recorded with each result: on 2026-11-30 Opus 5.5 at the CLI default
   thought about 100× more than Sonnet 5.5 on the same probe and ran past 600 s.
   Never treat a timeout as a quality result. Automatic regression does not

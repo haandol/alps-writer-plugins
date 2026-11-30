@@ -33,7 +33,7 @@ import {
   initialFixtureChecks,
 } from "../regression/run.mjs";
 import { invokeClaude } from "../regression/claude.mjs";
-import { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS } from "../lib/limits.mjs";
+import { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS, requestTimeoutMs } from "../lib/limits.mjs";
 import {
   confined,
   createWorkspace,
@@ -122,7 +122,8 @@ local checks remain independent gates. Routing is scored deterministically.
 --only filters case IDs (comma-separated substrings); --changed <git-base> selects impacted cases.
 --jobs bounds concurrent independent repeats (default up to 4; use 1 for serial).
 --effort low|medium|high|xhigh|max fixes the target effort (default medium); it is recorded.
---timeout <seconds> bounds each target request (default and per-case maximum 120).
+--timeout <seconds> bounds each target request (default and per-case maximum 120;
+an Opus target gets 2.5x).
 --model chooses the Claude target; --judge-model/profile/region/provider choose
 the existing DeepEval judge (Bedrock defaults). No provider fallback.
 --target-profile <AWS-profile> --target-region <region> with --model selects
@@ -990,6 +991,7 @@ export async function main(args, injected = {}) {
     target: (request) =>
       (injected.target ?? invokeClaude)({
         ...request,
+        timeoutMs: requestTimeoutMs(request.timeoutMs, request.model ?? options.model),
         effort: options.effort,
         ...(options.targetBedrock ? { bedrock: options.targetBedrock } : {}),
       }),

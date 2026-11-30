@@ -210,7 +210,8 @@ export function covers(skip, wanted) {
 
 function parseRequest(arg) {
   const at = arg.indexOf("#");
-  const name = arg.slice(0, at);
+  // A path names the seeded document of its last segment.
+  const name = arg.slice(0, at).split(/[\\/]/).pop();
   if (at < 1 || !SEEDED_RULE_DOCS.includes(name) || !arg.slice(at + 1).trim())
     usage(`a request is "<doc>#<heading>" with doc one of ${SEEDED_RULE_DOCS.join(", ")}: ${arg}`);
   // `doc#Heading::own` prints the heading's own text without its subsections.

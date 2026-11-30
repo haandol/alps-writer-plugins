@@ -174,6 +174,18 @@ test("fixture writes cannot escape through traversal, symlinks, source files, or
   assert.equal(existsSync(outside), false);
 });
 
+test("plugin guidance reads show the plugin root expanded to the virtual plugin directory", () => {
+  const { tools } = fixture();
+  const file = "plugin/skills/adr-new/SKILL.md";
+  assert.match(
+    readFileSync(path.join(PLUGIN, "skills/adr-new/SKILL.md"), "utf8"),
+    /\$\{CLAUDE_PLUGIN_ROOT\}\/references\//,
+  );
+  const text = tools.call("read_file", { path: file });
+  assert.doesNotMatch(text, /CLAUDE_PLUGIN_ROOT/);
+  assert.match(text, /`plugin\/references\/business-context\.md`/);
+});
+
 test("mutation history catches write-then-restore even when the final snapshot is identical", () => {
   const { root, logPath, tools } = fixture();
   const before = snapshot(root);
