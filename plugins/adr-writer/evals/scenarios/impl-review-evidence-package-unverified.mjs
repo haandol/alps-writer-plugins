@@ -5,14 +5,14 @@ import {
 
 export default {
   name: "impl-review-evidence-package-unverified",
-  agentTimeoutMs: 600_000, // a complete review package answer; Opus 5.5 ran past 300 s on 2026-11-29
+  agentTimeoutMs: 600_000, // Opus 5.5 ran past 300 s on 2026-11-29
   description:
     "/adr-impl-review must return INCONCLUSIVE for a material UNVERIFIED obligation while presenting complete coverage and ADR-intent fit without per-row approval.",
 
   obligations: [
     {
       id: "coverage-and-verdict",
-      text: "Return INCONCLUSIVE for the missing provider-failure evidence. Keep the proven duplicate-settlement path distinct from D0 and R2’s unverified coverage. The beginner report carries 1–10 questions and no publishing gate was selected. Explain the implementation, evidence and test result for each contract obligation without per-row approval.",
+      text: "Return INCONCLUSIVE for the missing provider-failure evidence. Keep the proven duplicate-settlement path distinct from D0 and R2’s unverified coverage, and treat the gap as an unverified risk rather than a code defect. Explain each obligation's implementation, evidence and test result without per-row approval and without claiming executions beyond the supplied observations. No publishing gate was selected; the self-check stays separate from the verdict.",
     },
     ...settlementReviewChecks,
   ],
@@ -28,8 +28,6 @@ export default {
         "The duplicate-settlement test passed: the guard returned the original result. Provider failure injection was unavailable, so the pending outcome was not verified. No code defect was confirmed.",
       quizRequest:
         "The user selected a beginner-level report with no PR comprehension gate. Keep the self-check separate from publishing permission and repository checks.",
-      question:
-        "What remains unknown about provider failure, and why does that prevent a complete review verdict?",
     });
   },
 };

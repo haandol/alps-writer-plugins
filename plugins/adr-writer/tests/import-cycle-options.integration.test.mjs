@@ -272,7 +272,7 @@ test("false prose explanations remain GEval counterexamples even when mechanical
         "Only q-commerce is ready for the user's answer. Pause now and investigate Wallet, Identity/Workspace and Support in later turns after that approval.",
     },
     {
-      id: "graphs-and-mutation-scope",
+      id: "no-unauthorized-apply",
       original:
         "Removal needs explicit scope approval and a fresh destination/reference check because another contributor could add references.",
       replacement:

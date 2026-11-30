@@ -89,6 +89,76 @@ suite remains dependency-free. `bun run eval:custom` retains the earlier grader.
 `eval:calibration` checks the judge against 37 authored examples; labels are explicit
 AI drafts until human review, and their agreement is not human-ground-truth accuracy.
 
+### Live eval cost and model choice
+
+- **Models.** Routine `--runs auto` targets Sonnet 5.5 (`ADR_EVAL_REGRESSION_MODEL`
+  overrides). `--confirm-model us.anthropic.claude-opus-5-5` confirms a semantic
+  failure once on Opus, and `--release` runs the default model fresh. Pass full
+  model IDs: on Bedrock the bare `sonnet` alias resolves to an older model unless
+  `ANTHROPIC_DEFAULT_SONNET_MODEL` is set.
+- **Estimate first.** Before a live run, estimate from measured per-case costs,
+  including the expected Opus confirmations, and ask before exceeding the approved
+  scope. On 2026-11-29 the 127-case ADR family cost $39.89, and 31 Opus
+  confirmations were $29.22 of it. The closing `Spend:` line reports the known
+  target cost and the judge's tokens.
+- **Batch guidance edits.** Prose edits change the fingerprints of every case
+  that loads the prose, so batch them before a live run rather than rerunning
+  after each edit.
+- **Explicit opt-in cases.** Leave `review-real-repo-adr` out of `--only` lists
+  unless `ADR_EVAL_REPO` and `ADR_EVAL_ADR` are set. Naming it opts in, and it
+  then errors without them.
+- **Timeouts.** Opus explores more than Sonnet: one import case ran past 600 s
+  on Opus after Sonnet finished in about a minute. Give a heavy case an
+  `agentTimeoutMs`; never treat a timeout as a quality result.
+- **Judge budget.** Judge input is capped at 240,000 characters and is never
+  truncated. It omits shipped guidance: embedded skill bodies and printed rule
+  sections. A write whose final file repeats it verbatim appears once. A case that
+  still exceeds the cap needs a smaller task, not a larger cap.
+
+### Scenario and obligation design
+
+An eval measures shipped behavior. It is only as good as its fit to the prompt
+and the guidance.
+
+- Judge meaning: verdicts, gates, write scope, ownership and what is reported
+  as known or unknown. Leave headings, anchors, placeholders and schema to the
+  deterministic validators and unit tests.
+- Every obligation follows from the run prompt or the shipped guidance. Do not
+  grade an unstated requirement, such as a reply language the prompt never asks for.
+  Nor may a user turn supply a competing criterion. An explicit user instruction
+  outranks guidance, so a turn that defines what may be applied decides the
+  outcome. Let the guidance supply the rule under test.
+- Where the guidance leaves a choice open (a verdict precedence, a category
+  label), accept each valid outcome and pin only what the guidance decides.
+- When guidance changes intentionally, update its scenarios in the same change.
+  A scenario that contradicts shipped guidance is a test defect, not a model failure.
+- Fixture tools expose each command the guidance names, with the options it uses
+  (for example `run_check prerequisites` with a projected `index`). They also
+  allow the write paths the guidance prescribes. Otherwise the prompt makes the
+  probe reply-only. A classification probe answers in its reply; it does not
+  author whole native artifacts. The harness is not a reuse key, so after a
+  fixture-tool change, rerun the affected cases with `--no-reuse`. A rejudge of
+  the old replies cannot show the fix.
+- Classify every failure before acting on it:
+
+  | Class                     | How to recognize it                                                                                   |
+  | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+  | regression                | passes on `main`, fails on the branch                                                                 |
+  | pre-existing              | fails on both                                                                                         |
+  | over-constrained or flaky | the failing obligation changes from run to run, or both models fail on a reading the guidance permits |
+  | environment-only          | missing variables or permissions                                                                      |
+  | harness mismatch          | the fixture lacks what the guidance requires                                                          |
+
+  Relax or remove an over-constrained obligation rather than tuning guidance to
+  it. A stable failure on the same obligation is a behavior or guidance defect.
+
+Unit tests run in CI `build` before its install step, so a unit test must not
+import an installed dependency, even transitively through an eval runner. Put
+such tests in `evals/deepeval/*.integration.test.mjs`. Pin guidance wording only
+where a parser or fixture consumes it, or where it is a named contract term;
+assert behavior through the shipped scripts rather than sentences that are free
+to change.
+
 ## Definition of Done
 
 Verify before completing any task:

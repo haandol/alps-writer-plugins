@@ -34,7 +34,10 @@ and independent perspectives. Save exactly `implementation-review.md` and
 An optional `explanation.md` never replaces the final narrative.
 
 Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md`
-completely and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`.
+completely and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`. On the
+compact route below, `adr-impl-review-article.mjs` composes and renders the page,
+so skip report-writer's template copy and document contract (`report-document.md`);
+its reading-path, writing-style, comprehension and editorial rules still apply.
 Those owners govern progressive disclosure, continuous essay prose, hierarchy,
 language, editorial review and layout. The human-facing order is prose first,
 evidence second. Native sections are complete audit inputs, not a flat final-page

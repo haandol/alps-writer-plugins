@@ -81,16 +81,48 @@ export function deepEvalInput(item, evidence) {
   // source mutations remain visible, and the runner archives the complete trace.
   // Each command output appears once: under checkOutput, where a repeat of an
   // earlier identical output names that output instead. The events point there.
+  // Printed rule sections are shipped guidance, like the skill bodies judgingTurn
+  // omits; the judge keeps which sections were requested, not their text.
+  const requests = new Map(
+    evidence.events.filter((e) => e.kind === "request").map((e) => [e.seq, e]),
+  );
+  const printsGuidance = (seq) => {
+    const result = evidence.events.find((e) => e.seq === seq);
+    const request = requests.get(result?.request);
+    return (
+      !item.judgeGuidance &&
+      request?.tool === "run_check" &&
+      request.arguments?.kind === "rule-sections"
+    );
+  };
   const checkOutput = {};
   const firstKey = new Map();
   for (const [key, text] of Object.entries(sources)) {
-    if (!/^event:\d+:(stdout|stderr)$/.test(key)) continue;
+    const match = /^event:(\d+):(stdout|stderr)$/.exec(key);
+    if (!match) continue;
+    if (match[2] === "stdout" && printsGuidance(Number(match[1]))) {
+      checkOutput[key] =
+        `[shipped rule sections omitted from judging: ${text.length} chars sha256 ${createHash("sha256").update(text).digest("hex").slice(0, 12)}]`;
+      continue;
+    }
     checkOutput[key] = firstKey.has(text)
       ? `[identical to checkOutput ${firstKey.get(text)}]`
       : text;
     if (!firstKey.has(text)) firstKey.set(text, key);
   }
   const events = evidence.events.map((event) => {
+    // A write that the final file repeats verbatim is shown there once.
+    const written = event.kind === "request" && event.tool === "write_file" && event.arguments;
+    if (
+      written &&
+      typeof written.content === "string" &&
+      written.content.length >= 1000 &&
+      evidence.after[written.path] === written.content
+    )
+      return {
+        ...event,
+        arguments: { ...written, content: `[identical to the final ${written.path}]` },
+      };
     const streams = ["stdout", "stderr"].filter(
       (stream) => `event:${event.seq}:${stream}` in checkOutput,
     );

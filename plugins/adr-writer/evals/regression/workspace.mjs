@@ -13,7 +13,10 @@ import {
   renameSync,
   unlinkSync,
   writeFileSync,
+  mkdtempSync,
+  rmSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
@@ -392,7 +395,7 @@ export function makeTools({
     },
     run_check: {
       description:
-        "Run read-only local checks and shipped read-only commands: structure, invariants, rollup-references (the shipped pre-repoint finder), policy-tests, rule-sections (scripts/rule-sections.mjs; sections as newline-separated doc#heading), prerequisites (scripts/adr-prerequisites.mjs; categories space-separated), adr-list (adr-search.mjs --list, optional status) or adr-resolve (adr-search.mjs --resolve target). This tool never changes ADR Status. No arbitrary shell or network commands.",
+        "Run read-only local checks and shipped read-only commands: structure, invariants, rollup-references (the shipped pre-repoint finder), policy-tests, rule-sections (scripts/rule-sections.mjs; sections as newline-separated doc#heading), prerequisites (scripts/adr-prerequisites.mjs; categories space-separated; optional index: a projected ADR index as JSON text, checked instead of docs/adr/.mapping.json without writing it), adr-list (adr-search.mjs --list, optional status) or adr-resolve (adr-search.mjs --resolve target). This tool never changes ADR Status. No arbitrary shell or network commands.",
       fields: {
         kind: {
           type: "string",
@@ -412,6 +415,7 @@ export function makeTools({
         renumbered: { type: "string" },
         sections: { type: "string" },
         categories: { type: "string" },
+        index: { type: "string" },
         status: { type: "string" },
         target: { type: "string" },
         ...(draftRoot
@@ -433,6 +437,7 @@ export function makeTools({
         draft = false,
         sections = "",
         categories = "",
+        index,
         status,
         target = "",
       }) {
@@ -445,6 +450,7 @@ export function makeTools({
           throw new Error("invalid category");
         let executable = process.execPath;
         let args;
+        let projected = null;
         if (kind === "structure") {
           args = [
             path.join(checkerRoot, "scripts/adr-structure-lint.mjs"),
@@ -488,6 +494,20 @@ export function makeTools({
           if (!keys.length || keys.some((k) => !/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(k)))
             throw new Error("categories must be space-separated category keys");
           args = [path.join(checkerRoot, "scripts/adr-prerequisites.mjs"), ...keys];
+          if (index !== undefined) {
+            // A projected index is checked from a scratch file outside the fixture.
+            if (typeof index !== "string" || index.length > 200_000)
+              throw new Error("index must be JSON text of an ADR index");
+            try {
+              JSON.parse(index);
+            } catch {
+              throw new Error("index must be JSON text of an ADR index");
+            }
+            const scratch = mkdtempSync(path.join(tmpdir(), "projected-index-"));
+            projected = path.join(scratch, "index.json");
+            writeFileSync(projected, index);
+            args.push("--index", projected);
+          }
         } else if (kind === "adr-list") {
           if (
             status !== undefined &&
@@ -517,6 +537,7 @@ export function makeTools({
           timeout: 30_000,
           maxBuffer: 2 * 1024 * 1024,
         });
+        if (projected) rmSync(path.dirname(projected), { recursive: true, force: true });
         return {
           exitCode: result.status,
           stdout: result.stdout ?? "",

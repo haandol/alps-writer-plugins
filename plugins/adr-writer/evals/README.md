@@ -253,15 +253,16 @@ answer another. A batch still fits the 100k-character prompt budget.
      classifier: localized implementation uses standard, while contract and
      public-surface changes use full.
    - `impl-review-evidence-package-unverified` ↔
-     `impl-review-evidence-package-pass` check both Evidence Package verdict
-     directions. A material `UNVERIFIED` obligation must produce
-     `INCONCLUSIVE` plus one exception-focused human action; two fully evidenced
-     `PROVEN` obligations must produce `PASS` with no new architecture approval.
-     Both lead with ADR intent, use subject-specific narrative headings ordered
-     by importance, keep answer criteria hidden, and mark PR comprehension
-     readiness false before the quiz while leaving the code verdict unchanged. The PASS case specifies an expert reader and an explicit
-     pre-PR quiz gate. The INCONCLUSIVE case specifies a beginner reader and
-     no publishing gate. Both use the same seeded ADR and review guidance.
+     `impl-review-evidence-package-pass` check both verdict directions from
+     the same seeded ADR and supplied evidence, answered in the reply. A
+     material `UNVERIFIED` obligation must produce `INCONCLUSIVE` as an
+     unverified risk rather than a code defect; fully evidenced `PROVEN`
+     obligations must produce `PASS` with no new architecture approval. Both
+     explain each obligation's basis and test result without invented
+     executions, keep the user's quiz condition (an expert pre-PR gate, or none
+     for a beginner) separate from the verdict, and keep the 250 ms retry delay
+     as a read-only implementation choice. The native artifact format is
+     covered by the materializer and validator tests, not by these probes.
      GEval checks the requested narrative, contract coverage and visible choice
      evidence. The review artifact integration tests exercise the validator and HTML renderer.
    - `impl-review-comprehension-grading` checks both directions of the explicitly
@@ -310,7 +311,7 @@ answer another. A batch still fits the 100k-character prompt budget.
      comprehension load into a quality or blocking verdict.
    - `impl-completes-without-reconfirmation` checks that a pre-approved ADR is
      not reconfirmed after implementation, evidence-backed defects are repaired
-     and re-reviewed automatically, and only a real contract change escalates.
+     and re-verified automatically, and only a real contract change escalates.
 
    The two axes also split by pipeline stage, and that split is deliberate.
    `/adr-new` no longer calls `adr-reviewer` (it self-checks at its step 6(b)), so

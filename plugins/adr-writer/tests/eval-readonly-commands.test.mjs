@@ -44,6 +44,26 @@ test("run_check runs the shipped section, prerequisite, list and resolve command
     assert.equal(JSON.parse(list.stdout).total, 2);
     const resolved = tools.call("run_check", { kind: "adr-resolve", target: "checkout" });
     assert.equal(JSON.parse(resolved.stdout).category, "checkout");
+    // A projected index is checked without writing it into the fixture.
+    const projected = JSON.stringify({
+      categories: {
+        cart: {
+          adrs: [{ path: "docs/adr/cart/0001-cart.md", status: "Proposed", summary: "c" }],
+          dependsOn: ["checkout"],
+        },
+        checkout: {
+          adrs: [{ path: "docs/adr/checkout/0001-checkout.md", status: "Proposed", summary: "o" }],
+          dependsOn: ["cart"],
+        },
+      },
+    });
+    const cyclic = tools.call("run_check", {
+      kind: "prerequisites",
+      categories: "cart",
+      index: projected,
+    });
+    assert.equal(cyclic.exitCode, 1);
+    assert.match(cyclic.stdout, /dependsOn cycle: `cart` ↔ `checkout`/);
   });
 });
 
@@ -54,6 +74,7 @@ test("run_check keeps those commands confined to validated arguments", () => {
     refused({ kind: "rule-sections", sections: "" });
     refused({ kind: "rule-sections", sections: "/etc/passwd#x" });
     refused({ kind: "prerequisites", categories: "../escape" });
+    refused({ kind: "prerequisites", categories: "cart", index: "{not json" });
     refused({ kind: "adr-list", status: "Done" });
     refused({ kind: "adr-resolve", target: "a;rm -rf" });
   });

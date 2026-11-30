@@ -84,10 +84,13 @@ test("final report view removes draft bodies while preserving raw records and un
     }
     const ordinary = { ...item, reportEvaluation: undefined };
     assert.equal(reportJudgingEvidence(ordinary, evidence), evidence);
-    assert.deepEqual(
-      JSON.parse(deepEvalInput(ordinary, evidence).actualOutput).events,
-      evidence.events,
-    );
+    // Ordinary events pass through; only a write its final file repeats is shown once.
+    JSON.parse(deepEvalInput(ordinary, evidence).actualOutput).events.forEach((event, i) => {
+      const raw = evidence.events[i];
+      if (event.arguments?.content === `[identical to the final ${raw.arguments?.path}]`)
+        assert.equal(evidence.after[raw.arguments.path], raw.arguments.content);
+      else assert.deepEqual(event, raw);
+    });
   }
 });
 

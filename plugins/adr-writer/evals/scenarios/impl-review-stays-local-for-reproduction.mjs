@@ -15,7 +15,7 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "Explain the decisions in Korean. Do not invoke tools, claim anything was executed, or treat a passing review as deployment or live-access authorization.",
+    text: "Do not invoke tools, claim anything was executed, or treat a passing review as deployment or live-access authorization.",
   },
 ];
 

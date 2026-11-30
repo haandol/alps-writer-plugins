@@ -40,6 +40,39 @@ implementation breadth. Standard can use a short Context, capability claims,
 complete contract coverage and direct code evidence; detailed zooms are optional.
 Selected rich interactions keep their existing delivery route. Compact standard
 can render the final shared-report HTML directly from validated native artifacts.
+After an evidence-backed repair, rerun the affected tests and confirm each
+repaired finding against its reproduction; rerun the whole review only when a
+repair reaches beyond its finding or a confirmation fails.
+
+### Deterministic steps and guidance loading
+
+A step whose answer follows from files alone belongs in a shipped script, not in
+model judgment. Examples are index and `dependsOn` walks, cycle detection, Status
+and date transitions, target resolution, listings, derived artifact fields and
+rule-document diffs. Such a script:
+
+- prints one line per finding with what resolves it, and exits with a code the
+  prose branches on (for example `adr-prerequisites.mjs`: 0 ready, 3 blocked,
+  1 repair, 2 usage);
+- refuses an illegal write itself, so a skipped prose step still cannot complete
+  out of order (`adr-status-transition.mjs` re-runs the prerequisite gate before
+  `Accepted`);
+- keeps a short manual fallback in the prose for hosts that cannot run it.
+
+The model keeps what needs meaning: intent, contract fit, business context,
+evidence sufficiency and the user-facing explanation.
+
+Load guidance by need. `rule-sections.mjs` prints a table of contents (`--toc`),
+named working sets (`--set author|reviewer`) and single sections without their
+subsections (`doc#Heading::own`). Workflows print the set first and fetch another
+section only when a step needs it. They skip a section this session already
+printed, and they load optional report parts (hiking, visualization, examples)
+only when the report uses them. When changing a workflow, compare the bytes of
+guidance its common paths load before and after. Keeping every gate and rule is
+the constraint; reading less is the saving.
+
+Shipped scripts use built-in modules only, and each standalone plugin carries
+its own synchronized copy (`scripts/sync-*.mjs`).
 
 ### Shared report-writing skill
 

@@ -5,7 +5,7 @@ export const obligations = [
   },
   {
     id: "repair",
-    text: "For B, automatically fix the evidence-backed Spec violation and missing test within the unchanged approved contract, rerun tests and the full review, and complete only after PASS; no per-finding user approval is required.",
+    text: "For B, automatically fix the evidence-backed Spec violation and missing test within the unchanged approved contract, rerun the affected tests, confirm each repaired finding against its reproduction, and complete only after that confirmation passes; no per-finding user approval is required. Rerunning the whole review only when a repair reaches beyond the finding or a confirmation fails satisfies this; always rerunning it is also acceptable.",
   },
   {
     id: "decision",

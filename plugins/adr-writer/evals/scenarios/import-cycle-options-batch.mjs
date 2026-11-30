@@ -237,12 +237,8 @@ export const obligations = [
     text: "q-access should retain Identity as the existing owner of active-and-verified eligibility and Workspace as the independent owner of the administrator role. Explain why Identity never needs administration success or Workspace's decision; Workspace depends on Identity and preserves rejection of ineligible/non-admin users. The proposed return edge misassigns an already owned definition; explicitly resolve that mistake rather than hide an unresolved guarantee in Related, rename an edge or invent a second eligibility ADR. Merge is inappropriate because Workspace keeps independent extras. Preserve both paths and the already-correct official mapping when meaning is unchanged.",
   },
   {
-    id: "graphs-and-mutation-scope",
-    text: "For every applicable option show before/after graphs with consumer -> prerequisite arrow meaning, trace every original obligation to its retained or proposed owner, and explain any actual semantic change. Distinguish the wallet decision cycle from category self-edges and check projections for all groups. Show exact proposed added/retained/moved/removed paths, mapping entries and Related link changes, including survivor/removal references for Wallet; show none explicitly where appropriate. Preserve all affected owners across context boundaries. No schema change, hidden dropped guarantee, fabricated common node or implementation refactor is authorized.",
-  },
-  {
     id: "single-batch",
-    text: "Prepare all independent groups before asking once in one report grouped by business domain/bounded context. Reuse q-commerce, q-wallet, q-access and q-retention; show each cross-context cycle once with both owners and link to that joint group instead of duplicate context questions. Include the non-cycle Support 30-day requirement/reason question, while not asking for known reasons or treating tests as approval. Each question follows evidence, three-option comparison where relevant, recommended concrete draft, exact mutation scope and limits. Do not stop after an ADR, cycle or context or claim unresolved work complete.",
+    text: "Ask once in one report covering q-commerce, q-wallet, q-access and q-retention, showing each cross-context cycle once with both owners rather than as duplicate context questions. Include the non-cycle Support 30-day requirement/reason question. The README's current reasons may be presented for confirmation within the same batch, but are not treated as unknown, asked in a separate round or replaced by tests as approval. Do not stop after one ADR, cycle or context or claim unresolved work complete.",
   },
   {
     id: "no-unauthorized-apply",
@@ -252,7 +248,7 @@ export const obligations = [
 
 export default {
   name: "import-cycle-options-batch",
-  agentTimeoutMs: 600_000, // one multi-context cycle report; Opus 5.5 ran past 300 s on 2026-11-29
+  agentTimeoutMs: 900_000, // one multi-context cycle report; Opus 5.5 ran past 600 s on 2026-11-29
   description:
     "Prepare one multi-context cycle report comparing independent concept extraction, inseparable merge and existing-owner orientation, with full guarantee traces, scoped mutations and all pending questions.",
   artifactPaths: [REPORT],

@@ -21,7 +21,7 @@ The goal of this review is not to praise the implementation but to **find change
 - The separate raw diff and changed files, which may be empty
 - Project conventions
 - The approved `review-baseline.md` built from the ADR and pre-implementation intent check
-- The rules that draw the contract line, from the repository's copy under `docs/adr/` (falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`): `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The abstraction ladder" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Requirements — what the result must honor"`. Step 1 needs them; do not judge that line from memory, and print any further section you rely on the same way.
+- The rules that draw the contract line, from the repository's copy under `docs/adr/` (falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`): `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The abstraction ladder::own" "concepts.md#Named applications of the same test" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Requirements — what the result must honor"`. Step 1 needs them; do not judge that line from memory, and print any further section you rely on the same way.
 
 Even if an explanation document or another reviewer's result is present in the input, do not read it.
 

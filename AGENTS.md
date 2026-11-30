@@ -74,6 +74,16 @@ the current model. Load mappings, full ADRs and detailed references only on the
 active path, and stop carrying intermediate context when authoritative artifacts
 are sufficient.
 
+Balance cost against quality: users abandon a workflow that is expensive, and
+one that misses real defects. Put mechanical work (graph and gate walks, Status
+and date transitions, target resolution, listings, derived fields, document
+diffs) in shipped scripts whose exit codes the prose branches on; leave meaning
+to the model. Reduce what a step reads, never what it checks: keep every gate,
+rule and review step, print only the sections a step needs, and rerun in
+proportion to risk. Every refusal, blocked or unavailable state names what
+resolves it and the next step. The [plugin distribution](docs/development/plugin-distribution.md)
+and [validation](docs/development/validation-and-release.md) guides hold the details.
+
 The [abstraction ladder](plugins/adr-writer/templates/adr/concepts.md) defines
 the principle. The [dependency model](docs/dependency-model.md) defines the
 resulting reference rules.
@@ -157,7 +167,7 @@ marketplace checks without installed dependencies.
 - Do not auto-generate content in `src/templates/` or `src/guides/` — manually curated
 - Do not modify `dist/` directly — always generate via `bun run build`
 - Do not bypass git hooks with `--no-verify`
-- Do not delete or modify tests to make them pass — fix the code instead
+- Do not delete or modify tests to make them pass — fix the code instead. A test or eval obligation that contradicts shipped intent, pins incidental wording or format, or fails nondeterministically is itself the defect: fix or remove it and state why
 
 ## References
 

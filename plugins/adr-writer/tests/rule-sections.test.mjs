@@ -101,7 +101,11 @@ test("every section a shipped prompt asks rule-sections.mjs for exists in the te
   for (const file of files)
     for (const command of readFileSync(file, "utf8").match(/rule-sections\.mjs[^`]*/g) ?? [])
       for (const [, name, heading] of command.matchAll(/"([a-z-]+\.md)#([^"]+)"/g))
-        requests.push({ file: path.relative(PLUGIN_ROOT, file), name, heading });
+        requests.push({
+          file: path.relative(PLUGIN_ROOT, file),
+          name,
+          heading: heading.replace(/::own$/, ""),
+        });
   assert.ok(requests.length >= 20, `found only ${requests.length} section requests`);
   for (const { file, name, heading } of requests) {
     const template = readFileSync(path.join(PLUGIN_ROOT, "templates", "adr", name), "utf8");
@@ -110,4 +114,32 @@ test("every section a shipped prompt asks rule-sections.mjs for exists in the te
       `${file} asks for a missing section: ${name}#${heading}`,
     );
   }
+});
+
+test("a ::own request stops at the first subsection and the table of contents skips printed ones", () => {
+  withTmp((dir) => {
+    const run = (...args) =>
+      spawnSync(process.execPath, [SECTIONS, ...args], { cwd: dir, encoding: "utf8" });
+    const own = run("concepts.md#Status::own", "concepts.md#Automatic transition rules");
+    assert.equal(own.status, 0, own.stderr);
+    assert.doesNotMatch(
+      own.stdout.split("### Automatic transition rules")[0],
+      /### Where evolution/,
+    );
+    const toc = run("--toc", "authoring-rules.md#Requirements — what the result must honor");
+    const contents = toc.stdout.split("other sections of authoring-rules.md")[1];
+    assert.doesNotMatch(contents, /Concrete numbers|Non-numeric requirements/);
+    assert.match(contents, /## Conventions/);
+  });
+});
+
+test("every named section set resolves in the templates", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { SECTION_SETS } = await import("../scripts/rule-sections.mjs");
+  for (const [set, requests] of Object.entries(SECTION_SETS))
+    for (const request of requests) {
+      const [name, heading] = request.split("#");
+      const template = readFileSync(path.join(PLUGIN_ROOT, "templates", "adr", name), "utf8");
+      assert.ok(findSection(template, heading.replace(/::own$/, "")), `${set}: ${request}`);
+    }
 });
