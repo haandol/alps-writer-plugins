@@ -86,7 +86,7 @@ are documented in `plugins/adr-writer/evals/deepeval/README.md`. `test:deepeval`
 workspace-only SDK integration suite included in `bun run test`; the bare-Bun runtime
 suite remains dependency-free. `bun run eval:custom` retains the earlier grader.
 `eval:golden` exports the 11-case corpus and pinned provenance without model calls.
-`eval:calibration` checks the judge against 37 authored examples; labels are explicit
+`eval:calibration` checks the judge against 33 authored examples; labels are explicit
 AI drafts until human review, and their agreement is not human-ground-truth accuracy.
 
 ### Live eval cost and model choice
@@ -107,11 +107,16 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
 - **Explicit opt-in cases.** Leave `review-real-repo-adr` out of `--only` lists
   unless `ADR_EVAL_REPO` and `ADR_EVAL_ADR` are set. Naming it opts in, and it
   then errors without them.
-- **Timeouts.** Opus explores more than Sonnet: one import case ran past 600 s
-  on Opus after Sonnet finished in about a minute. Give a heavy case an
-  `agentTimeoutMs`; never treat a timeout as a quality result. Automatic regression
-  does not repeat a timeout or an over-budget run under the same limits; other
-  errors repeat up to three times.
+- **Size and time.** Keep only evals that check a behaviour no deterministic test
+  or other case checks. One model request should finish in about a minute on
+  Sonnet 5.5; a case that needs longer is the wrong size, so shrink it into a
+  focused probe or remove it. A case may not extend its request beyond 120 s
+  (`agentTimeoutMs` is capped). Target effort is fixed at `medium` (`--effort`)
+  and recorded with each result: on 2026-11-30 Opus 5.5 at the CLI default
+  thought about 100× more than Sonnet 5.5 on the same probe and ran past 600 s.
+  Never treat a timeout as a quality result. Automatic regression does not
+  repeat a timeout or an over-budget run under the same limits; other errors
+  repeat up to three times.
 - **Judge budget.** Judge input is capped at 240,000 characters and is never
   truncated. It omits shipped guidance: embedded skill bodies and printed rule
   sections. A write whose final file repeats it verbatim appears once. A case that
@@ -153,6 +158,19 @@ and the guidance.
 
   Relax or remove an over-constrained obligation rather than tuning guidance to
   it. A stable failure on the same obligation is a behavior or guidance defect.
+  When the stronger model passes with the same guidance, it is a capability gap
+  of the routine model. Prefer a general procedure to more rules or examples, and
+  measure it. On 2026-11-30, separating the source-fidelity check from drafting
+  raised Sonnet 5.5 from 1 of 15 to 10 of 18 on the saved-report probes, while
+  adding categories to the same check dropped it to 1 of 6. Two runs per case
+  swing between 0 of 2 and 2 of 2, so use at least four per case before keeping
+  or reverting a guidance change.
+
+- A case whose `criterion` names an observation criterion of an Accepted business
+  process is that criterion's execution evidence. Remove it only together with a
+  replacement that executes the same criterion; otherwise shrink it. Read the
+  process's criteria through Ontology Writer's `query --process`, never the model
+  files.
 
 The ADR unit tests (`unit-adr`) run in CI `build` before its install step, so an
 ADR unit test must not import an installed dependency, even transitively through

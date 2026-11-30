@@ -81,7 +81,9 @@ diffs) in shipped scripts whose exit codes the prose branches on; leave meaning
 to the model. Reduce what a step reads, never what it checks: keep every gate,
 rule and review step, print only the sections a step needs, and rerun in
 proportion to risk. Every refusal, blocked or unavailable state names what
-resolves it and the next step. The [plugin distribution](docs/development/plugin-distribution.md)
+resolves it and the next step. Live evals run on demand, never in CI or a hook;
+keep only those a deterministic test cannot replace, each request finishing in
+about a minute on the routine model. The [plugin distribution](docs/development/plugin-distribution.md)
 and [validation](docs/development/validation-and-release.md) guides hold the details.
 
 The [abstraction ladder](plugins/adr-writer/templates/adr/concepts.md) defines
