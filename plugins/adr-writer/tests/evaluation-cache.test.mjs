@@ -52,7 +52,10 @@ test("only plugin files a run consumed decide whether its evidence is still curr
     for (const [file, text] of Object.entries({
       "references/read.md": "read me",
       "references/unread.md": "not read",
-      "scripts/adr-structure-lint.mjs": "// checker",
+      "scripts/adr-structure-lint.mjs": 'import { lint } from "./adr-lint-lib.mjs";\n// checker',
+      "scripts/adr-lint-lib.mjs": "// shared lint library",
+      "scripts/adr-invariants.sh": "# invariants",
+      "scripts/adr-search.mjs": "// a checker this run never ran",
       "scripts/adr-impl-review-report.mjs": "// unrelated script",
     })) {
       mkdirSync(path.dirname(path.join(plugin, file)), { recursive: true });
@@ -83,9 +86,20 @@ test("only plugin files a run consumed decide whether its evidence is still curr
       [{ kind: "request", tool: "run_check", arguments: { kind: "structure" } }],
       context,
     );
-    assert.deepEqual(Object.keys(checked).sort(), ["program:checkers", "template:*"]);
+    // A structure check depends on the lint and the invariant script it runs, not on every checker.
+    assert.deepEqual(Object.keys(checked).sort(), [
+      "program:scripts/adr-invariants.sh",
+      "program:scripts/adr-structure-lint.mjs",
+      "template:*",
+    ]);
     writeFileSync(path.join(plugin, "scripts/adr-impl-review-report.mjs"), "// edited");
     assert.equal(dependenciesMatch(checked, context), true, "a script no check runs is no input");
+    writeFileSync(path.join(plugin, "scripts/adr-search.mjs"), "// edited other checker");
+    assert.equal(dependenciesMatch(checked, context), true, "another checker is no input");
+    writeFileSync(path.join(plugin, "scripts/adr-lint-lib.mjs"), "// changed import");
+    assert.equal(dependenciesMatch(checked, context), false, "an imported module is an input");
+    writeFileSync(path.join(plugin, "scripts/adr-lint-lib.mjs"), "// shared lint library");
+    assert.equal(dependenciesMatch(checked, context), true);
     writeFileSync(path.join(plugin, "scripts/adr-structure-lint.mjs"), "// changed checker");
     assert.equal(dependenciesMatch(checked, context), false, "checker output is an input");
 

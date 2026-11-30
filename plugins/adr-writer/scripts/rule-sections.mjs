@@ -48,9 +48,8 @@ export const SECTION_SETS = Object.freeze({
   author: [
     "concepts.md#The abstraction ladder::own",
     "concepts.md#Named applications of the same test",
-    "concepts.md#The ADR admission gate — decide whether an ADR should exist",
-    "concepts.md#The decision identity check — update before create",
-    "concepts.md#What an ADR covers — the gray zone between business and code",
+    // The admission gate and identity check come from authoring-rules, which state them in full.
+    "concepts.md#What an ADR covers — the gray zone between business and code::own",
     "concepts.md#Dependencies run one way; references are written in neither direction",
     "concepts.md#What an ADR is not (anti-patterns)",
     "concepts.md#Status::own",

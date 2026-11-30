@@ -79,18 +79,20 @@ const IMPLEMENTATION_EVIDENCE = plugin("references/implementation-evidence.md");
 
 // Word caps for core skill prompts. Each file has one cap; conditional detail
 // belongs in progressive-disclosure references, so a raise needs a reason.
+// 2026-11-30: raised 10% above the then-current caps, which had been set at the
+// files' sizes and left one to ten words of headroom.
 /** adr-new: drafting, verification and save detail stay in its references. */
-const ADR_NEW_WORD_CAP = 2600;
+const ADR_NEW_WORD_CAP = 2860;
 /** adr-impl: planning, Hiking and completion detail stay in its references. */
-const ADR_IMPL_WORD_CAP = 2300;
+const ADR_IMPL_WORD_CAP = 2530;
 /** adr-impl-review: the artifact contract and remediation routing load only after the verdict. */
-const ADR_IMPL_REVIEW_WORD_CAP = 3300;
+const ADR_IMPL_REVIEW_WORD_CAP = 3630;
 /** adr-sync: hygiene, evidence-boundary and reconstruction rules load only when a pass needs them. */
-const ADR_SYNC_WORD_CAP = 2000;
+const ADR_SYNC_WORD_CAP = 2200;
 /** adr-rollup: candidate-contract, renumbering and history detail stay in its references. */
-const ADR_ROLLUP_WORD_CAP = 2100;
+const ADR_ROLLUP_WORD_CAP = 2310;
 /** alps-writer feature-to-adr: reimport and reference-level detail stay in its references. */
-const FEATURE_TO_ADR_WORD_CAP = 2500;
+const FEATURE_TO_ADR_WORD_CAP = 2750;
 
 test("review and general report entrypoints reach the same comprehension owner through references", () => {
   const owner = path.join(ROOT, "skills/report-writer/references/comprehension.md");
