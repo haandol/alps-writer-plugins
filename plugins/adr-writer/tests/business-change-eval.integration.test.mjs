@@ -132,11 +132,21 @@ test("the change tool runs the real impact and applies only from the approval tu
   );
   const draft = readFileSync(path.join(root, MODEL_DRAFT, "enrollment.ttl"), "utf8");
   assert.equal(draft, original, "the draft is an independent copy of the model");
-  first.call(MODEL_TOOL, {
-    action: "write",
-    document: "enrollment.ttl",
-    content: draft.replace(CURRENT, CHANGED),
-  });
+  const edit = (args) =>
+    first.call(MODEL_TOOL, { action: "edit", document: "enrollment.ttl", ...args });
+  for (const [args, refusal] of [
+    [{ oldText: "no such text", newText: "x" }, /does not occur/],
+    [{ oldText: "@prefix", newText: "x" }, /more than once/],
+    [{ document: "other.ttl", oldText: CURRENT, newText: CHANGED }, /existing draft document/],
+    [{ oldText: "", newText: "x" }, /nonempty oldText/],
+    [{ content: "x" }, /edit takes only/],
+  ])
+    assert.throws(() => edit(args), refusal);
+  const draftFile = path.join(root, MODEL_DRAFT, "enrollment.ttl");
+  assert.equal(readFileSync(draftFile, "utf8"), original, "a refused edit leaves the draft");
+  // An excerpt edit changes the draft in place, the way a host's file edit does.
+  edit({ oldText: CURRENT, newText: CHANGED });
+  assert.equal(readFileSync(draftFile, "utf8"), draft.replace(CURRENT, CHANGED));
   const impact = first.call(MODEL_TOOL, { action: "impact" });
   assert.equal(impact.exitCode, 0, impact.stderr);
   const summary = JSON.parse(impact.stdout);

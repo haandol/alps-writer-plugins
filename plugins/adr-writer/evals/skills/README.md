@@ -293,7 +293,8 @@ one cross-step rule, ADRs whose rows rely on it, and the seeded rule documents. 
 prompt carries both plugins' real SessionStart context. The target reaches the real
 entry points: `query_business_context`, the ADR candidate tree with `run_check`, and
 `change_business_model`, which copies the model into `.adr-review/model-change/draft`,
-runs Ontology Writer's real `impact` and, only from the case's
+replaces a draft document whole or one exact excerpt of it (as a host's file edit
+does), runs Ontology Writer's real `impact` and, only from the case's
 `modelChange.approvalTurn` on, its real `apply` with the base hash. The document
 tools refuse `docs/ontology/`; Ontology Writer's guidance is read-only under
 `ontology-plugin/`. The `modelChange` flag gates all of this, so no other case's

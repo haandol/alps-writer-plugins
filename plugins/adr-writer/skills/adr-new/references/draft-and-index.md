@@ -25,7 +25,7 @@ autonomy within the contract and identify only material unresolved decisions.
 Author `Purpose`; accept legacy `Context` without losing its background or
 assumptions. Keep the normal ADR structure.
 
-Follow the rules printed with `rule-sections.mjs --set author` strictly — the repository's `concepts.md`, `authoring-rules.md`, `structure.md` and `README.md` "ADR template" sections, or the templates where it says so.
+Follow the rules printed with the `rule-sections.mjs` author sets strictly — the repository's `concepts.md`, `authoring-rules.md`, `structure.md` and `README.md` "ADR template" sections, or the templates where it says so.
 
 - Candidate category directory: `<draft-root>/docs/adr/<category>/` (create it in the draft tree if absent; for flat-structure projects use `<draft-root>/docs/adr/` alone)
 - Use the number `init` printed: the highest in the category plus one (gaps stay; `0001` for a new category). Filename: `NNNN-kebab-title.md` — always canonical form. **Never put an ALPS Feature ID in the filename** (no `0001-f1-...`) — Feature IDs are stored nowhere, and `/adr-impl` matches targets by category key.

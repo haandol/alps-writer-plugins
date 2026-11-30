@@ -169,6 +169,13 @@ export async function gradeEvidence({
   }
 }
 
+/**
+ * Whether `text` holds `quote` verbatim. An event source is the event serialized as
+ * JSON, so a quote of its text matches in its JSON-encoded form as well.
+ */
+const holdsQuote = (text, quote) =>
+  text.includes(quote) || text.includes(JSON.stringify(quote).slice(1, -1));
+
 export function validateJudgment(raw, obligations, sources) {
   if (!Array.isArray(obligations) || !obligations.length)
     throw new Error("judge requires fixed nonempty obligations");
@@ -190,9 +197,16 @@ export function validateJudgment(raw, obligations, sources) {
         !Object.hasOwn(sources, evidence.source) ||
         typeof evidence.quote !== "string" ||
         !evidence.quote.trim() ||
-        !sources[evidence.source].includes(evidence.quote)
+        !holdsQuote(sources[evidence.source], evidence.quote)
       ) {
-        const error = new Error(`judge cited unsupported evidence: ${evidence.source}`);
+        // Name the failing part, so a repair fixes that citation instead of repeating it.
+        const listed = Object.hasOwn(sources, evidence.source);
+        const quote = JSON.stringify(String(evidence.quote ?? "").slice(0, 120));
+        const error = new Error(
+          `judge cited unsupported evidence: ${evidence.source} ${
+            listed ? `does not contain the quote ${quote}` : "is not a listed evidence source"
+          }; copy each quote verbatim from the source it names`,
+        );
         error.code = "UNSUPPORTED_EVIDENCE";
         throw error;
       }

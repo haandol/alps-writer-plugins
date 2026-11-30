@@ -64,11 +64,13 @@ Before interpreting delegated choices, read
 
 ## Authoritative working model
 
-Print the authoring rules with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`
-(repository copy first, then templates; add `--skip "<doc>#<heading>"` for a section
-this session already printed and still holds, e.g. under `/adr-import`); print another listed section when a step
-needs it, such as "Changing an ADR" when revising. Issue this print and the
-startup reads named above in one step: none depends on another's result. The rules own the abstraction
+Print the authoring rules in three sets, each one call that fits a host's inline
+output: `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`, then
+`--set author-draft` and `--set author-write` (repository copy first, then templates;
+add `--skip "<doc>#<heading>"` for a section this session already printed and still
+holds, e.g. under `/adr-import`). Print another listed section when a step needs
+it, such as "Changing an ADR" when revising. Issue these prints and the startup
+reads named above in one step: none depends on another's result. The rules own the abstraction
 ladder, single-level read test, and regeneration test: the ADR must explain the
 decision and complete requirement contract independently, while replaceable
 implementation detail stays in code. Apply the requirement gate before the
@@ -113,7 +115,8 @@ After the request passes admission, apply `authoring-rules.md` **"Decision ident
    - A provider replacement, an adopted-alternative replacement, an inverted Decision Driver, and a return to a formerly used provider are all edit-in-place when the same ADR still owns the topic. For example, GPT-5.6 via Amazon Bedrock → GPT-5.6 via the OpenAI API → Amazon Bedrock again keeps one provider-boundary ADR and one path.
 4. Continue creating a new ADR only when no existing ADR owns the topic, or when the topic forks and multiple decisions must remain independently current and separately referenceable. When uncertain, the default is edit-in-place plus a decision-log entry.
 
-After admission and decision identity checks select the new-ADR path, read
+After admission and decision identity checks select the new-ADR path, print
+`--set layout` (the category and filename rules) and read
 [repository setup](references/repository-setup.md) for rule-document seeding,
 layout or version refresh, missing mapping and category growth. Initial seeding
 never authorizes ADR body or mapping writes; preserve hand edits and obtain the
@@ -150,7 +153,8 @@ mechanical writing patterns without losing contracts. Start new ADRs as
 
 ### 6. Verify before saving
 
-Read [candidate verification](references/candidate-verification.md). Run the
+Read [candidate verification](references/candidate-verification.md) and print
+`--set author-check`. Run the
 structure checks against the draft tree, perform the R1–R20 semantic review, and
 repair candidate defects before requesting approval. Preserve the written
 regeneration checklist for step 7.
