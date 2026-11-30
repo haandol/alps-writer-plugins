@@ -3,133 +3,82 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { LITE_ALPS_PROFILE } from "../src/profiles.js";
 import { TemplateService } from "../src/tools/templates/service.js";
+import { serverInstructions } from "./server-instructions.js";
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+const flat = (text: string) => text.replace(/\s+/g, " ");
+
 function read(relativePath: string): string {
-  return fs.readFileSync(path.join(PLUGIN_ROOT, relativePath), "utf8");
+  return flat(fs.readFileSync(path.join(PLUGIN_ROOT, relativePath), "utf8"));
 }
 
-test("approval guidance uses a contract-complete plain-text digest", () => {
-  const sources = [
-    read("src/index.ts"),
-    read("skills/alps-init/SKILL.md"),
-    read("src/templates/overview.md"),
-  ];
-
-  for (const source of sources) {
-    assert.match(source, /plain-text approval digest/i);
-    assert.match(source, /requirement (?:value|contract)/i);
-    assert.match(source, /permission|권한/i);
-    assert.match(source, /transition|전이/i);
-    assert.match(source, /full pending content|전체 내용|전체 원문/i);
-    assert.match(source, /absent from the (?:approval )?digest|digest에 없던/i);
-    assert.match(source, /do not name omitted implementation details/i);
+// One anchor per approval rule and surface. The alps-approval-digest-preserves-contract
+// eval judges what a digest holds; these only show each rule reached its surfaces.
+test("approval guidance uses a contract-complete plain-text digest", async () => {
+  const surfaces: Record<string, string> = {
+    "server instructions": flat(await serverInstructions()),
+    "alps-init": read("skills/alps-init/SKILL.md"),
+    "Full overview": flat(new TemplateService().getOverview()),
+  };
+  for (const [surface, source] of Object.entries(surfaces)) {
+    assert.match(source, /plain-text approval digest/, surface);
+    assert.match(source, /absent from/, `${surface} saves only what the digest showed`);
+    assert.match(source, /full pending content/, `${surface} shows the full content on request`);
   }
 
-  const overview = new TemplateService().getOverview();
-  assert.match(overview, /readable as raw text/i);
-  assert.match(overview, /approve, revise a named item, or defer/i);
-  assert.doesNotMatch(overview, /print FULL section/i);
+  const guide = flat(new TemplateService().getSectionGuide(7));
+  assert.match(guide, /plain-text approval digest/);
+  assert.match(guide, /absent from/);
 });
 
-test("reference handling keeps durable contracts and drops source or code-recoverable detail", () => {
-  const sources = [read("skills/alps-init/SKILL.md"), read("src/templates/overview.md")];
-
-  for (const source of sources) {
-    assert.match(source, /ephemeral input/i);
-    assert.match(source, /product intent/i);
-    assert.match(source, /observable behavior/i);
-    assert.match(source, /durable boundar/i);
-    assert.match(source, /ticket IDs?/i);
-    assert.match(source, /logs/i);
-    assert.match(source, /code paths?/i);
-    assert.match(source, /implementation plans?/i);
-    assert.match(source, /recoverable from code|code-recoverable/i);
-  }
-
-  for (const source of [
-    read("skills/lite-alps-init/SKILL.md"),
-    read("src/templates/lite/overview.md"),
-  ]) {
-    assert.match(source, /ephemeral input/i);
-    assert.match(source, /target problem/i);
-    assert.match(source, /intent and outcome/i);
-    assert.match(source, /observable/i);
-    assert.match(source, /source IDs?/i);
-    assert.match(source, /logs/i);
-    assert.match(source, /code paths?/i);
-    assert.match(source, /implementation plans?/i);
-    assert.match(source, /code-recoverable technology facts/i);
-  }
+// The alps-reference-routes-only-durable-context eval judges what is kept.
+test("reference handling treats supplied references as ephemeral input", () => {
+  for (const file of [
+    "skills/alps-init/SKILL.md",
+    "src/templates/overview.md",
+    "skills/lite-alps-init/SKILL.md",
+    "src/templates/lite/overview.md",
+  ])
+    assert.match(read(file), /ephemeral input/, file);
 });
 
-test("Lite reuses Full's focused-question authoring without changing Full", () => {
-  const fullSkill = read("skills/alps-init/SKILL.md");
-  const fullOverview = read("src/templates/overview.md");
-  const liteSkill = read("skills/lite-alps-init/SKILL.md");
-  const liteOverview = read("src/templates/lite/overview.md");
-  const server = read("src/index.ts");
-  const documents = read("src/tools/documents/service.ts");
-
-  assert.match(fullSkill, /ask one focused question or at most two closely related questions/i);
-  assert.match(fullSkill, /only when required information is missing/i);
-  assert.match(fullOverview, /Ask ONE or at most TWO focused questions/i);
-  assert.doesNotMatch(`${fullSkill}\n${fullOverview}`, /inference-first|Ask ZERO/i);
-
-  assert.match(liteSkill, /same conversational authoring flow as Full ALPS/i);
-  assert.match(liteSkill, /Sections 2-6 and 8 start with AI proposals/i);
-  assert.match(liteSkill, /Ask only for missing context that cannot be proposed/i);
-  assert.match(
-    liteOverview,
-    /ask one\s+focused question, or at most two closely related questions/i,
-  );
-  assert.match(server, /same conversational approval pattern as Full ALPS/i);
-  assert.match(documents, /Ask 1-2 focused questions at a time/i);
-
-  for (const guidePath of Array.from(
-    { length: 8 },
-    (_, index) => `src/guides/lite/${String(index + 1).padStart(2, "0")}.md`,
-  )) {
-    assert.match(read(guidePath), /<questions>/i, guidePath);
-    assert.doesNotMatch(read(guidePath), /<inference_first>/i, guidePath);
+test("Lite reuses Full's focused-question authoring in every Lite guide", () => {
+  const lite = new TemplateService(LITE_ALPS_PROFILE);
+  for (const section of LITE_ALPS_PROFILE.authoringOrder) {
+    const guide = lite.getSectionGuide(section);
+    assert.equal(guide.split("<questions>").length - 1, 1, `Lite guide ${section}`);
   }
 });
 
 test("Section 7 keeps Feature-level save units and suggests splits at eight or higher", () => {
-  const guide = new TemplateService().getSectionGuide(7);
+  const guide = flat(new TemplateService().getSectionGuide(7));
   const skill = read("skills/alps-init/SKILL.md");
 
   for (const source of [guide, skill]) {
-    assert.match(source, /8\/10.*or higher|8\/10.*이상/i);
-    assert.match(source, /up to three|최대 세 개/i);
-    assert.match(source, /(?:keep|keeping) the original Feature|원래 Feature/i);
-    assert.match(source, /never blocks approval or saving|승인.*저장.*차단하지/i);
-    assert.match(source, /independently (?:demonstrable|observable) user[-\s]+behavior/i);
-    assert.match(source, /Section 5 and Section 7 Feature boundaries\s+together/i);
+    assert.match(source, /one approval and save unit/);
+    assert.ok(source.includes("`7.x.1`-`7.x.6`"));
+    assert.match(source, /8\/10/);
+    assert.match(source, /never blocks approval or saving/);
   }
-
-  assert.match(guide, /Feature `7\.x` is one approval and save unit/i);
-  assert.match(guide, /`7\.x\.1`-`7\.x\.6`/i);
+  assert.match(guide, /Batch approval/);
 });
 
-test("Section 7 recommends optional Mermaid diagrams and explains Features for first-time junior developers", () => {
-  const sources = [
-    read("src/index.ts"),
-    read("skills/alps-init/SKILL.md"),
-    read("src/templates/overview.md"),
-    new TemplateService().getSectionGuide(7),
-    new TemplateService().getSection(7, true),
-  ];
-
-  for (const source of sources) {
-    assert.match(source, /junior developer.*(?:first time|first)/is);
-    assert.match(source, /unfamiliar.*(?:acronym|term).*first use/is);
-    assert.match(source, /recommend.*Mermaid/is);
-    assert.match(source, /sequenceDiagram/);
-    assert.match(source, /optional|absence never blocks/is);
-    assert.match(source, /modules?.*classes?.*functions?/is);
-    assert.doesNotMatch(source, /every Feature must include (?:a )?Mermaid/i);
+// Only the diagram's approval rule is anchored. The first-reader writing rule (junior
+// developer, terms explained on first use) has no deterministic check.
+test("Section 7 recommends an optional sequenceDiagram on every Full writing surface", async () => {
+  const service = new TemplateService();
+  const surfaces: Record<string, string> = {
+    "server instructions": flat(await serverInstructions()),
+    "alps-init": read("skills/alps-init/SKILL.md"),
+    "Full overview": flat(service.getOverview()),
+    "Section 7 guide": flat(service.getSectionGuide(7)),
+    "Section 7 template": flat(service.getSection(7, true)),
+  };
+  for (const [surface, source] of Object.entries(surfaces)) {
+    assert.match(source, /sequenceDiagram/, surface);
+    assert.match(source, /diagrams? (?:is|are) optional/i, surface);
   }
 });

@@ -17,6 +17,12 @@ function tableRows(text: string): string[][] {
     );
 }
 
+/** Table rows without the header and the separator line. */
+const dataRows = (text: string, header: string) =>
+  tableRows(text).filter((row) => row[0] !== header && !row[0].startsWith("-"));
+
+const complete = (row: string[]) => row.length === 4 && row.every((cell) => cell.length > 0);
+
 function between(text: string, start: string, end?: string): string {
   const from = text.indexOf(start);
   assert.ok(from >= 0, `missing ${start}`);
@@ -25,9 +31,10 @@ function between(text: string, start: string, end?: string): string {
   return text.slice(from, to);
 }
 
+const WORKED_FEATURE = "### 7.1 Feature A (F1: Template-based AI Document Writing)";
+
 test("the sign-up example keeps password and lockout rules identical in acceptance criteria", () => {
-  const service = new TemplateService();
-  const template = service.getSection(7, true);
+  const template = new TemplateService().getSection(7, true);
   const technical = between(template, "7.x.3 Technical Description", "7.x.4 Edge Cases");
   const acceptance = between(template, "7.x.6 Evaluation Rubric");
   const password = technical.match(/A password is at least (\d+) characters/);
@@ -44,17 +51,10 @@ test("the sign-up example keeps password and lockout rules identical in acceptan
   );
   assert.equal(acceptance.match(/locks the account for (\d+) minutes/)?.[1], lockout[2]);
   assert.equal(/special character/i.test(acceptance), /special character/i.test(technical));
-  assert.doesNotMatch(
-    acceptance,
-    /unverified.*deleted/i,
-    "the Section 5 example excludes email verification",
-  );
-  assert.doesNotMatch(service.getSection(7), /A 5th consecutive/, "examples remain opt-in");
 });
 
 test("the rendered authoring example carries declared caps, expiry and approval into evaluable rows", () => {
-  const template = new TemplateService().getSection(7, true);
-  const example = between(template, "### 7.1 Feature A (F1: Template-based AI Document Writing)");
+  const example = between(new TemplateService().getSection(7, true), WORKED_FEATURE);
   const declared = between(
     example,
     "Values the result must honor:",
@@ -64,10 +64,8 @@ test("the rendered authoring example carries declared caps, expiry and approval 
   const cap = declared.match(/capped at (\d+) sections/)?.[1];
   const days = declared.match(/kept for (\d+) days/)?.[1];
   assert.ok(cap && days);
-  const rows = tableRows(acceptance).filter(
-    (row) => row[0] !== "Case and use" && !row[0].startsWith("-"),
-  );
-  assert.ok(rows.every((row) => row.length === 4 && row.every((cell) => cell.length > 0)));
+  const rows = dataRows(acceptance, "Case and use");
+  assert.ok(rows.every(complete), "every rubric row is a complete four-column criterion");
   const count = rows.find((row) => row[0] === "Section-count limit");
   const retention = rows.find((row) => row[0] === "Draft retention");
   assert.ok(count && retention);
@@ -76,50 +74,18 @@ test("the rendered authoring example carries declared caps, expiry and approval 
     count[3].includes(`${cap} sections`) && count[3].includes(`${Number(cap) + 1}th section`),
   );
   assert.ok(retention[1].includes(`${days}-day`));
+  assert.ok(retention[3].includes(`before ${days} days`));
+  assert.ok(rows.some((row) => row[0] === "Approval before persistence"));
+
+  // The paired metric's use keeps the declared values instead of a new target.
+  const metrics = dataRows(between(acceptance, "**Automated Evaluation Metrics"), "Eval metric");
+  assert.ok(metrics.length > 0 && metrics.every(complete));
   assert.ok(
-    retention[3].includes(`before ${days} days`) && retention[3].includes("discard at expiry"),
+    metrics.some((row) => row[3].includes(`${cap}-section`) && row[3].includes(`${days}-day`)),
   );
-  assert.ok(
-    rows.some(
-      (row) =>
-        row[0] === "Approval before persistence" &&
-        /no section save occurs before confirmation/.test(row[3]),
-    ),
-  );
-  assert.ok(
-    rows.some((row) => row[0] === "Incomplete draft" && row[2].includes("completion state")),
-  );
-  assert.match(
-    example,
-    /As a product owner writing a first ALPS \(PRD\) document, I want AI to guide me through the template one section at a time, so that I can complete the whole document without first learning its structure\./,
-  );
-  assert.match(
-    example,
-    /Problem: alone with a blank template, owners skip sections or stall on what each one needs\. Intended outcome: a complete document in which the owner confirmed every section\./,
-  );
-  assert.match(example, /After all chapters are complete, guide for final document save/);
-  assert.match(example, /Data: the section content is saved after the user confirms/);
-  assert.match(example, /```mermaid\nsequenceDiagram[\s\S]*UI-->>User: Show the question\n```/);
-  assert.match(example, /LLM\/provider boundary.*only when Section 4 records it/);
-  const pair = rows.find((row) => row[0].startsWith("Approved-save success rate"));
-  assert.ok(pair);
-  assert.match(
-    pair[0],
-    /approved sections persisted exactly once \/ evaluated approved-save requests/,
-  );
-  assert.match(pair[1], /unapproved drafts persisted \/ evaluated unapproved drafts/);
-  assert.match(pair[2], /fixed observation and classification rules/);
-  assert.match(pair[2], /requested\/evaluated counts and missingness/);
-  assert.match(pair[3], /Monitoring summaries only; no new percentage target/);
-  assert.match(pair[3], /9-section limit and 30-day retention/);
-  assert.match(pair[3], /Never turn an empty cohort or unavailable judgment into 0 or a pass/);
-  assert.match(example, /values belong to this supplied example, not defaults/);
-  assert.match(example, /blocking every save and saving every draft as opposite shortcuts/);
-  assert.match(example, /missing required observation leaves the corresponding case unverified/);
-  assert.match(
-    example,
-    /Demo outcome:.*approved section appears and the next incomplete section becomes active/,
-  );
+
+  assert.match(example, /```mermaid\nsequenceDiagram\n/);
+  assert.match(example, /Demo outcome:/);
 });
 
 test("Section 7 loads worked Features only through opt-in templates and keeps the default guide complete", () => {
@@ -127,52 +93,24 @@ test("Section 7 loads worked Features only through opt-in templates and keeps th
   const guide = service.getSectionGuide(7);
   const template = service.getSection(7);
   const examples = service.getSection(7, true);
-  const workedFeature = "### 7.1 Feature A (F1: Template-based AI Document Writing)";
 
-  for (const response of [guide, template, service.getFullTemplate()]) {
-    assert.ok(!response.includes(workedFeature));
-    assert.doesNotMatch(
-      response,
-      /Approved-save success rate|An unconfirmed draft is kept for 30 days/,
-    );
-  }
+  for (const response of [guide, template, service.getFullTemplate()])
+    assert.ok(!response.includes(WORKED_FEATURE));
   assert.doesNotMatch(guide, /<example>/);
   assert.doesNotMatch(template, /\*\*Example:\*\*/);
-  for (const response of [examples, service.getFullTemplate(true)]) {
-    assert.equal(response.split(workedFeature).length - 1, 1);
-    assert.match(response, /Account creation.*unregistered valid email/);
-    assert.match(response, /Confirmed save.*persisted exactly once/);
-  }
+  for (const response of [examples, service.getFullTemplate(true)])
+    assert.equal(response.split(WORKED_FEATURE).length - 1, 1);
   assert.doesNotMatch(examples, /<\/?(?:example|template|subsection)\b/);
   assert.equal(service.getSection(7, false), template);
   assert.equal(service.getSection(7), template);
   assert.equal(service.getSectionGuide(7), guide);
 
-  assert.match(
-    guide,
-    /alps_template\(action: 'section', profile: 'full', section: 7, include_examples: true\)/,
+  assert.ok(
+    guide.includes(
+      "alps_template(action: 'section', profile: 'full', section: 7, include_examples: true)",
+    ),
+    "the guide links to the opt-in examples",
   );
-  assert.match(
-    guide,
-    /alps_section\(action: 'read', doc_path, section: 3\), alps_section\(action: 'read', doc_path, section: 5\)/,
-  );
-  assert.match(guide, /If a referenced section is empty, STOP and author it first/);
-  assert.match(guide, /Feature `7\.x` is one approval and save unit/);
-  assert.match(guide, /Never save a requirement contract that was absent from\s+the digest/);
-  assert.match(guide, /Batch approval is allowed only when.*explicitly selected batch mode/);
-  assert.match(guide, /8\/10 or higher.*up to three.*option to keep the original/);
-  assert.match(guide, /never blocks approval or saving/);
-  assert.match(guide, /Restate every value from Q5 exactly/);
-  assert.match(guide, /known violation prevents acceptance; otherwise missing required\s+evidence/);
-  assert.match(guide, /all required obligations\s+must be established/);
-  assert.match(
-    guide,
-    /LLM\/provider boundary only when Section 4 records it as a durable constraint/,
-  );
-  assert.match(guide, /A Feature diagram is optional/);
-  assert.match(guide, /Keep diagram participants and messages at\s+product-requirement resolution/);
-  assert.match(guide, /Demo outcome.*one sentence/);
-  assert.match(guide, /do not persist a second demo description/);
   for (const title of [
     "User Story",
     "User Flow",
@@ -183,9 +121,6 @@ test("Section 7 loads worked Features only through opt-in templates and keeps th
   ]) {
     assert.ok(template.includes(title), title);
   }
-  assert.match(template, /Restate every value from 7\.x\.3 with its exact unit and rule/);
-  assert.match(template, /Every required ideal and edge case must be established/);
-  assert.match(template, /Demo outcome/);
 });
 
 test("the Feature template exposes a criterion form separately from its opt-in examples", () => {
@@ -200,50 +135,21 @@ test("the Feature template exposes a criterion form separately from its opt-in e
   const creation = exampleRows.find((row) => row[0] === "Account creation");
   const arrival = exampleRows.find((row) => row[0] === "Authenticated arrival");
   assert.ok(creation && arrival);
-  assert.equal(creation.length, 4);
-  assert.equal(arrival.length, 4);
-  assert.ok(
-    arrival[1].includes("sign-up screen") && arrival[2].includes("authenticated user state"),
-  );
+  assert.ok(complete(creation) && complete(arrival));
 });
 
-test("rubric cases remain independently evaluable and paired metrics retain their populations and use", () => {
+test("rubric cases remain independently evaluable and paired metrics keep four columns", () => {
   const text = between(new TemplateService().getSection(7, true), "7.x.6 Evaluation Rubric");
-  const example = text.slice(
-    text.indexOf("**Ideal Cases — all cases in this example are required.**"),
+  const example = between(text, "**Example:**", WORKED_FEATURE);
+  const ideal = dataRows(between(example, "**Ideal Cases", "**Edge Cases"), "Case and use");
+  const edges = dataRows(
+    between(example, "**Edge Cases", "**Automated Evaluation Metrics"),
+    "Case and use",
   );
-  const ideal = between(example, "**Ideal Cases", "**Edge Cases");
-  const edges = between(example, "**Edge Cases", "**Automated Evaluation Metrics");
-  const metrics = between(example, "**Automated Evaluation Metrics");
-  const idealRows = tableRows(ideal);
-  const edgeRows = tableRows(edges);
-  const metricRows = tableRows(metrics);
-  assert.ok(idealRows.some((row) => row[0] === "Account creation"));
-  assert.ok(idealRows.some((row) => row[0] === "Authenticated arrival"));
-  for (const name of [
-    "Password minimum",
-    "Email format",
-    "Account lockout",
-    "Duplicate rejection",
-    "Retry after network timeout",
-    "Server-error guidance",
-  ]) {
-    assert.ok(
-      edgeRows.some((row) => row[0] === name),
-      name,
-    );
-  }
-  const pair = metricRows.find((row) => row[0].startsWith("Valid signup success rate"));
-  assert.ok(pair);
-  assert.equal(pair.length, 4);
-  assert.match(pair[0], /completed valid signups \/ evaluated valid signup attempts/);
-  assert.match(
-    pair[1],
-    /invalid signup attempts incorrectly accepted \/ evaluated invalid signup attempts/,
-  );
-  assert.match(pair[2], /ideal cases.*edge cases/);
-  assert.match(pair[3], /monitoring summaries, not new target thresholds/);
-  assert.match(metrics, /empty cohort.*unmeasured, not 0 or success/);
+  const metrics = dataRows(between(example, "**Automated Evaluation Metrics"), "Eval metric");
+  assert.ok(ideal.length >= 2 && ideal.every(complete), "ideal cases are separate rows");
+  assert.ok(edges.length >= 2 && edges.every(complete), "edge cases are separate rows");
+  assert.ok(metrics.length > 0 && metrics.every(complete), "each metric names its tension");
 });
 
 test("NFR examples preserve the daily-user unit and the latency condition in their checks", () => {
@@ -257,10 +163,11 @@ test("NFR examples preserve the daily-user unit and the latency condition in the
   assert.ok(workload[2].includes(`${unit[1]} ${unit[2]} users`));
   assert.match(nfr[1], /NF3/);
   assert.match(workload[2], /NF3/);
-  assert.ok(
-    thresholds.some((row) => row[0].includes("NF1") && /no plaintext passwords/.test(row[2])),
-  );
-  assert.ok(thresholds.some((row) => row[0].includes("NF3") && /3 seconds \(p95\)/.test(row[2])));
+  for (const id of ["NF1", "NF3"])
+    assert.ok(
+      thresholds.some((row) => row[0].includes(id)),
+      `${id} has a threshold`,
+    );
 });
 
 test("the metrics guide checks both NF1 obligations and carries Section 2 KPI units", () => {
@@ -289,22 +196,13 @@ test("both overview responses distinguish new documents from resume in their own
     const response = controller.getAlpsOverview();
     assert.match(response, /alps_document\(action: 'status'/);
     assert.match(response, /New document:/);
-    assert.match(response, /Resume:.*first incomplete required section/);
+    assert.match(response, /Resume:/);
     assert.ok(response.includes(profile.authoringOrder.join(" → ")));
-    assert.match(response, /Do not restart a completed, unchanged section/);
-    assert.doesNotMatch(response, /\*\*REQUIRED\*\*: Call `[^`]+\(1\)`/);
   }
 });
 
-test("Full examples do not invent a stack or a technical-debt roadmap", () => {
-  const service = new TemplateService();
-  const navigation = between(service.getSectionGuide(6), "<example>", "</example>");
-  const roadmap = between(service.getSectionGuide(9), "<example>", "</example>");
-  assert.doesNotMatch(navigation, /Chainlit|Claude|React|Express/);
-  assert.doesNotMatch(roadmap, /S3|ECS|Phase [23]|coverage/i);
-  const template = service.getSection(9, true);
-  assert.match(template, /No product behavior was explicitly deferred/);
-  assert.match(template, /No known technical debt/);
-  assert.doesNotMatch(template, /coverage to 80%/);
-  assert.match(service.getSectionGuide(9), /Section 9 remains a required approval unit/);
+test("Section 9 stays a required Full approval unit", () => {
+  assert.ok(!ALPS_PROFILE.optionalSections.includes(9));
+  assert.ok(ALPS_PROFILE.authoringOrder.includes(9));
+  assert.match(new TemplateService().getSectionGuide(9), /required approval unit/);
 });

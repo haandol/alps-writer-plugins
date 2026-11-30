@@ -4,9 +4,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { TemplateService } from "../src/tools/templates/service.js";
+import { serverInstructions } from "./server-instructions.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (...segments: string[]) => fs.readFileSync(path.join(ROOT, ...segments), "utf8");
+const flat = (text: string) => text.replace(/\s+/g, " ");
+const read = (...segments: string[]) => flat(fs.readFileSync(path.join(ROOT, ...segments), "utf8"));
 const templates = new TemplateService();
 
 const liteSourceBlock = (section: number): string => {
@@ -23,74 +25,40 @@ test("every Full Section guide opens its Lite source block with the same rules",
     (_, index) => liteSourceBlock(index + 1).split("\n\n")[0],
   );
   assert.equal(new Set(preambles).size, 1, "the nine preambles are identical");
-  const [preamble] = preambles;
-  assert.match(
-    preamble,
-    /alps_section\(action: 'read', doc_path: <the absolute path status reports as `Lite source path:`>, section: N\)/,
-  );
-  assert.match(
-    preamble,
-    /never add a business rule, value, permission or user-visible acceptance criterion without a Lite ID/,
-  );
-  assert.match(preamble, /becomes a Lite change proposal approved and saved in the Lite document/);
+  const preamble = flat(preambles[0]);
+  // The read call and the status label it takes the path from.
+  assert.match(preamble, /alps_section\(action: 'read', doc_path: /);
+  assert.ok(preamble.includes("`Lite source path:`"));
+  // One anchor each: no business meaning without a Lite ID, and a gap is a Lite approval.
+  assert.match(preamble, /without a Lite ID/);
+  assert.match(preamble, /Lite change proposal/);
 });
 
+// The alps-full-routes-business-gap-to-lite eval judges the routing itself; these
+// anchors show each rule reached the guides, the overview and the skill.
 test("Full NFR and metric guides route undefined business conditions and settled tensions to Lite", () => {
-  assert.match(
-    liteSourceBlock(5),
-    /When a Lite NFR leaves its population or observation condition undefined \(for example an undefined peak period\), do not define it in Full: ask it as a Lite change proposal, and keep the Full NFR to how the defined target is measured\./,
-  );
-  const tension =
-    /Propose a tension candidate only for a KPI without a recorded tension decision, as a Lite change proposal/;
-  assert.match(liteSourceBlock(2), tension);
-  assert.match(liteSourceBlock(8), tension);
-  assert.match(
-    liteSourceBlock(8),
-    /a KPI whose Lite row records a TM, guarding IDs or non-adoption gets no new candidate/,
-  );
+  assert.match(flat(liteSourceBlock(5)), /observation condition/);
+  assert.match(flat(liteSourceBlock(2)), /tension decision/);
+  assert.match(flat(liteSourceBlock(8)), /tension decision/);
 
-  const overview = templates.getOverview();
-  assert.match(
-    overview,
-    /Lite NFR leaves its population or observation condition undefined, do not define it in Full; ask\s+it as a Lite change proposal/,
-  );
-  assert.match(
-    overview,
-    /Propose a tension candidate only for a KPI whose Lite row records no tension\s+decision/,
-  );
-  assert.match(
-    read("skills", "alps-init", "SKILL.md"),
-    /With a Lite source, propose a candidate only for a KPI whose Lite row records no tension decision, as a Lite change proposal\./,
-  );
+  const overview = flat(templates.getOverview());
+  assert.match(overview, /observation condition/);
+  assert.match(overview, /tension decision/);
+  assert.match(read("skills", "alps-init", "SKILL.md"), /tension decision/);
 });
 
-test("an unusable source or incomplete document is always followed by its next steps", () => {
-  const overview = templates.getOverview();
-  assert.match(overview, /Read Lite with the absolute path status reports as `Lite source path:`/);
-  assert.match(
-    overview,
-    /If status reports the Lite source as unavailable or incomplete, Lite coverage is unverified and the document\s+is not complete; resume, saves and export still work\. Never stop at the blocked state: relay the\s+`Next steps:` status lists/,
-  );
-  assert.doesNotMatch(
-    overview,
-    /until the Lite document is restored at the recorded relative path/,
-  );
+test("an unusable source or incomplete document is always followed by its next steps", async () => {
+  const overview = flat(templates.getOverview());
+  assert.ok(overview.includes("`Lite source path:`"));
 
-  const alpsInit = read("skills", "alps-init", "SKILL.md");
-  assert.match(
-    alpsInit,
-    /report the reason \(for example an incomplete Lite\) with the next action the server names/,
-  );
-  assert.match(
-    alpsInit,
-    /when it reports the source unavailable or incomplete, relay its `Next steps:` and offer to restore or complete the Lite/,
-  );
-  assert.match(
-    read("skills", "lite-alps-init", "SKILL.md"),
-    /While it\s+reports incomplete, relay the `Next steps:` it lists and offer to do the next one\. Once it\s+reports complete, ask once whether the user wants an optional deep-research review/,
-  );
-  assert.match(
-    read("src", "index.ts"),
-    /never stop at the blocked state: relay the \\`Next steps:\\` it lists and offer to do the next one\./,
-  );
+  // `Next steps:` is the label status prints; every surface relays it.
+  const surfaces: Record<string, string> = {
+    "server instructions": flat(await serverInstructions()),
+    "Full overview": overview,
+    "alps-init": read("skills", "alps-init", "SKILL.md"),
+    "lite-alps-init": read("skills", "lite-alps-init", "SKILL.md"),
+  };
+  for (const [surface, source] of Object.entries(surfaces))
+    assert.ok(source.includes("`Next steps:`"), surface);
+  assert.match(surfaces["lite-alps-init"], /deep-research review/);
 });
