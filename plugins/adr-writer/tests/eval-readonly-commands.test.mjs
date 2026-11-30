@@ -43,15 +43,19 @@ test("run_check runs the shipped section, prerequisite, list and resolve command
       sections: "docs/adr/authoring-rules.md#Conventions",
     });
     assert.equal(byPath.exitCode, 0, byPath.stderr);
-    // The working set the guidance prints, minus a section the session already holds.
+    // A working set the guidance prints, minus a section the session already holds.
     const authored = tools.call("run_check", {
       kind: "rule-sections",
-      set: "author",
-      skip: "authoring-rules.md#ADR review checklist",
+      set: "author-write",
+      skip: "authoring-rules.md#Conventions",
     });
     assert.equal(authored.exitCode, 0, authored.stderr);
-    assert.match(authored.stdout, /ADR review checklist — skipped: already printed/);
+    assert.match(authored.stdout, /Conventions — skipped: already printed/);
     assert.match(authored.stdout, /## ADR template/);
+    assert.throws(
+      () => tools.call("run_check", { kind: "rule-sections", set: "everything" }),
+      /set must be one of author, author-draft/,
+    );
     const gate = tools.call("run_check", { kind: "prerequisites", categories: "checkout" });
     assert.equal(gate.exitCode, 3);
     assert.match(gate.stdout, /`cart` is Proposed/);

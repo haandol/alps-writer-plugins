@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { SEEDED_RULE_DOCS, STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
+import { SECTION_SETS } from "../../scripts/rule-sections.mjs";
 
 export const sha = (value) =>
   createHash("sha256")
@@ -418,7 +419,7 @@ export function makeTools({
         removed: { type: "string" },
         renumbered: { type: "string" },
         sections: { type: "string" },
-        set: { type: "string", enum: ["author", "reviewer"] },
+        set: { type: "string", enum: Object.keys(SECTION_SETS) },
         skip: { type: "string" },
         categories: { type: "string" },
         index: { type: "string" },
@@ -496,8 +497,8 @@ export function makeTools({
             ) && !r.split("#")[0].split("/").includes("..");
           const requests = lines(sections);
           const skipped = lines(skip);
-          if (set !== undefined && !["author", "reviewer"].includes(set))
-            throw new Error("set must be author or reviewer");
+          if (set !== undefined && !Object.hasOwn(SECTION_SETS, set))
+            throw new Error(`set must be one of ${Object.keys(SECTION_SETS).join(", ")}`);
           if (
             (!requests.length && !set) ||
             requests.length > 20 ||

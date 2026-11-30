@@ -63,9 +63,13 @@ The model keeps what needs meaning: intent, contract fit, business context,
 evidence sufficiency and the user-facing explanation.
 
 Load guidance by need. `rule-sections.mjs` prints a table of contents (`--toc`),
-named working sets (`--set author|reviewer`) and single sections without their
-subsections (`doc#Heading::own`). Workflows print the set first and fetch another
-section only when a step needs it. A nested workflow passes a section this
+named working sets (`--set <name>`) and single sections without their
+subsections (`doc#Heading::own`). Each set fits a host's inline tool output:
+Claude Code saves Bash output over 30,000 characters to a file and Codex
+truncates past its tool output limit, so a longer working set is split by
+workflow step (`author`, `author-draft`, `author-write`, `author-check`, `layout`;
+`reviewer`, `reviewer-check`), and its table of contents omits sibling sets.
+Workflows print the sets a step needs and fetch another section only on demand. A nested workflow passes a section this
 session already printed and still holds with `--skip`, which prints a one-line
 marker instead of the text; after compaction it prints the section again. They load optional report parts (hiking, visualization, examples)
 only when the report uses them. Name the condition for every optional reference:

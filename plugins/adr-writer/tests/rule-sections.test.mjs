@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
-import { findSection, ruleSections } from "../scripts/rule-sections.mjs";
+import { findSection, ruleSections, SECTION_SETS as SETS } from "../scripts/rule-sections.mjs";
 import { PLUGIN_ROOT, withTmp, write } from "./helpers.mjs";
 
 const SECTIONS = path.join(PLUGIN_ROOT, "scripts", "rule-sections.mjs");
@@ -144,6 +144,62 @@ test("every named section set resolves in the templates", async () => {
     }
 });
 
+// Claude Code saves Bash output past 30,000 characters to a file and Codex truncates
+// past its tool output limit; a set must arrive inline, with room for repository edits.
+const INLINE_OUTPUT_BUDGET = 28_500;
+
+test("every named set prints within a host's inline tool output", () => {
+  const SECTION_SETS = SETS;
+  for (const set of Object.keys(SECTION_SETS)) {
+    const r = spawnSync(
+      process.execPath,
+      [SECTIONS, "--adr-dir", "templates/adr", "--toc", "--set", set],
+      { cwd: PLUGIN_ROOT, encoding: "utf8" },
+    );
+    assert.equal(r.status, 0, `${set}: ${r.stderr}`);
+    assert.ok(
+      r.stdout.length <= INLINE_OUTPUT_BUDGET,
+      `${set} prints ${r.stdout.length} characters`,
+    );
+  }
+});
+
+test("the split author sets keep every section of the former single set", () => {
+  const SECTION_SETS = SETS;
+  const split = new Set(
+    ["author", "author-draft", "author-write", "author-check", "layout"].flatMap(
+      (set) => SECTION_SETS[set],
+    ),
+  );
+  // The former author set, which now prints in steps.
+  for (const request of [
+    "concepts.md#The abstraction ladder::own",
+    "concepts.md#Dependencies run one way; references are written in neither direction",
+    "authoring-rules.md#ADR admission gate — decide whether the decision belongs here",
+    "authoring-rules.md#Requirements — what the result must honor",
+    "authoring-rules.md#Reading order — intent before detail",
+    "authoring-rules.md#ADR review checklist",
+    "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
+    "README.md#ADR template",
+  ])
+    assert.ok(split.has(request), request);
+  assert.equal(split.size, 30);
+  const reviewer = new Set([...SECTION_SETS.reviewer, ...SECTION_SETS["reviewer-check"]]);
+  assert.equal(reviewer.size, 10);
+});
+
+test("a set's table of contents omits the sections its sibling sets print", () => {
+  const r = spawnSync(
+    process.execPath,
+    [SECTIONS, "--adr-dir", "templates/adr", "--toc", "--set", "author"],
+    { cwd: PLUGIN_ROOT, encoding: "utf8" },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  const contents = r.stdout.split("other sections of authoring-rules.md")[1];
+  assert.doesNotMatch(contents, /## Requirements|## Conventions|## ADR review checklist/);
+  assert.match(contents, /## Changing an ADR/);
+});
+
 test("--skip replaces a section this session already printed with a marker", () => {
   withTmp((dir) => {
     const adrDir = path.join(dir, "docs/adr");
@@ -166,7 +222,7 @@ test("--skip replaces a section this session already printed with a marker", () 
     const partly = skip("--skip", "concepts.md#Status::own", "concepts.md#Status");
     assert.ok(partly.stdout.includes("### Automatic transition rules"));
     // The short form of a heading names the same section.
-    const set = skip("--set", "author", "--skip", "authoring-rules.md#ADR review checklist");
+    const set = skip("--set", "author-check", "--skip", "authoring-rules.md#ADR review checklist");
     assert.match(set.stdout, /ADR review checklist — skipped: already printed/);
     assert.equal(skip("--skip").status, 2);
   });

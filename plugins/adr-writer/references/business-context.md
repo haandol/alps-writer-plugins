@@ -145,8 +145,8 @@ the model here or deriving business boundaries from existing ADR categories.
   takes this path before the ADR is drafted, in the same reply: where
   Ontology Writer is available, run `/ontology-edit` through its validated draft
   and `impact` review, then show that model proposal with the ADR revision that
-  depends on it and ask one approval for both. Describing or deferring the model
-  change is not raising it; reporting the contradiction never settles it.
+  depends on it and ask one approval for both. Reporting the contradiction never
+  settles it.
 - **Keep ADR-owned changes in the ADR.** A change to an exact value, a state
   machine, or one step's behavior, permissions or failure handling that leaves
   the step's performer unchanged needs no ontology proposal and never moves into the model, as long as the meaning of

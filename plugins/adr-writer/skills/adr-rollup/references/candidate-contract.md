@@ -46,7 +46,8 @@ full replacement from `0001` to `0003`, preserve the adopted current contract in
 `0001` and plan removal of `0003` only after residual ownership and history checks.
 Keep existing numbers and gaps unless the user requests renumbering (step 7).
 
-Before drafting, print the authoring rules with `rule-sections.mjs --toc --set author`
+Before drafting, print the authoring rules with `rule-sections.mjs --toc --set author`,
+`--set author-draft` and `--set author-write` in one step
 (add `--skip "<doc>#<heading>"` for each section this session already printed and
 still holds, such as the rules printed at the start of the run). Draft the survivor in the printed
 `README.md` "ADR template", with these rollup overrides:

@@ -43,7 +43,8 @@ Local checks are allowed only when known not to contact external services.
 Read the full `docs/adr/.mapping.json` when present and relevant ADR bodies
 before allocating names or numbers. Also inspect existing numbered documents
 when the index is absent or incomplete. Use the repository's authoring rules
-(`bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`, which falls back to the plugin templates). Read an existing glossary only when
+(`bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`, then
+`--set author-draft` and `--set author-write` in the same step; it falls back to the plugin templates). Read an existing glossary only when
 needed; where `docs/ontology/` holds Turtle documents, apply
 `${CLAUDE_PLUGIN_ROOT}/references/glossary.md` to the business terms adopted ADRs
 rely on. A corrupt index is a reported repair question, not permission to replace

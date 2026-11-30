@@ -265,14 +265,20 @@ export function withModelChange(
   };
   const own = {
     [MODEL_TOOL]: {
-      description: `Ontology Writer's model change unit in this fixture. prepare: copy every ${MODEL_DIR}/ document into ${MODEL_DRAFT}/ (never overwrites an existing draft). write: replace one draft Turtle document (document, content). impact: run \`ontology.mjs impact --draft ${MODEL_DRAFT} --json\` for the approval summary and its baseHash. apply: run \`ontology.mjs apply --draft ${MODEL_DRAFT} --base-hash <baseHash>\` with optional change-log lines; it is refused before the user's approval turn and is the only way ${MODEL_DIR}/ changes. The index, glossary and new-ADR drafts are outside this tool.`,
+      description: `Ontology Writer's model change unit in this fixture. prepare: copy every ${MODEL_DIR}/ document into ${MODEL_DRAFT}/ (never overwrites an existing draft). write: replace one draft Turtle document (document, content). edit: replace one exact excerpt that occurs once in a draft document (document, oldText, newText), as a host's file edit does; prefer it to write for a change to part of a document. impact: run \`ontology.mjs impact --draft ${MODEL_DRAFT} --json\` for the approval summary and its baseHash. apply: run \`ontology.mjs apply --draft ${MODEL_DRAFT} --base-hash <baseHash>\` with optional change-log lines; it is refused before the user's approval turn and is the only way ${MODEL_DIR}/ changes. The index, glossary and new-ADR drafts are outside this tool.`,
       fields: {
-        action: { type: "string", enum: ["prepare", "write", "impact", "apply"] },
+        action: { type: "string", enum: ["prepare", "write", "edit", "impact", "apply"] },
         document: {
           type: "string",
-          description: "write: the draft document's path inside the draft, such as enrollment.ttl",
+          description:
+            "write or edit: the draft document's path inside the draft, such as enrollment.ttl",
         },
         content: { type: "string", description: "write: the complete Turtle text" },
+        oldText: {
+          type: "string",
+          description: "edit: the exact excerpt to replace; it must occur once",
+        },
+        newText: { type: "string", description: "edit: its replacement" },
         baseHash: {
           type: "string",
           description: "apply: the baseHash of the impact run the approval summary showed",
@@ -284,18 +290,19 @@ export function withModelChange(
         },
       },
       required: ["action"],
-      run({ action, document, content, baseHash, log }) {
-        const extra = Object.entries({ document, content, baseHash, log })
+      run({ action, document, content, oldText, newText, baseHash, log }) {
+        const extra = Object.entries({ document, content, oldText, newText, baseHash, log })
           .filter(([, value]) => value !== undefined)
           .map(([key]) => key);
         const allowed = {
           prepare: [],
           write: ["document", "content"],
+          edit: ["document", "oldText", "newText"],
           impact: [],
           apply: ["baseHash", "log"],
         };
         if (typeof action !== "string" || !Object.hasOwn(allowed, action))
-          throw new Error("expected action prepare, write, impact or apply");
+          throw new Error("expected action prepare, write, edit, impact or apply");
         if (extra.some((key) => !allowed[action].includes(key)))
           throw new Error(`${action} takes only ${allowed[action].join(", ") || "no other field"}`);
         if (action === "prepare") {
@@ -317,16 +324,36 @@ export function withModelChange(
             ),
           };
         }
-        if (action === "write") {
+        const draftDocument = () => {
           requireDraft();
           if (
             typeof document !== "string" ||
             !/^[a-z0-9][a-z0-9_-]*(\/[a-z0-9][a-z0-9_-]*)*\.ttl$/i.test(document)
           )
             throw new Error("document must be a relative .ttl path inside the draft");
+          return confined(root, `${MODEL_DRAFT}/${document}`);
+        };
+        if (action === "edit") {
+          const target = draftDocument();
+          if (!existsSync(target) || !lstatSync(target).isFile())
+            throw new Error("edit needs an existing draft document; use write to create one");
+          if (typeof oldText !== "string" || !oldText || typeof newText !== "string")
+            throw new Error("edit takes a nonempty oldText and a newText");
+          const text = readFileSync(target, "utf8");
+          const at = text.indexOf(oldText);
+          if (at < 0) throw new Error("oldText does not occur in the draft document");
+          if (text.indexOf(oldText, at + 1) >= 0)
+            throw new Error("oldText occurs more than once; include more surrounding text");
+          const result = text.slice(0, at) + newText + text.slice(at + oldText.length);
+          if (!result.trim() || result.length > 200_000)
+            throw new Error("invalid Turtle document size");
+          writeFileSync(target, result);
+          return { path: `${MODEL_DRAFT}/${document}`, bytes: Buffer.byteLength(result) };
+        }
+        if (action === "write") {
+          const target = draftDocument();
           if (typeof content !== "string" || !content.trim() || content.length > 200_000)
             throw new Error("invalid Turtle document size");
-          const target = confined(root, `${MODEL_DRAFT}/${document}`);
           if (existsSync(target) && lstatSync(target).isDirectory())
             throw new Error("document names a directory");
           mkdirSync(path.dirname(target), { recursive: true });

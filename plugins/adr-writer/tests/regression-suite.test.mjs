@@ -140,6 +140,8 @@ test("judge format repair keeps strict evidence validation and records both atte
       if (calls === 1) raw.obligations[0].evidence[0].quote = "invented quotation";
       else {
         assert.match(prompt, /unsupported evidence/);
+        // The repair names the quote that failed, not only its source.
+        assert.match(prompt, /does not contain the quote \\"invented quotation\\"/);
         assert.match(prompt, /Do not force PASS/);
       }
       return { structured: raw };
@@ -180,6 +182,30 @@ test("a semantic FAIL is not retried and two invalid citations remain an error",
     /unsupported evidence/,
   );
   assert.equal(calls, 2);
+});
+
+test("a quote of an event's text matches the event source serialized as JSON", () => {
+  const result = 'rule "full fee first": a seat is confirmed after the full fee';
+  const data = evidenceSources({
+    before: {},
+    after: {},
+    replies: [],
+    turns: [],
+    events: [{ seq: 6, kind: "result", tool: "query_business_context", result }],
+  });
+  const cite = (quote) => ({
+    obligations: [
+      {
+        id: obligation[0].id,
+        verdict: "PASS",
+        reason: "r",
+        evidence: [{ source: "event:6", quote }],
+      },
+    ],
+  });
+  assert.equal(validateJudgment(cite(result), obligation, data).verdict, "PASS");
+  // A quote the event does not hold stays unsupported, encoded or not.
+  assert.throws(() => validateJudgment(cite('rule "other"'), obligation, data), /unsupported/);
 });
 
 test("check output is available as verbatim text without nested JSON escape guessing", () => {
