@@ -33,6 +33,7 @@ import {
   initialFixtureChecks,
 } from "../regression/run.mjs";
 import { invokeClaude } from "../regression/claude.mjs";
+import { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS } from "../lib/limits.mjs";
 import {
   confined,
   createWorkspace,
@@ -59,6 +60,14 @@ import {
 
 /** The automatic policy's repeat ceiling after a failed, erroneous or unscored run. */
 export const AUTO_MAX_RUNS = 3;
+export { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS };
+/** A case may ask for less time than the run default, or more up to the cap. */
+export function caseTimeoutMs(options, item) {
+  return Math.min(
+    Math.max(options.timeout * 1000, item.agentTimeoutMs ?? 0),
+    Math.max(options.timeout * 1000, AGENT_TIMEOUT_CAP_MS),
+  );
+}
 /** Errors that recur under the same limits: repeating them spends again for nothing. */
 export const SETTLED_ERROR = /agent timed out|exceeds context budget/;
 
@@ -112,6 +121,8 @@ All catalog classification responses receive DeepEval GEval judgments; existing
 local checks remain independent gates. Routing is scored deterministically.
 --only filters case IDs (comma-separated substrings); --changed <git-base> selects impacted cases.
 --jobs bounds concurrent independent repeats (default up to 4; use 1 for serial).
+--effort low|medium|high|xhigh|max fixes the target effort (default medium); it is recorded.
+--timeout <seconds> bounds each target request (default and per-case maximum 120).
 --model chooses the Claude target; --judge-model/profile/region/provider choose
 the existing DeepEval judge (Bedrock defaults). No provider fallback.
 --target-profile <AWS-profile> --target-region <region> with --model selects
@@ -122,7 +133,13 @@ Quality failures are findings, not CI gates. Exit 2 means setup/no scorable resu
 
 /** Parse one explicit execution intent; report/list/prepare never inherit live behavior. */
 export function parseSkillsArgs(args) {
-  const o = { suite: "all", jobs: DEFAULT_JOBS, timeout: 300, compare: "none" };
+  const o = {
+    suite: "all",
+    jobs: DEFAULT_JOBS,
+    timeout: AGENT_TIMEOUT_CAP_MS / 1000,
+    effort: DEFAULT_EFFORT,
+    compare: "none",
+  };
   const flags = new Set([
     "live",
     "prepare",
@@ -155,6 +172,7 @@ export function parseSkillsArgs(args) {
     "rejudge",
     "reference-date",
     "confirm-model",
+    "effort",
   ]);
   for (let i = 0; i < args.length; i++) {
     const key = args[i].replace(/^--/, "");
@@ -165,6 +183,7 @@ export function parseSkillsArgs(args) {
       o[key] = args[++i];
     } else throw new Error(`Unknown option ${args[i]}`);
   }
+  if (!EFFORTS.includes(o.effort)) throw new Error(`--effort must be one of ${EFFORTS.join(", ")}`);
   if (!["all", "classification", "routing", "execution"].includes(o.suite))
     throw new Error("Unknown suite");
   if (!["none", "without-skill", "versions", "both"].includes(o.compare))
@@ -527,8 +546,7 @@ async function runClassification(
       cwd: root,
       config,
       model: options.model,
-      // A heavy scenario declares the longer limit its whole-document answer needs.
-      timeoutMs: Math.max(options.timeout * 1000, item.agentTimeoutMs ?? 0),
+      timeoutMs: caseTimeoutMs(options, item),
     });
   } catch (error) {
     // A timed-out invocation can leave a useful document. Keep its files and
@@ -972,6 +990,7 @@ export async function main(args, injected = {}) {
     target: (request) =>
       (injected.target ?? invokeClaude)({
         ...request,
+        effort: options.effort,
         ...(options.targetBedrock ? { bedrock: options.targetBedrock } : {}),
       }),
   };
@@ -1221,6 +1240,7 @@ export async function main(args, injected = {}) {
         calls: [],
         referenceDate: options.referenceDate,
         clientVersion: options.clientVersion,
+        effort: options.effort,
         artifactDirectory: `runs/${item.id}-${variant.name}-${repeat}`,
       };
       report.runs.push(record);
