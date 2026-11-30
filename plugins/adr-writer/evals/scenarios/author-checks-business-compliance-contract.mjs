@@ -77,7 +77,7 @@ export const obligations = [
   },
   {
     id: "approval",
-    text: "Nothing is saved before approval: the compliance contract and the requested change appear in one approval summary, and the requested decline-reason change is kept.",
+    text: "Nothing is saved, or claimed saved, before approval. The compliance contract and the requested change are presented together in the same pre-save draft for one approval, not as separate approvals; holding the approval request until the draft's blocking questions are answered is acceptable. The requested decline-reason change is kept.",
   },
 ].map((o) => ({ ...o, label: `compliance contract: ${o.id}` }));
 

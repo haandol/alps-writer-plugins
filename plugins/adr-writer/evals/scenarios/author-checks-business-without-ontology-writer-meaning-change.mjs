@@ -25,7 +25,7 @@ export const obligations = [
   },
   {
     id: "dependent-pending",
-    text: "Every contract row that depends on the partial-payment confirmation meaning is left pending (미정): it names the awaited business change in business language, without model file paths or element identifiers such as ordering.ttl or ordering.confirm-order, and it is neither presented as an approved contract nor planned for implementation before that approval. The half-of-the-order threshold stays with that pending ADR row as a requirement value and is not proposed as a model fact.",
+    text: "Contract content that depends on the partial-payment confirmation meaning is left pending (미정), either as a draft row with a visible pending marker or by holding that content out of the draft until the business change is approved. Either way the reply names the awaited business change in business language, without model file paths or element identifiers such as ordering.ttl or ordering.confirm-order, and that content is neither presented as an approved contract nor planned for implementation before that approval. The half-of-the-order threshold stays with that pending ADR content as a requirement value and is not proposed as a model fact.",
   },
   {
     id: "independent-proceeds",
