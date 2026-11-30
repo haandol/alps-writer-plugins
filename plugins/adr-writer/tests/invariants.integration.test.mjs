@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import {
   cachedRepo,
+  git,
   withTmp,
   write,
   initRepo,
@@ -365,6 +366,204 @@ test("check (d) --renumbered flags the old id and names the new number", () => {
     assert.match(stdout, /0002/); // repoints to the NEW number
   });
 });
+
+// ── several rollup ids in one run ─────────────────────────────────────────
+// One run over many ids must report exactly what one run per id reports: the
+// same lines under each id's own header, in the same order, whatever the
+// script does to avoid rescanning the tree for each id.
+
+// Citations of several ADRs in every form the rollup scans resolve: relative
+// links in the same and a parent category, category-qualified links, "ADR <id>"
+// text, a path with a space, a line citing two ids, and a code file.
+function seedCitations(dir) {
+  seedCanonicalRepo(dir);
+  write(
+    dir,
+    "docs/adr/identity/login/0002-sso.md",
+    "# 0002. SSO\n\n## Status\nProposed\n\n## Decision\n[세션](./0003-session.md)을 따른다. ADR identity/login/0004 참고.\n",
+  );
+  write(
+    dir,
+    "docs/adr/identity/login/0003-session.md",
+    "# 0003. 세션\n\n## Status\nProposed\n\n## Related\n- [sso](0002-sso.md)\n- [망](../../infra/0002-net.md)\n",
+  );
+  write(
+    dir,
+    "docs/adr/infra/0002-net.md",
+    "# 0002. 망\n\n## Status\nProposed\n\n## Related\n- [세션](../identity/login/0003-session.md)\n",
+  );
+  write(
+    dir,
+    "docs/team notes/review.md",
+    "ADR identity/login/0002 와 docs/adr/infra/0002-net.md\n",
+  );
+  fs.appendFileSync(
+    path.join(dir, "src/features/login/index.ts"),
+    "// ../../../docs/adr/identity/login/0003-session.md\n",
+  );
+}
+
+// What one run per id reports: the stale-citation blocks of the runs that
+// found something, in order, or the clean line when none did.
+function separateRuns(dir, runs) {
+  const results = runs.map((args) => runInvariants(dir, args));
+  for (const r of results) assert.ok(r.code === 0 || r.code === 1, r.stdout);
+  const blocks = results.filter((r) => r.code === 1).map((r) => r.stdout);
+  return blocks.length
+    ? { code: 1, stdout: blocks.join("") }
+    : { code: 0, stdout: results[0].stdout };
+}
+
+const MULTI_REMOVED = [
+  "identity/login/0002",
+  "infra/0002",
+  "identity/login/9999",
+  "docs/adr/identity/login/0003-session.md",
+  "./identity/login/0002",
+];
+
+for (const mode of ["git", "plain directory"]) {
+  const seed = (dir) => {
+    seedCitations(dir);
+    if (mode !== "git") fs.rmSync(path.join(dir, ".git"), { recursive: true, force: true });
+  };
+
+  test(`${mode}: several --removed ids in one run report what one run per id reports`, () => {
+    withTmp((dir) => {
+      seed(dir);
+      const combined = runInvariants(dir, ["--removed", MULTI_REMOVED.join(" ")]);
+      const expected = separateRuns(
+        dir,
+        MULTI_REMOVED.map((id) => ["--removed", id]),
+      );
+      assert.equal(combined.code, 1, combined.stdout);
+      assert.equal(combined.stdout, expected.stdout);
+      // Not vacuous: relative, text and spaced-path citations were all found,
+      // and the line citing two ids is reported under each of them.
+      for (const hit of [
+        "docs/adr/identity/login/0003-session.md:7:",
+        "docs/adr/identity/login/0002-sso.md:7:",
+        "docs/team notes/review.md:1:",
+        "src/features/login/index.ts:2:",
+      ])
+        assert.ok(combined.stdout.includes(hit), `${hit} missing from:\n${combined.stdout}`);
+      assert.equal(combined.stdout.split("docs/team notes/review.md:1:").length - 1, 2);
+    });
+  });
+
+  test(`${mode}: --removed and --renumbered together report what separate runs report`, () => {
+    withTmp((dir) => {
+      seed(dir);
+      const renumbered = ["identity/login/0003:identity/login/0002", "infra/0002:infra/0001"];
+      const combined = runInvariants(dir, [
+        "--rollup-only",
+        "--removed",
+        "identity/login/0002 identity/login/9999",
+        "--renumbered",
+        renumbered.join(" "),
+      ]);
+      const expected = separateRuns(dir, [
+        ["--removed", "identity/login/0002"],
+        ["--removed", "identity/login/9999"],
+        ...renumbered.map((pair) => ["--renumbered", pair]),
+      ]);
+      assert.equal(combined.code, 1, combined.stdout);
+      assert.equal(combined.stdout, expected.stdout);
+      assert.match(combined.stdout, /✗ \(c\)[\s\S]*✗ \(d\)[\s\S]*✗ \(d\)/);
+    });
+  });
+
+  // The rollup runs one narrowing pass before its per-id scans; that pass is
+  // the only one to pass --null. When it cannot run, every per-id scan must
+  // still cover the whole tree rather than an empty list of files.
+  test(`${mode}: rollup scans report every citation when the narrowing pass cannot run`, () => {
+    withTmp((root) => {
+      const dir = path.join(root, "repo");
+      seed(dir);
+      const stub = path.join(root, "stub");
+      fs.mkdirSync(stub);
+      const realGrep = spawnSync("sh", ["-c", "command -v grep"], {
+        encoding: "utf8",
+      }).stdout.trim();
+      fs.writeFileSync(
+        path.join(stub, "grep"),
+        `#!/bin/sh\nfor a in "$@"; do\n  if [ "$a" = --null ]; then : > "${stub}/used"; exit 2; fi\ndone\nexec "${realGrep}" "$@"\n`,
+        { mode: 0o755 },
+      );
+      const args = ["--removed", MULTI_REMOVED.join(" ")];
+      const expected = runInvariants(dir, args);
+      const stubbed = runInvariants(dir, args, { PATH: `${stub}:${process.env.PATH}` });
+      assert.equal(expected.code, 1, expected.stdout);
+      assert.ok(
+        fs.existsSync(path.join(stub, "used")),
+        "the narrowing pass must have been refused",
+      );
+      assert.equal(stubbed.code, expected.code, stubbed.stdout);
+      assert.equal(stubbed.stdout, expected.stdout);
+    });
+  });
+}
+
+test("a tracked file deleted from the working tree is neither scanned nor a scan failure", () => {
+  withTmp((dir) => {
+    seedCanonicalRepo(dir);
+    write(dir, "src/old/gone.ts", "// ADR infra/0001, see ../identity/login/0002-old.md\n");
+    write(dir, "src/live.ts", "// see ../identity/login/0002-old.md\n");
+    git(dir, ["add", "-A"]);
+    fs.unlinkSync(path.join(dir, "src/old/gone.ts"));
+    const code = runInvariants(dir, ["--code-only"]);
+    assert.equal(code.code, 0, code.stdout);
+    const rollup = runInvariants(dir, ["--removed", "identity/login/0002 infra/0001"]);
+    assert.equal(rollup.code, 1, rollup.stdout);
+    assert.ok(rollup.stdout.includes("src/live.ts:1:"), rollup.stdout);
+    assert.doesNotMatch(rollup.stdout, /gone\.ts/);
+  });
+});
+
+// Git lists gitlinks and symlinks as entries too. Grep cannot read a directory
+// or a dangling link as a file, so passing one would fail the scan (exit 2);
+// a symlink to a regular file is read through, as grep reads any file.
+test("entries git lists that are not regular files are skipped, not scan failures", () => {
+  withTmp((dir) => {
+    seedCanonicalRepo(dir);
+    write(dir, "src/real.ts", 'const r = "ADR infra/0001";\n');
+    fs.symlinkSync("real.ts", path.join(dir, "src/link-file.ts"));
+    fs.symlinkSync("features", path.join(dir, "src/link-dir"));
+    fs.symlinkSync("nowhere", path.join(dir, "src/link-broken"));
+    fs.mkdirSync(path.join(dir, "vendor/sub"), { recursive: true });
+    git(dir, ["add", "-A"]);
+    git(dir, ["update-index", "--add", "--cacheinfo", `160000,${"1".repeat(40)},vendor/sub`]);
+    for (const args of [["--code-only"], ["--removed", "infra/0001 identity/login/0001"]]) {
+      const { code, stdout } = runInvariants(dir, args);
+      assert.equal(code, 1, stdout);
+      assert.ok(stdout.includes("src/real.ts:1:"), stdout);
+      assert.ok(stdout.includes("src/link-file.ts:1:"), stdout);
+      assert.doesNotMatch(stdout, /link-dir|link-broken|vendor\/sub/);
+    }
+  });
+});
+
+test(
+  "an unreadable authored file fails the code and rollup scans closed",
+  { skip: process.getuid?.() === 0 && "an unreadable file does not stop root from reading" },
+  () => {
+    withTmp((dir) => {
+      seedCanonicalRepo(dir);
+      const file = write(dir, "src/secret.ts", "nothing to see\n");
+      fs.chmodSync(file, 0);
+      try {
+        for (const args of [["--code-only"], ["--removed", "identity/login/0001 infra/0001"]]) {
+          const { code, stdout } = runInvariants(dir, args);
+          assert.equal(code, 2, stdout);
+          assert.match(stdout, /failing closed/);
+          assert.doesNotMatch(stdout, /invariants clean/);
+        }
+      } finally {
+        fs.chmodSync(file, 0o644);
+      }
+    });
+  },
+);
 
 test("--removed/--renumbered disable checks (a)/(b) so unrelated tree hits aren't misattributed", () => {
   withTmp((dir) => {

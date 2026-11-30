@@ -196,6 +196,42 @@ EXCLUDES=(
   --exclude-dir=.nyc_output
 )
 
+set_scan_mode() {
+  if [ -z "${AUTHORED_FILES_MODE:-}" ]; then
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+      AUTHORED_FILES_MODE=git
+    else
+      AUTHORED_FILES_MODE=tree
+    fi
+  fi
+}
+
+# The authored file list for the git path, NUL-separated so paths with spaces
+# or newlines survive. Git also lists entries grep cannot read as a file: an
+# unstaged deletion, a gitlink, an untracked nested repository ("sub/"), and a
+# symlink to a directory or to nothing. Passing any of those makes grep exit 2,
+# so keep only what `[ -f ]` (which follows symlinks) calls a regular file.
+# `git ls-files --deleted` names only the first kind, so it cannot replace the
+# test. The test runs in one sh per xargs batch: a bash `read -d ''` loop reads
+# its pipe a byte at a time, which took ~0.5 s per scan on a 30k-file tree.
+list_authored_files() {
+  git ls-files -z --cached --others --exclude-standard \
+    | xargs -0 -r sh -c 'for f in "$@"; do if [ -f "$f" ]; then printf "%s\0" "$f" || exit; fi; done' sh
+}
+
+# Grep NUL-separated file names on stdin with -HnE. Normalize grep's no-match
+# status inside each batch so xargs reports only actual failures; xargs then
+# exits non-zero if any batch failed, even when another batch found hits.
+grep_listed() { # $1=extended regex
+  xargs -0 -r sh -c 'grep -HnE -- "$0" "$@"; rc=$?; [ "$rc" -le 1 ]' "$1" 2>/dev/null
+}
+
+# Optional narrowing of scan_tree to a fixed file list, set only by
+# narrow_rollup_scope below. SCAN_SCOPED=1 means SCAN_SCOPE holds every
+# authored file (in scan order) that any of the later scans can match.
+SCAN_SCOPED=0
+SCAN_SCOPE=()
+
 # Scan the authored files for one regex. Emits grep's "path:lineno:content"
 # lines on stdout and returns grep's own rc so the caller can fail closed.
 #
@@ -205,32 +241,32 @@ EXCLUDES=(
 # the post-filter — which anchors on the path — would mis-handle them). Paths
 # come out relative and unprefixed ("src/x.ts:3:…"), which is why the
 # post-filters below accept an optional "./".
-#
-# Normalize grep's no-match status inside each batch so xargs reports only
-# actual failures. Preserve pipeline errors even when another batch found hits.
 scan_tree() { # $1=extended regex → stdout: hits; return: 0=hits 1=none 2=error
   local re="$1" hits rc
-  if [ -z "${AUTHORED_FILES_MODE:-}" ]; then
-    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-      AUTHORED_FILES_MODE=git
-    else
-      AUTHORED_FILES_MODE=tree
-    fi
-  fi
-  if [ "$AUTHORED_FILES_MODE" = git ]; then
+  set_scan_mode
+  if [ "$SCAN_SCOPED" -eq 1 ] || [ "$AUTHORED_FILES_MODE" = git ]; then
     # Probe grep itself first so an unusable grep (busybox) still fails closed
-    # rather than looking like "no matches" through xargs' rc collapsing.
+    # rather than looking like "no matches" through xargs' rc collapsing, or
+    # through an empty narrowed scope that never runs grep at all.
     printf '' | grep -nE "$re" >/dev/null 2>&1; rc=$?
     if [ "$rc" -ge 2 ]; then
       printf ''
       return 2
     fi
-    # Unstaged deletions remain in Git's index but contain no text to inspect.
-    hits="$(git ls-files -z --cached --others --exclude-standard \
-      | while IFS= read -r -d '' file; do
-          if [ -f "$file" ]; then printf '%s\0' "$file"; fi
-        done \
-      | xargs -0 -r sh -c 'grep -HnE -- "$0" "$@"; rc=$?; [ "$rc" -le 1 ]' "$re" 2>/dev/null)"; rc=$?
+  fi
+  if [ "$SCAN_SCOPED" -eq 1 ]; then
+    # The scope keeps the whole-tree order and the paths as the full scan
+    # prints them, so the hits are the same lines in the same order.
+    if [ "${#SCAN_SCOPE[@]}" -eq 0 ]; then
+      printf ''
+      return 1
+    fi
+    hits="$(printf '%s\0' "${SCAN_SCOPE[@]}" | grep_listed "$re")"; rc=$?
+    if [ "$rc" -ne 0 ]; then
+      return 2
+    fi
+  elif [ "$AUTHORED_FILES_MODE" = git ]; then
+    hits="$(list_authored_files | grep_listed "$re")"; rc=$?
     if [ "$rc" -ne 0 ]; then
       return 2
     fi
@@ -286,6 +322,24 @@ normalize_path() { # $1=path → NORMALIZED
   if [ "${#out[@]}" -eq 0 ]; then NORMALIZED=""; else NORMALIZED="${out[*]}"; fi
 }
 
+# The ADR a rollup id names, for resolving relative links to it. Only
+# "<cat>/<NNNN>[-title][.md]" ids (after an optional "./" and ADR-root prefix)
+# have one; returns 1 for other path fragments. Sets CITED_ROOT, CITED_CAT,
+# CITED_NUM, CITED_SLUG, and RELATIVE_RE: the links whose basename starts with
+# the number.
+cited_adr() { # $1=id token
+  local token="${1#./}"
+  normalize_path "${ADR_DIR#"$PWD"/}"
+  CITED_ROOT="$NORMALIZED"
+  token="${token#"$CITED_ROOT"/}"
+  token="${token%.md}"
+  [[ "$token" =~ ^(.+)/([0-9]{4})(-[A-Za-z0-9-]*)?$ ]] || return 1
+  CITED_CAT="${BASH_REMATCH[1]}"
+  CITED_NUM="${BASH_REMATCH[2]}"
+  CITED_SLUG="${BASH_REMATCH[3]}"
+  RELATIVE_RE="(^|[^A-Za-z0-9_-])${CITED_NUM}(-[A-Za-z0-9-]*)?\.md"
+}
+
 # Relative links resolve against the citing file, so a same-category citation
 # ("./0003-title.md" or "0003-title.md" written inside docs/adr/<cat>/, or
 # "../0003-title.md" from a feature sub-folder) carries no category prefix for
@@ -294,17 +348,10 @@ normalize_path() { # $1=path → NORMALIZED
 # whose target is that ADR. Only "<cat>/<NNNN>[-title][.md]" ids have a target
 # to resolve; other path fragments keep the plain token match alone.
 scan_relative_citation() { # $1=id token → stdout: file:line:content hits
-  local token="${1#./}" adr_root cat num slug
-  normalize_path "${ADR_DIR#"$PWD"/}"
-  adr_root="$NORMALIZED"
-  token="${token#"$adr_root"/}"
-  token="${token%.md}"
-  [[ "$token" =~ ^(.+)/([0-9]{4})(-[A-Za-z0-9-]*)?$ ]] || return 0
-  cat="${BASH_REMATCH[1]}"
-  num="${BASH_REMATCH[2]}"
-  slug="${BASH_REMATCH[3]}"
+  cited_adr "$1" || return 0
+  local adr_root="$CITED_ROOT" cat="$CITED_CAT" num="$CITED_NUM" slug="$CITED_SLUG"
   local hits rc
-  hits="$(scan_tree "(^|[^A-Za-z0-9_-])${num}(-[A-Za-z0-9-]*)?\.md")"; rc=$?
+  hits="$(scan_tree "$RELATIVE_RE")"; rc=$?
   check_grep_rc "$rc" "rollup relative citation scan for '$1'"
   [ -n "$hits" ] || return 0
   normalize_path "${adr_root}/${cat}"
@@ -343,8 +390,8 @@ scan_relative_citation() { # $1=id token → stdout: file:line:content hits
   done <<< "$hits"
 }
 
-# Scan the tree for stale citations of one ADR id, shared by rollup checks
-# (c)/(d) which differ only in their report message and repoint direction. The
+# Stale citations of one ADR id, shared by rollup checks (c)/(d) which differ
+# only in their report message and repoint direction. The
 # "${pat}(-...)?\.md" branch catches category-qualified kebab-title links
 # ("../chat/0003-title.md", "docs/adr/chat/0003-title.md"), so matching only
 # "<cat>/NNNN.md" would miss every real link. Links written relative to the
@@ -353,20 +400,72 @@ scan_relative_citation() { # $1=id token → stdout: file:line:content hits
 # a removed/renumbered id from false-positiving as the suffix of a longer
 # surviving id (removing "auth/0002" must not flag "oauth/0002-token.md"); the
 # "ADR <id>" and "<adr-dir>/<id>" branches are already left-anchored by their
-# literal prefixes. Goes through scan_tree (not an ad-hoc grep) so generated
-# output can't leak noise and the rollup scope always matches check (a)'s.
-# Prints each matching line once; caller frames the message and sets `found`.
-scan_citation() { # $1=id token → stdout: file:line:content hits (may be empty)
+# literal prefixes.
+citation_pattern() { # $1=id token → CITATION_RE
   local pat
   pat="$(printf '%s' "$1" | sed 's/[].[\*^$/(){}+?|]/\\&/g')"
+  CITATION_RE="ADR ${pat}|${ADR_DIR}/${pat}|(^|[^A-Za-z0-9_-])${pat}(-[A-Za-z0-9-]*)?\.md"
+}
+
+# Goes through scan_tree (not an ad-hoc grep) so generated output can't leak
+# noise and the rollup scope always matches check (a)'s. Prints each matching
+# line once; caller frames the message and sets `found`.
+scan_citation() { # $1=id token → stdout: file:line:content hits (may be empty)
+  citation_pattern "$1"
   local hits rc relative
-  hits="$(scan_tree "ADR ${pat}|${ADR_DIR}/${pat}|(^|[^A-Za-z0-9_-])${pat}(-[A-Za-z0-9-]*)?\.md")"; rc=$?
+  hits="$(scan_tree "$CITATION_RE")"; rc=$?
   check_grep_rc "$rc" "rollup citation scan for '$1'"
   relative="$(scan_relative_citation "$1")" || exit "$?"
   if [ -n "$relative" ]; then
     hits="$(printf '%s\n%s\n' "$hits" "$relative" | awk 'NF && !seen[$0]++')"
   fi
   printf '%s' "$hits"
+}
+
+# The files that can match any of the given regexes, NUL-separated in scan
+# order (grep -l prints the names as the full scan does), followed by an empty
+# record and the pipeline's status.
+candidate_files() { # $1=extended regex
+  local re="$1"
+  if [ "$AUTHORED_FILES_MODE" = git ]; then
+    list_authored_files \
+      | xargs -0 -r sh -c 'grep -lE --null -- "$0" "$@"; rc=$?; [ "$rc" -le 1 ]' "$re" 2>/dev/null
+  else
+    grep -rlE --null "$re" "${EXCLUDES[@]}" . 2>/dev/null
+    [ "$?" -le 1 ]
+  fi
+  printf '\0%s\0' "$?"
+}
+
+# Checks (c)/(d) scan the tree twice per id. One pass with every id's patterns
+# joined by "|" finds the files any of them matches; each id's scans then grep
+# only those files, which yields the same lines in the same order as grepping
+# the whole tree. The per-id scans still run their own patterns, so this pass
+# only narrows the file list and never decides a hit. If it fails for any reason
+# (an unreadable file, a grep without --null), the scope stays unset and every
+# scan runs on the whole tree, reporting the failure exactly as before.
+narrow_rollup_scope() { # $@=id tokens
+  local token re="" file status=""
+  for token in "$@"; do
+    citation_pattern "$token"
+    re="${re:+$re|}$CITATION_RE"
+    if cited_adr "$token"; then re="$re|$RELATIVE_RE"; fi
+  done
+  [ -n "$re" ] || return 0
+  set_scan_mode
+  SCAN_SCOPE=()
+  while IFS= read -r -d '' file; do
+    if [ -z "$file" ]; then
+      IFS= read -r -d '' status
+      break
+    fi
+    SCAN_SCOPE+=("$file")
+  done < <(candidate_files "$re")
+  if [ "$status" = 0 ]; then
+    SCAN_SCOPED=1
+  else
+    SCAN_SCOPE=()
+  fi
 }
 
 # (a) code → ADR reverse references: no ADR ID / path / ADR_REF in code or
@@ -440,6 +539,20 @@ if [ "$RUN_PRD" -eq 1 ]; then
     printf '%s\n' "$hits"
     found=1
   fi
+fi
+
+# The ids checks (c)/(d) below scan, collected the way their loops split them,
+# so one tree pass can narrow every later scan (see narrow_rollup_scope). A
+# malformed --renumbered pair contributes nothing; (d) still rejects it.
+if [ "$RUN_ROLLUP" -eq 1 ]; then
+  rollup_ids=()
+  for ref in $REMOVED; do rollup_ids+=("$ref"); done
+  for pair in $RENUMBERED; do
+    old="${pair%%:*}"
+    new="${pair#*:}"
+    if [ "$old" != "$pair" ] && [ -n "$new" ]; then rollup_ids+=("$old"); fi
+  done
+  narrow_rollup_scope ${rollup_ids[@]+"${rollup_ids[@]}"}
 fi
 
 # (c) stale citations of ADRs a rollup DELETED. Only runs when --removed is
