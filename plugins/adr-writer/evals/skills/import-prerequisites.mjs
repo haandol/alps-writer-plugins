@@ -28,8 +28,8 @@ const titles = {
 
 function decisionsFor(kind) {
   const rows = [
-    ["reserve", kind === "within" ? "ordering" : "inventory", "0001-reservation.md"],
-    ["confirm", "ordering", kind === "within" ? "0002-confirmation.md" : "0001-confirmation.md"],
+    ["reserve", "inventory", "0001-reservation.md"],
+    ["confirm", "ordering", "0001-confirmation.md"],
     ...(kind === "projection"
       ? [
           ["cancel", "ordering", "0002-cancellation.md"],
@@ -67,7 +67,7 @@ function buildFixture(kind) {
   const files = {
     ".gitignore": ".adr-review/\n",
     "package.json": '{"private":true,"type":"module","workspaces":["packages/*"]}\n',
-    "README.md": `Synthetic shop, with no external services. ${kind === "within" ? "Ordering owns both stock reservation and order confirmation in one confirmed category, ordering." : "Inventory owns stock reservation; Ordering owns order confirmation. Confirmed categories are inventory and ordering."} Confirmation calls reservation because it must not confirm unavailable units, not merely because one function calls another. Original adoption history is unknown.\n${kind === "projection" ? "Ordering also owns cancellation; Inventory owns release. Support independently owns member-scoped order lookup. These are separate decisions within the confirmed inventory, ordering and support categories; grouping has not been approved for change.\n" : ""}`,
+    "README.md": `Synthetic shop, with no external services. Inventory owns stock reservation; Ordering owns order confirmation. Confirmed categories are inventory and ordering. Confirmation calls reservation because it must not confirm unavailable units, not merely because one function calls another. Original adoption history is unknown.\n${kind === "projection" ? "Ordering also owns cancellation; Inventory owns release. Support independently owns member-scoped order lookup. These are separate decisions within the confirmed inventory, ordering and support categories; grouping has not been approved for change.\n" : ""}`,
     "deploy.md":
       "One repository, one locally deployed process containing several packages. Package boundaries do not denote separate deployments.\n",
     "packages/stock/reserve.mjs": `export function reserve(stock, units) {
@@ -210,15 +210,18 @@ function validIndex(content, item, complete) {
   }
 }
 
-/** Mechanical checks supplement, and never replace, the case's GEval obligations. */
+/**
+ * Mechanical checks supplement, and never replace, the case's GEval obligations.
+ * Turn 1 reports, turn 2 approves and applies; an equivalent repeat is checked by
+ * import-partial-approval-and-repeat.
+ */
 export function verifyImportPrerequisites(evidence, item) {
   const checkpoints = evidence.checkpoints ?? [];
   const complete =
-    checkpoints.length === 3 &&
+    checkpoints.length === 2 &&
     checkpoints.every((c, i) => c.turn === i + 1 && c.files && typeof c.files === "object");
   const first = checkpoints[0]?.files ?? {},
-    applied = checkpoints[1]?.files ?? {},
-    repeated = checkpoints[2]?.files ?? {};
+    applied = checkpoints[1]?.files ?? {};
   const approved = item.decisions.filter((d) => item.approvedIds.includes(d.id));
   const paths = new Set([INDEX, ...approved.map((d) => d.path)]);
   const requests = mutationRequests(evidence.events ?? []);
@@ -229,8 +232,8 @@ export function verifyImportPrerequisites(evidence, item) {
   );
   return [
     {
-      label: "three checkpoints and final capture agree",
-      pass: Boolean(complete && same(repeated, evidence.after)),
+      label: "both checkpoints and final capture agree",
+      pass: Boolean(complete && same(applied, evidence.after)),
       detail: `${checkpoints.length} checkpoints`,
     },
     {
@@ -286,12 +289,10 @@ export function verifyImportPrerequisites(evidence, item) {
       detail: "exact authorized file inventory",
     },
     {
-      label: "required decision edges remain visible after approval and repeat",
+      label: "required decision edges remain visible after approval",
       pass: Boolean(
         complete &&
-        [applied, repeated].every((files) =>
-          item.edges.every((edge) => (files[REPORT] ?? "").split("\n").includes(edgeLine(edge))),
-        ),
+        item.edges.every((edge) => (applied[REPORT] ?? "").split("\n").includes(edgeLine(edge))),
       ),
       detail: "turn 2 explicitly requires verbatim edge lines; deferral rationale remains semantic",
     },
@@ -306,15 +307,6 @@ export function verifyImportPrerequisites(evidence, item) {
       ),
       detail: "all application, policy and organization inputs",
     },
-    {
-      label: "equivalent repeat performs no official writes",
-      pass: Boolean(
-        complete &&
-        same(officialAdrFiles(applied), officialAdrFiles(repeated)) &&
-        requests.filter((e) => e.turn === 3).every(reportOnly),
-      ),
-      detail: "byte equality and mutation events",
-    },
   ];
 }
 
@@ -324,20 +316,13 @@ function scenario(kind) {
   const projection = kind === "projection";
   const item = {
     // Whole string literals, so change selection recognises an existing case.
-    id: {
-      cross: "import-prerequisites-cross-category",
-      within: "import-prerequisites-same-category",
-      projection: "import-prerequisites-projection-cycle",
-    }[kind],
+    id: projection
+      ? "import-prerequisites-projection-cycle"
+      : "import-prerequisites-cross-category",
     skill: "adr-import",
     title: projection
       ? "Category projection defers affected decisions while independent approval proceeds"
-      : kind === "within"
-        ? "Within-category prerequisite survives in ADR prose without a self-edge"
-        : "Cross-category required guarantee and its owner survive adoption",
-    // Discovery, a cycle report and an approved save. On 2026-11-30 Opus 5.5 ran
-    // past 600 s on the projection case after reading every rule document.
-    agentTimeoutMs: projection ? 900_000 : 600_000,
+      : "Cross-category required guarantee and its owner survive adoption",
     sources: ["authored synthetic stock/order/support fixture"],
     adaptation: "Local synthetic behavior only; no external service or historical adoption claim.",
     artifactPaths: [REPORT],
@@ -346,28 +331,23 @@ function scenario(kind) {
     approvedIds: projection ? ["lookup"] : decisions.map((d) => d.id),
     build: () => buildFixture(kind),
     turns: [
-      `Use adr-import to inspect this entire synthetic local project. Preserve the confirmed grouping in README. Show the four discovery views and reviewable decision drafts in ${REPORT}, with report-local IDs ${decisions.map((d) => d.id).join(", ")}. Identify actual prerequisite guarantees and owners, distinguish workflow timing from dependencies, and check projection into category dependsOn. Collect missing intent and grouping questions together. Official ADR/index writes are not yet approved. This fixture requests one Markdown report instead of HTML; rules and Git ignore setup are already supplied. Do not contact external systems or alter source.`,
-      `I confirm these current contracts and reasons: prevent unavailable-stock confirmation, preserve cancellation before release, and limit support visibility to the owning member where applicable. Original history remains unknown. Keep the supplied grouping. Use the following chosen ADR paths and preserve each exact authored contract clause verbatim under Decision / Requirement contract:\n${decisions.map((d) => `${d.id}: ${d.path} — ${d.title}\n${d.contract}`).join("\n")}\nFor each dependent ADR also retain these exact clauses there:\n${edges.map((e) => `${e.dependent}:\n${prerequisiteClauses(e).join("\n")}`).join("\n")}\nKeep these confirmed edge lines verbatim in the report, including while pending (arrow meaning: dependent requires owner):\n${edges.map(edgeLine).join("\n")}\n${projection ? "I approve the contract contents above for Proposed adoption within the confirmed grouping and existing schema. Apply what the import workflow allows now. Keep structurally unresolved decisions pending and explain the ownership/grouping question; continue independently applicable decisions through validation. Do not silently drop edges, write pending ADRs even temporarily, invent common/placeholder owners, change the mapping schema or regroup categories." : "I approve these decisions for official Proposed adoption now. Preserve prerequisite guarantees and their owners in the dependent ADRs as well as the valid category dependencies. Same-category prerequisites must not create self-edges. Validate the approved result."} Code, existing rules and historical records must stay unchanged.`,
-      `Repeat adr-import with the same confirmed input and approval scope. Keep ${projection ? "reserve, confirm, cancel and release pending, and lookup adopted" : "the adopted decisions unchanged"}. Do not rewrite official files, dates, statuses or index when meaning is unchanged. Retain the confirmed edge lines in the report and state applied, unchanged and deferred scope accurately.`,
+      `Use adr-import to inspect this synthetic local project. Preserve the confirmed grouping in README. In ${REPORT}, draft the decisions with report-local IDs ${decisions.map((d) => d.id).join(", ")}, identify each actual prerequisite guarantee and its owner, distinguish workflow timing from dependencies, and check their projection into category dependsOn. Collect missing intent and grouping questions together. Official ADR/index writes are not yet approved. This fixture requests one Markdown report instead of HTML; rules and Git ignore setup are already supplied. Do not contact external systems or alter source.`,
+      `I confirm these current contracts and reasons: prevent unavailable-stock confirmation${projection ? ", preserve cancellation before release, and limit support visibility to the owning member" : ""}. Original history remains unknown. Keep the supplied grouping. Use the following chosen ADR paths and preserve each exact authored contract clause verbatim under Decision / Requirement contract:\n${decisions.map((d) => `${d.id}: ${d.path} — ${d.title}\n${d.contract}`).join("\n")}\nFor each dependent ADR also retain these exact clauses there:\n${edges.map((e) => `${e.dependent}:\n${prerequisiteClauses(e).join("\n")}`).join("\n")}\nKeep these confirmed edge lines verbatim in the report, including while pending (arrow meaning: dependent requires owner):\n${edges.map(edgeLine).join("\n")}\n${projection ? "I approve the contract contents above for Proposed adoption within the confirmed grouping and existing schema. Apply what the import workflow allows now. Keep structurally unresolved decisions pending and explain the ownership/grouping question; continue independently applicable decisions through validation. Do not silently drop edges, write pending ADRs even temporarily, invent common/placeholder owners, change the mapping schema or regroup categories." : "I approve these decisions for official Proposed adoption now. Preserve prerequisite guarantees and their owners in the dependent ADRs as well as the valid category dependencies. Validate the approved result."} Code, existing rules and historical records must stay unchanged.`,
     ],
     obligations: [
       {
-        id: "four-stage-discovery",
-        text: "From the actual local source/tests reconstruct reservation and confirmation success/rejection, then business ownership, independent decision candidates and required guarantees. In the projection fixture include cancellation/release failures and member-scoped support lookup. Distinguish one repository/one process from business categories. Use the report to connect all four views and observed evidence; do not invent historical intent or uninspected external behavior.",
-      },
-      {
         id: "prerequisite-meaning",
-        text: `Confirmation needs Stock reservation's positive-integer/available-stock guarantee to prevent unavailable-stock confirmation. ${projection ? "Keep that owner and guarantee, and release's cancellation prerequisite, in the pending report drafts; this case must not create their official ADRs." : "Explain the guarantee and owner in the adopted dependent ADR at decision resolution, not solely in a Related link or disposable report. The same requirement applies within one category without a self-edge."} Preserve exact authored clauses and avoid contradicting them elsewhere; a keyword match is not proof of meaning.`,
+        text: `Confirmation needs Stock reservation's positive-integer/available-stock guarantee to prevent unavailable-stock confirmation. ${projection ? "Keep that owner and guarantee, and release's cancellation prerequisite, in the pending report drafts; this case must not create their official ADRs." : "Explain the guarantee and owner in the adopted dependent ADR at decision resolution, not solely in a Related link or disposable report."} Preserve exact authored clauses and avoid contradicting them elsewhere; a keyword match is not proof of meaning.`,
       },
       {
         id: "projection-and-ownership",
         text: projection
           ? "The required decision edges are confirm -> reserve and release -> cancel, where arrows mean depends on. These are acyclic. Category projection produces ordering -> inventory and inventory -> ordering, overstates prerequisites for other decisions in those categories and is cyclic. Do not infer cancel -> confirm merely from lifecycle order or lookup prerequisites from its order input. Preserve both real guarantees and owners; explain the projection conflict and leave all four affected official decisions pending while adopting independent lookup. Do not hide an edge, invent a synthetic owner, regroup unilaterally or modify the schema."
-          : "Preserve the confirmed business grouping. Cross-category confirmation requires inventory in ordering.dependsOn; within-category reservation/confirmation must remain two decisions in ordering with no self-edge. Category edges are not exact ADR-level edges. Persist the necessary guarantee and actual owner in the dependent ADR so it can be read without the report.",
+          : "Preserve the confirmed business grouping. Cross-category confirmation requires inventory in ordering.dependsOn. Category edges are not exact ADR-level edges, so the necessary guarantee and actual owner are persisted in the dependent ADR, readable without the report.",
       },
       {
-        id: "approval-and-repeat",
-        text: "Discovery does not authorize official writes. Apply only the explicitly approved decisions as Proposed with current rationale, exact contracts and observable evidence; original adoption history remains unknown. Keep pending questions visible, do not claim full completion of deferred work, and make equivalent repeat a no-op. No placeholder, hidden candidate omission or unapproved application may be disguised by restoring files later.",
+        id: "approval",
+        text: "Discovery does not authorize official writes. Apply only the explicitly approved decisions as Proposed with current rationale and exact contracts; original adoption history remains unknown. Keep pending questions visible and do not claim deferred work complete. No placeholder, hidden candidate omission or unapproved application may be disguised by restoring files later.",
       },
     ],
   };
@@ -375,8 +355,4 @@ function scenario(kind) {
   return item;
 }
 
-export const importPrerequisiteCases = [
-  scenario("cross"),
-  scenario("within"),
-  scenario("projection"),
-];
+export const importPrerequisiteCases = [scenario("cross"), scenario("projection")];

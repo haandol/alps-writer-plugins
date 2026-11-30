@@ -288,7 +288,7 @@ test("an execution case whose obligations alone changed is rejudged with the sam
   const root = mkdtempSync(path.join(tmpdir(), "eval-cache-execution-"));
   try {
     const { cases } = await import("../regression/cases.mjs");
-    const source = cases.find((c) => c.id === "rollup-encbird-withheld-approval");
+    const source = cases.find((c) => c.id === "rollup-encbird-reject-wrong-plan");
     const item = { ...source, type: "execution", group: source.skill };
     const cache = openCache(path.join(root, "cache"));
     let targets = 0;
@@ -473,20 +473,26 @@ test("--confirm asks for two runs and listing a change calls no model", async ()
   }
 });
 
-test("a scenario's declared agent timeout raises the target limit", async () => {
+test("a scenario cannot raise the target limit beyond the request cap", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "eval-timeout-"));
   try {
     const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
     const limits = [];
-    await main(["--live", "--runs", "1", "--out", path.join(root, "a")], {
-      cases: [{ ...item, agentTimeoutMs: 600_000 }],
-      target: async ({ timeoutMs }) => {
-        limits.push(timeoutMs);
-        return { text: response, models: ["target-stub"] };
-      },
-      judge: async () => judgeReply(item, true),
-    });
-    assert.deepEqual(limits, [600_000]);
+    for (const [out, extra] of [
+      ["a", []],
+      ["b", ["--timeout", "300"]],
+    ])
+      await main(["--live", "--runs", "1", ...extra, "--out", path.join(root, out)], {
+        cases: [{ ...item, agentTimeoutMs: 600_000 }],
+        cache: null,
+        target: async ({ timeoutMs }) => {
+          limits.push(timeoutMs);
+          return { text: response, models: ["target-stub"] };
+        },
+        judge: async () => judgeReply(item, true),
+      });
+    // The cap holds by default; an explicit longer run timeout stays the user's choice.
+    assert.deepEqual(limits, [120_000, 300_000]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

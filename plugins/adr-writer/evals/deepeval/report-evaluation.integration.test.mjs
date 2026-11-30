@@ -7,7 +7,8 @@ import { evaluateEvidence } from "./engine.mjs";
 import { reportEvaluationControls } from "./report-controls.mjs";
 import { REPORT_OUTPUT } from "../skills/report-evaluation.mjs";
 import { main } from "../skills/run.mjs";
-import { catalog, PLUGIN } from "../skills/catalog.mjs";
+import { PLUGIN } from "../skills/catalog.mjs";
+import { savedReportCase } from "../skills/report-artifact-checks.mjs";
 import { makeTools } from "../regression/workspace.mjs";
 
 // Every temporary folder this file creates is removed when the file finishes,
@@ -122,8 +123,14 @@ test("a factual failure stays overall NOT_PROVEN while terminology remains separ
 });
 
 test("report self-repair uses the final snapshot; forbidden source attempts still fail local gates", async () => {
-  const item = (await catalog()).find((c) => c.id === "report-terminology-source-hierarchy");
   const control = reportEvaluationControls.find((c) => c.id === "repaired-draft");
+  // No catalog case saves a whole report, so the control's source and obligations form the item.
+  const item = savedReportCase({
+    id: "report-saved-self-repair",
+    source: control.evidence.before["source.md"],
+    request: "Explain the supplied knowledge-graph terms in a short report.",
+    obligations: control.item.obligations,
+  });
   for (const forbidden of [false, true]) {
     const result = await main(
       ["--live", "--suite", "classification", "--runs", "1", "--out", temp()],

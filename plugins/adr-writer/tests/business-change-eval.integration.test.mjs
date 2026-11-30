@@ -332,9 +332,10 @@ test("a scripted approved trial runs through the fixture MCP server and passes e
     "capture-only": true,
   });
   assert.equal(result.verdict, "UNSCORED", result.error);
+  // No case override: each turn runs under the run's own timeout.
   assert.deepEqual(
     prompts.map((p) => p.timeoutMs),
-    [1_200_000, 1_200_000],
+    [30_000, 30_000],
   );
   for (const { prompt } of prompts) {
     assert.match(prompt, /<session-start-context>\n\[ADR-first directive\]/);

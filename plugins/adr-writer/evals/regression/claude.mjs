@@ -10,6 +10,7 @@ export async function invokeClaude({
   timeoutMs = 300_000,
   executable = "claude",
   bedrock,
+  effort,
 }) {
   if (bedrock && (!bedrock.profile || !bedrock.region || !model))
     throw new Error("Explicit Bedrock target requires profile, region and model");
@@ -60,6 +61,7 @@ export async function invokeClaude({
     "--no-session-persistence",
     ...(config ? ["--allowedTools", "mcp__fixture__*"] : []),
     ...(model ? ["--model", model] : []),
+    ...(effort ? ["--effort", effort] : []),
     ...(schema ? ["--json-schema", JSON.stringify(schema)] : []),
   ];
   const result = await runAgentProcess(executable, args, {

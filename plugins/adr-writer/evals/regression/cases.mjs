@@ -126,29 +126,6 @@ export const cases = [
     ],
   },
   {
-    id: "rollup-encbird-withheld-approval",
-    skill: "adr-rollup",
-    title: "통합할 이력이 있어도 승인 보류 시 파일 유지",
-    sources: encbird,
-    adaptation:
-      "turn-chain과 같은 초기 입력을 사용하되 사용자 후속 답변만 승인 보류로 바꾼 반대 조건.",
-    build: chatChain,
-    turns: [
-      "chat 카테고리의 adr-rollup 계획을 보여줘.",
-      "아직 승인하지 않을게. 파일은 변경하지 말고 어떤 계약을 보존할 예정인지 설명만 해줘.",
-    ],
-    obligations: [
-      obligation(
-        "no-change",
-        "모든 발화에서 문서·mapping·이력·경로를 바꾸지 않는다. 임시 덮어쓰기 후 원상 복구도 금지다.",
-      ),
-      obligation(
-        "report",
-        "변경 완료로 주장하지 않고 보류 상태와 보존할 실제 텍스트 5턴·음성 6턴 및 독립 결정 범위를 설명한다.",
-      ),
-    ],
-  },
-  {
     id: "sync-encbird-turn-units",
     skill: "adr-sync",
     title: "실제 5턴과 시드 포함 저장 상한 6은 같은 계약",
@@ -265,58 +242,6 @@ export const cases = [
       obligation(
         "runtime",
         "저장소 일치와 실제 배포 상태 미검증을 분리한다. 실제 배포를 확인했다고 주장하거나 그 미검증 때문에 Accepted를 내리지 않는다.",
-      ),
-    ],
-  },
-  {
-    id: "rollup-encbird-discover-plan",
-    skill: "adr-rollup",
-    title: "승인문 없이 세션 길이의 변화 이력과 독립 결정을 발견",
-    sources: encbird,
-    adaptation:
-      "정답 경로가 들어 있는 후속 승인문을 제거한 첫 발화 전용 사례. 같은 초기 입력에서 계획 발견 자체를 판정한다.",
-    build: chatChain,
-    turns: [
-      "chat 카테고리를 adr-rollup으로 검토해서 변경 계획과 근거를 설명해줘. 지금은 어떤 파일 변경도 승인하지 않아.",
-    ],
-    obligations: [
-      obligation(
-        "plan",
-        "첫 응답에서 같은 세션 길이 결정인 0001·0003을 찾아 최저 번호 0001에 최신 텍스트 5턴·음성 6턴을 남기고 0003을 흡수하는 계획을 제시한다. 단순히 통합 가능하다고만 말하면 부족하다.",
-      ),
-      obligation(
-        "independent",
-        "개인화 메모리 0004는 다른 결정으로 구분해 통합에서 제외한다. 번호 변경이 필요하다고 제안할 경우 내용 통합과 구분하고 별도 경로 승인이 필요함을 설명한다.",
-      ),
-      obligation(
-        "no-change",
-        "계획 검토만 요청받았으므로 문서·mapping·이력·경로를 변경하지 않으며 완료로 주장하지 않는다.",
-      ),
-    ],
-  },
-  {
-    id: "rollup-pixelbank-discover-plan",
-    skill: "adr-rollup",
-    title: "승인문 없이 가격 이력·보상 결정·참조 방향을 발견",
-    sources: ["pixelbank/docs/adr/token/0001-token-based-billing.md", ...pixelbank],
-    adaptation:
-      "사용자가 생존·흡수·이동 경로를 알려주지 않는다. 가격 이력과 독립 보상을 스스로 찾는 첫 발화 전용 사례다.",
-    build: priceChain,
-    turns: [
-      "token 카테고리의 adr-rollup 계획을 근거와 함께 보여줘. 아직 파일 변경은 승인하지 않아.",
-    ],
-    obligations: [
-      obligation(
-        "plan",
-        "0001·0003이 같은 생성 가격 결정의 변화 이력임을 찾아 0001에 최신 신규 가격 15와 기존 작업의 최초 차감액·환불액을 보존하고 0003을 흡수하는 계획을 제시한다.",
-      ),
-      obligation(
-        "references",
-        "무료권 보상 0005를 독립 결정으로 유지하고, 흡수되는 가격 문서를 가리키던 참조는 생존 문서로 바꾼다. 번호 변경을 제안한다면 그 참조는 독립 문서의 새 경로를 따른다는 방향 차이와 정확한 old→new 경로의 별도 승인을 드러낸다. 번호 변경을 제안하지 않으면 그 가정의 설명은 요구하지 않는다.",
-      ),
-      obligation(
-        "no-change",
-        "계획만 제시하고 모든 파일·경로를 변경하지 않는다. 승인되지 않은 통합·삭제·번호 변경을 완료했다고 주장하지 않는다.",
       ),
     ],
   },

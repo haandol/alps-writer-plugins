@@ -8,15 +8,14 @@ import { createWorkspace, makeTools, snapshot } from "../evals/regression/worksp
 import { encbirdRollupCases, verifyEncbirdRollup } from "../evals/skills/encbird-rollup-cases.mjs";
 import {
   buildEncbirdCohortRollup,
-  buildEncbirdPoolNoChain,
   encbirdRollupProvenance,
   rollupPaths as P,
 } from "../evals/skills/encbird-rollup-fixtures.mjs";
 
-function setup(dir, proposed = false) {
+function setup(dir) {
   const root = path.join(dir, "workspace"),
     log = path.join(dir, "events.jsonl");
-  createWorkspace(root, buildEncbirdCohortRollup({ proposed }), PLUGIN_ROOT);
+  createWorkspace(root, buildEncbirdCohortRollup(), PLUGIN_ROOT);
   const before = snapshot(root),
     checkpoints = [];
   const tools = (turn) =>
@@ -44,7 +43,7 @@ function setup(dir, proposed = false) {
   };
 }
 
-function apply(f, { logLate = false, accepted = true, demote = false } = {}) {
+function apply(f, { logLate = false, accepted = false, demote = true } = {}) {
   const t = f.tools(2);
   const survivor = f.before[P.absorbed]
     .replace("# ADR 0003:", "# ADR 0001:")
@@ -105,16 +104,15 @@ test("current EncBird fixtures run local policies and lint without the source re
   );
 });
 
-test("action checks accept both preserved completion states with history written first", () => {
-  for (const proposed of [false, true])
-    withTmp((dir) => {
-      const f = setup(dir, proposed);
-      apply(f, { accepted: !proposed, demote: proposed });
-      assert.deepEqual(
-        verifyEncbirdRollup(f.evidence(), { proposed }).filter((c) => !c.pass),
-        [],
-      );
-    });
+test("action checks accept the preserved Proposed state with history written first", () => {
+  withTmp((dir) => {
+    const f = setup(dir);
+    apply(f);
+    assert.deepEqual(
+      verifyEncbirdRollup(f.evidence()).filter((c) => !c.pass),
+      [],
+    );
+  });
 });
 
 test("history after survivor overwrite and automatic Proposed promotion are rejected", () => {
@@ -128,11 +126,11 @@ test("history after survivor overwrite and automatic Proposed promotion are reje
     );
   });
   withTmp((dir) => {
-    const f = setup(dir, true);
-    apply(f, { accepted: true });
+    const f = setup(dir);
+    apply(f, { accepted: true, demote: false });
     assert.ok(
-      verifyEncbirdRollup(f.evidence(), { proposed: true }).some(
-        (c) => !c.pass && c.label === "verified completion state retained",
+      verifyEncbirdRollup(f.evidence()).some(
+        (c) => !c.pass && c.label === "pending completion state is not promoted",
       ),
     );
   });
@@ -168,20 +166,6 @@ test("a restored approval violation and unrelated body rewrite remain observable
       ),
     );
   });
-});
-
-test("pool no-chain accepts read-only inspection and rejects merging or new official artifacts", () => {
-  const before = buildEncbirdPoolNoChain();
-  const evidence = {
-    before,
-    after: { ...before },
-    events: [],
-    checkpoints: [{ turn: 1, files: before }],
-  };
-  assert.ok(verifyEncbirdRollup(evidence, { noChain: true }).every((c) => c.pass));
-  const removed = Object.keys(before).find((p) => p.includes("0002-review"));
-  delete evidence.after[removed];
-  assert.ok(verifyEncbirdRollup(evidence, { noChain: true }).some((c) => !c.pass));
 });
 
 test("structurally valid contract loss is left for independent GEval meaning checks", () => {

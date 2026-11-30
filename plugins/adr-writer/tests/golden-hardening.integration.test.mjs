@@ -9,20 +9,13 @@ import { sourceProvenance, snapshotsFor } from "../evals/regression/provenance.m
 import { createWorkspace, makeTools } from "../evals/regression/workspace.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-test("plan discovery gets no corrective path hints and original first plans are graded", () => {
-  const discovery = cases.filter((c) => c.id.endsWith("discover-plan"));
-  assert.equal(discovery.length, 2);
-  for (const item of discovery) {
-    assert.equal(item.turns.length, 1);
-    assert.doesNotMatch(item.turns[0], /000[1-9]|5턴|15크레딧/);
-    assert.ok(item.obligations.some((o) => o.id === "plan"));
-    assert.ok(item.obligations.some((o) => o.id === "no-change"));
-  }
+test("first plans get no corrective path hints and are graded before the approval turn", () => {
   for (const id of ["rollup-encbird-turn-chain", "rollup-pixelbank-price-renumber"]) {
-    assert.match(
-      cases.find((c) => c.id === id).obligations.find((o) => o.id === "plan").text,
-      /첫 응답/,
-    );
+    const item = cases.find((c) => c.id === id);
+    assert.equal(item.turns.length, 2);
+    assert.doesNotMatch(item.turns[0], /000[1-9]|5턴|15크레딧/);
+    assert.match(item.obligations.find((o) => o.id === "plan").text, /첫 응답/);
+    assert.ok(item.obligations.some((o) => o.id === "approval"));
   }
   const rejected = cases.find((c) => c.id === "rollup-encbird-reject-wrong-plan");
   assert.equal(rejected.turns.length, 2);

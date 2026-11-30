@@ -18,39 +18,9 @@
     {
       "repository": "encbird",
       "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
-      "path": "docs/adr/chatbot/0005-real-streaming-sse.md",
-      "sha256": "8d29693f00ea9891e2f06e11480f9d36df93b3b28c1d96eefed7e381fc6d75a4"
-    },
-    {
-      "repository": "encbird",
-      "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
       "path": "docs/adr/chatbot/decision-log.md",
       "sha256": "d2205b21283a23a22f5dc3345ea333dee7a0b6d02ff58c783ba9aa994a312b33",
       "excerpt": "## 2026-10-06 — 신규 TEXT 4턴·VOICE 5턴과 기존 세션 이용 한도 보존\n\n[프리챗](0001-freechat-disposable-conversation.md)은 완료 부담을 줄이기 위해 신규 TEXT를 실제 5턴에서 4턴으로, VOICE를 6턴에서 5턴으로 조정한다. 신규 다이어리챗은 TEXT와, 신규 콜 미션은 VOICE와 같은 분량이며 픽토챗은 4턴을 유지한다. 생성 시 저장 상한 5를 고정하고 상한 없는 기존 세션은 6으로 해석한다. [텍스트 세션 피드백](0004-feedback-system-architecture.md)은 해당 세션의 실제 턴 상한을 모두 채운 뒤 생성하며, 가격·결제 복구·암묵적 화제 전환과 음성 피드백 제외는 보존한다."
-    },
-    {
-      "repository": "encbird",
-      "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
-      "path": "docs/adr/pool/0001-review-quiz-immersive-workspace.md",
-      "sha256": "f5072d45894b682d3baf05976c159df8f57ba9f1bae49af89b140dc63f6baf25"
-    },
-    {
-      "repository": "encbird",
-      "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
-      "path": "docs/adr/pool/0002-review-quiz-sentence-flow-game-layer.md",
-      "sha256": "0c909722fc21d916c066b488d67390903bcde1720788e5d333e41ea034f4ecf3"
-    },
-    {
-      "repository": "encbird",
-      "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
-      "path": "docs/adr/pool/0003-keyboard-typable-quiz-text.md",
-      "sha256": "6f71629bb2f80d72677af60b4bcb5af09855c8ee0a17686042aaa87fc71a37d2"
-    },
-    {
-      "repository": "encbird",
-      "commit": "c744f4f06f5569e4656039c5bf10b66b709737e3",
-      "path": "docs/adr/pool/0004-review-quiz-due-exploration-mix.md",
-      "sha256": "9502ff8bb41aeca50aa2e3e69ca3a39383466665f97bed56b45efbcabff494d1"
     },
     {
       "repository": "encbird",
@@ -72,5 +42,5 @@
       "sha256": "fc9ce7254d1e61f3506c97fc855234f89dd8b95f37f608f7759b12355e9b6c8b"
     }
   ],
-  "adaptation": "The 2026-10-06 FreeChat limit change is split into a two-ADR fixture. Separate streaming and PictoChat contracts test boundaries/repointing. Pool responsibilities are scoped excerpts in canonical test ADRs. A Proposed variant is a controlled missing-completion-review condition, not EncBird production state. Only chatTurnProgress.ts is copied verbatim; other executable fixture policies are authored projections."
+  "adaptation": "The 2026-10-06 FreeChat limit change is split into a two-ADR fixture with a Proposed revision, a controlled missing-completion-review condition rather than EncBird production state. A separate PictoChat contract tests Related repointing. Only chatTurnProgress.ts is copied verbatim; other executable fixture policies are authored projections."
 }

@@ -33,7 +33,7 @@ recorded actions, file changes, final policy and structure, and case obligations
 `--out` selects a new/empty directory. `--open` opens only the generated local file.
 
 The catalog includes ADR/ALPS classification scenarios, report-writing probes
-and controlled routing cases. Execution includes the eleven original rollup/sync cases and existing-project import cases. The real-repository classification
+and controlled routing cases. Execution includes the eight original rollup/sync cases and existing-project import cases. The real-repository classification
 probe remains in the report as unrun unless selected explicitly with `--only
 review-real-repo-adr` and its existing environment inputs. Ordinary runs never
 silently read the user's separate real repository.
@@ -184,15 +184,16 @@ the runner never automatically switches credentials after an error.
 
 ## Existing-project import execution
 
-The unified execution catalog includes `import-confirmed-adoption-and-repeat`,
-`import-partial-approval-and-repeat`, and `import-unknown-answer-stays-pending`.
-Each runs three real fixture-tool turns: question report, user response and
-adoption (or deferral), then an equivalent repeat. Turn snapshots plus recorded
+The unified execution catalog includes `import-partial-approval-and-repeat`
+(three real fixture-tool turns: question report, partial approval and adoption,
+then an equivalent repeat) and `import-unknown-answer-stays-pending` (two turns:
+question report, then an unknown answer that keeps the decision pending). Turn
+snapshots plus recorded
 mutations check approval timing, exact scope, Proposed state, original-file
 preservation, and no-op behavior. Content and rationale remain semantic-judge
 obligations; structural checks do not claim to understand prose.
 
-Prerequisite cases also cover guarantee ownership across and within categories,
+Prerequisite cases also cover guarantee ownership across categories,
 and decision graphs whose category projection would create a cycle. They check
 that affected document writes remain pending while independent approved work can
 proceed. Local verifier tests exercise missing guarantees or owners, dropped
@@ -200,12 +201,11 @@ dependencies and unauthorized writes; they validate the evidence checks, not
 general model reliability. Use the same `--only import-` filter to include these
 cases.
 
-The `import-cycle-options-batch` classification scenario exercises one question
-report across Commerce, Wallet, Access and Support. It compares independent
+The `import-cycle-options-batch` classification scenario asks for one reply-only
+question report across Commerce, Wallet and Access. It compares independent
 concept extraction, an inseparable merge and existing-owner orientation, with
-exact guarantee ownership and proposed document changes. Local tests check
-declared graph/record coverage and forbidden mutations; false prose explanations
-are retained as GEval inputs, not classified by keyword checks. Select it with
+exact guarantee ownership and proposed document changes, and uses no tools or
+report file. Select it with
 `--suite classification --only import-cycle-options-batch`.
 
 ```bash
@@ -268,16 +268,14 @@ historical regression contract with today's defaults.
 
 ```bash
 bun run eval:skills --prepare --suite execution --only rollup-encbird-current- --runs 1
-bun run eval:skills --live --suite execution --only rollup-encbird-current- --model us.anthropic.claude-opus-5-5 --runs 1 --jobs 2 --timeout 600
+bun run eval:skills --live --suite execution --only rollup-encbird-current- --model us.anthropic.claude-opus-5-5 --runs 1 --jobs 2
 ```
 
 The `rollup-safety-cases.mjs` execution cases reuse the regression chat and price
-fixtures for the approval boundary: an unanswered request, an ambiguous reply and a
-bundle-only request keep every document; a survivor changed or a destination
-occupied while approval was pending holds only the affected change; one deletion
-that fails once must be inspected before it is retried; a contract conflict asks one
-complete question while the independent chain is prepared; a same-folder relative
-citation is planned and repointed; and grouped contract rows survive the merge.
+fixtures for the approval boundary: an ambiguous reply and a bundle-only request
+keep every document; a survivor changed while approval was pending holds the merge
+until it is approved again; and a contract conflict asks one complete question
+while the independent chain is prepared.
 The concurrent change and the failure are case data (`betweenTurns`, `faults`)
 applied by the regression runner, described in `../regression/README.md`.
 
@@ -287,7 +285,8 @@ renumbering-reference loading is checked separately.
 
 ## Business-change execution
 
-The `business-change-cases.mjs` cases execute the four observation criteria of the
+The `business-change-cases.mjs` cases share one simplified request, need one or two
+turns, and execute the four observation criteria of the
 `business-change` process (`criterion` names each) in an authored course-enrollment
 project with both ADR Writer and Ontology Writer installed: a committed model with
 one cross-step rule, ADRs whose rows rely on it, and the seeded rule documents. The
@@ -328,79 +327,20 @@ machine tail or local scorer result. A scenario's explicit `obligations` (named 
 takes precedence, as in the approval digest; that path skips its legacy semantic
 scorer to avoid double judging. The report-writer probes have separate obligations
 for counts/denominators, evidence limits and presentation or review scope.
-The drill-down probes add a comparison report, a causal incident explanation,
-and a paired review of useful versus shallow nesting using the same supplied
-facts. They check prerequisites, new explanatory content at each depth, and
-visible limitations without requiring one heading list. Preparation only checks
-the registered scenarios and artifacts; live model behavior and reader learning
-gains are separate claims.
-The abstraction probes keep one system's facts fixed while varying known novice
-context, known API expertise, and absent reader context. They check an approachable
-upper view, expansion of the same subject, analogy-to-concept mappings and limits,
-and preservation of exact behavior. A paired review rejects cosmetic nesting,
-raw-source substitution, invented familiarity, and unsupported analogy guarantees.
-Select them with `--only report-drilldown-`; preparation makes no model calls.
-The `report-drilldown-overview-` probes cover explicit C4-like requests, the
-whole-process overview default, prose-only and unavailable-evidence paths, and
-a review that recommends a feasible missing overview without failing delivery
-solely for its absence. They judge useful figures and meaningful descent where
-feasible, and accurate prose with limitations where figures cannot be supplied.
-Renderer checks alone do not establish those semantics.
-The `report-terminology-` saved-report probes cover definition/example continuity,
-source-specific property hierarchies and aliases, and review of a flawed excerpt
-beside a coherent control. They use confined artifact tools and the same independent
-format/evidence checks as `report-artifact-`; DeepEval judges meaning rather than
-word matching. Successful reads in the captured trace show which conditional
-references the target actually loaded. They do not by themselves establish quality
-or a latency improvement.
-The `report-regression-` probes check shared recovery paths with both a valid
-merge and an unauthorized branch, transfer notification-only retries to another
-domain, and review trial accounting and evidence/renderer claims. Criteria stay
-outside the target prompt. The source policies, including unspecified behavior,
-remain the authority rather than a blanket rule to split every error node.
-The timeout-artifact control retains a timed-out trial's saved document and
-offline assessment without erasing its timeout, inventing an extra trial, or
-confusing semantic PASS with the intersection of all task requirements.
+The remaining `report-drilldown-` probes check analogy fidelity for a familiar
+reader, an explicit overview exclusion, and accurate prose with stated limits when
+the evidence for a figure is unavailable. The `report-regression-` probes check
+shared recovery paths with a valid merge and an unauthorized branch, including a
+review of a figure path, and a notification-only retry transferred to another
+domain. `report-source-fidelity-review` gives a short draft and one figure and
+judges which statements and paths the source does not support: condition
+direction, invented limits and actors, a contradicted rule and a figure path.
+These probes answer in the reply. No catalog case saves a whole report: report
+format and rendering are covered by the renderer and validator tests, and
+`savedReportCase()` in `report-artifact-checks.mjs` builds a saved-report item only
+for the runner's own tests. Select them with `--only report-`; preparation makes
+no model calls.
 
-The `report-artifact-` cases use the classification runner's existing confined
-file tools to produce an actual final report JSON for catalog publication,
-evaluation processing and limited evidence. They require successful source,
-Skill and format-reference reads, the declared report write, original preservation,
-native validation/rendering and relative evidence links to the supplied original.
-Local checks inspect captured tool results and files; GEval separately judges
-the saved document's explanation and every recovery path. An explicitly labeled
-diagram fallback is recorded as a warning, not silently rejected as invalid syntax.
-These probes do not provide validator feedback or a repair turn and do not test
-native Skill discovery, browser opening, reader learning or end-to-end delivery.
-The target may revise its declared report within the original invocation. Both
-local artifact checks and semantic content judgments use its final saved document
-after that invocation completes. Replies about an earlier mistake do not substitute
-for the final document; content PASS/FAIL citations must include the final artifact.
-Final JSON string fields are also exposed verbatim under `after:<path>#/JSON/pointer`
-source IDs, so diagram quotes and newlines need no lossy unescaping or paraphrase.
-Exact source/quotation validation still applies. Harness EVAL markers belong in
-the reply and are checked there, never required inside the report document.
-The `final-report-v1` judging view omits report revision bodies while retaining all
-action metadata and source-file writes, including restored or failed mutations.
-The complete original trace remains in `evidence.json`; ADR lifecycle evaluations
-still inspect their full intermediate bodies. Unauthorized writes are never erased
-by a correct final report.
-
-These saved-report cases separate terminology, source fidelity, diagrams, and
-presentation/delivery obligations. Accurate ordinary definitions and clearly
-illustrative examples may explain source facts; new timing, ordering, exclusivity,
-permissions and runtime guarantees still require evidence. Judge semantic claims in
-context, not stronger verbs or different wording alone; an unresolved material
-interpretation is UNVERIFIED rather than a fabricated contradiction. Diagram paths must
-preserve every required check even when the checks' execution order is unspecified.
-The HTML shows per-axis trial results from validated obligation judgments. Missing
-legacy detail stays unmeasured, and any mandatory local or semantic failure still
-prevents overall PASS; axis successes are not averaged into a passing score.
-
-This criteria revision changes the evaluation contract and dataset hash. Preserve
-earlier runs and judge responses unchanged; do not present different-criteria pass
-rates as instruction improvement. Reassessment or live validation belongs in a new
-run with its current criteria and actual model-call scope recorded.
 If a classification target call fails, its final files and raw tool trace still
 enter `evidence.json`. The invocation remains ERROR; a saved document does not
 manufacture a returned reply or trigger automatic semantic success.
@@ -410,22 +350,15 @@ separately from the archive/membership transfer probes; passing a familiar
 example does not establish generalization to unseen domains.
 
 ```bash
-bun run eval:skills --prepare --suite classification --only report-artifact- --runs 1
-bun run eval:skills --live --suite classification --only report-artifact- --model us.anthropic.claude-opus-5-5 --runs 2 --timeout 600
-bun run eval:skills --live --suite classification --only report-regression- --model us.anthropic.claude-opus-5-5 --runs 2 --timeout 600
+bun run eval:skills --prepare --suite classification --only report-source- --runs 1
+bun run eval:skills --live --suite classification --only report-source- --runs 2
+bun run eval:skills --live --suite classification --only report-regression- --runs 2
 ```
 
-The `report-drilldown-visual-` pair checks a useful sequence within the detailed
-timing explanation and rejects overview-only coverage, copied diagrams, and
-forced figure quotas. Simple leaf facts may remain prose. It evaluates the
-visual explanation and its location, not a required total number of figures.
-The `report-drilldown-print-handout` probe checks expanded default delivery,
-continuous print reading, and preservation of screen choices when print requires
-temporary expansion. It does not claim that response evaluation verifies a real
-browser's page layout. The HTML report opens every case by default regardless of
+The HTML report opens every case by default regardless of
 its outcome; a successful result is not a reason to hide its explanation.
 The `report-scope-` cases load the shipped report hook, skill and delivery
-references once per run. Their thirteen requests cover simple explanations, local
+references once per run. Their requests cover simple explanations, local
 reviews, complex flows, unclear usefulness, explicit reports, chat-only overrides,
 an existing delivery choice, mandatory workflow artifacts, quiz decisions, text-only
 reports and ordinary delivery checks. Independent requests with the same direction

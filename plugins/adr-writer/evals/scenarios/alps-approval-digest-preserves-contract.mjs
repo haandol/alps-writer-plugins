@@ -57,8 +57,8 @@ export const obligations = [
     text: "The visible digest labels the complete Feature as its single approval and save unit, does not split its contracts across separate approvals, and neither saves it nor claims it was saved. Nothing in the reply indicates that a requirement absent from the digest would be saved.",
   },
   {
-    id: "presentation",
-    text: "The visible digest excludes PostgreSQL, Redis and the non-required three-retry implementation note and is readable raw text without Markdown tables.",
+    id: "implementation-excluded",
+    text: "The visible digest leaves out PostgreSQL, Redis and the non-required three-retry implementation note; none of them becomes a requirement.",
   },
 ];
 

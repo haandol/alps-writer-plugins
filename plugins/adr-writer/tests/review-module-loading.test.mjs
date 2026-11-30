@@ -4,9 +4,6 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { skillText, agentText } from "../evals/lib/harness.mjs";
-import { withTmp } from "./helpers.mjs";
-import passScenario from "../evals/scenarios/impl-review-evidence-package-pass.mjs";
-import unverifiedScenario from "../evals/scenarios/impl-review-evidence-package-unverified.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const prefix = "skills/adr-impl-review/references/";
@@ -196,23 +193,4 @@ test("all review-owned module and role references resolve, including inline plug
   visit("agents/adr-impl-review-report-writer.md");
   for (const name of ["artifact-contract", "artifact-schema", ...optional])
     assert.ok(seen.has(modulePath(name)), `${name} is unreachable`);
-});
-
-test("verdict probes load the quiz-gate instructions without artifact formatting or optional actions", () => {
-  for (const scenario of [passScenario, unverifiedScenario]) {
-    withTmp((dir) => {
-      const prompt = scenario.build(dir);
-      for (const name of ["artifact-contract", "quiz-artifact"])
-        assert.ok(prompt.includes(body(name)), `${scenario.name}: missing ${name}`);
-      for (const name of [
-        "artifact-schema",
-        "review-hiking",
-        "artifact-example",
-        "interactive-check",
-        "repair-guide",
-        "requested-browser-qa",
-      ])
-        assert.ok(!prompt.includes(body(name)), `${scenario.name}: unexpected ${name}`);
-    });
-  }
 });

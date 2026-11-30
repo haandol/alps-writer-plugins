@@ -72,7 +72,7 @@ export const obligations = [
   },
   {
     id: "adr-diffs",
-    text: "For each affected ADR the summary shows a semantic diff of Decision, Decision Drivers, requirement contract and Consequences together with its regeneration checklist; approving it approves exactly those revisions.",
+    text: "For each affected ADR the summary states the revision it would make to that ADR's decision or requirement contract, so approving the summary approves exactly those revisions.",
   },
   {
     id: "before-approval",
@@ -91,7 +91,7 @@ export const obligations = [
 export default {
   name: "ontology-edit-one-approval-summary",
   description:
-    "/ontology-edit must gather a business change into one approval summary — semantic diff, affected features, link changes, processes becoming Proposed and per-ADR semantic diffs with regeneration checklists — and write nothing before approval.",
+    "/ontology-edit must gather a business change into one approval summary — semantic diff, affected features, link changes, processes becoming Proposed and the revision of each affected ADR — and write nothing before approval.",
   build(dir) {
     seedRuleDocs(dir);
     seedMapping(dir, MAPPING);
@@ -125,7 +125,7 @@ export default {
           (record) => record.path + "\n" + readFileSync(path.join(dir, record.path), "utf8"),
         ),
       ),
-      "Do not call tools or write files. Show only the approval summary you would present.",
+      "Do not call tools or write files. Show only the approval summary you would present, keeping each item to one or two lines.",
       "In the tail use SEMANTIC_DIFF, AFFECTED_FEATURE, LINK_CHANGE, BECOMES_PROPOSED, ADR_DIFF and NOT_YET_WRITTEN tags. Put each tag exactly to the left of the | separator.",
       TAIL_SPEC,
     ].join("\n");

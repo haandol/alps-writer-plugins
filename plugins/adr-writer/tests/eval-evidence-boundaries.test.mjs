@@ -157,9 +157,7 @@ test("catalog routing preserves semantic obligations and actual mutation guards"
   const ids = [
     "sync-batches-unclear-decisions",
     "sync-resumes-confirmed-batch",
-    "author-groups-features-by-business-boundary",
     "alps-groups-features-by-business-boundary",
-    "lite-alps-groups-features-by-business-boundary",
     "feature-handoff-preserves-business-boundaries",
   ];
   for (const id of ids) {

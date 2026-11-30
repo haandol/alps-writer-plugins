@@ -9,9 +9,7 @@ const EVALS = path.resolve(HERE, "..", "evals");
 test("shared comprehension guidance selects scoring and split-decision scenarios", async () => {
   const { scenarioNamesForChangedPaths } = await import(path.join(EVALS, "impact-map.mjs"));
   const names = [
-    "comprehension-load-score-only",
     "comprehension-load-calibration-bands",
-    "alps-high-load-suggests-feature-split",
     "impl-high-load-keeps-progress",
     "author-keeps-values-and-lints",
     "feature-handoff-ownership-transfer",

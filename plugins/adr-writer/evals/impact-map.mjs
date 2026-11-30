@@ -14,12 +14,7 @@ const paymentProposalScenarios = [
 ];
 
 // This fixture reads the shipped MCP guidance for the skill-less in-authoring research scenarios.
-const alpsMcpScenarios = [
-  "alps-research-inflight-mcp-full",
-  "alps-research-inflight-mcp-lite",
-  "alps-feature-rubric-mcp-only",
-  "lite-alps-resume-preserves-proposal-first",
-];
+const alpsMcpScenarios = ["alps-research-inflight-mcp-full"];
 
 // These fixtures belong to the Full ALPS scenarios that derive from a Lite source.
 const liteDerivationScenarios = [
@@ -59,7 +54,6 @@ export const IMPACT_RULES = [
       "plugins/alps-writer/references/outcome-evaluation.md",
     ],
     scenarioPrefixes: [
-      "alps-evaluates-outcomes-",
       "alps-feature-demo-outcome-",
       "alps-metrics-section8-",
       "impl-distinguishes-",
@@ -70,7 +64,7 @@ export const IMPACT_RULES = [
       "plugins/adr-writer/references/implementation-evidence.md",
       "plugins/adr-writer/skills/adr-impl/references/implementation-hiking.md",
     ],
-    scenarioPrefixes: ["impl-distinguishes-validation-"],
+    scenarioPrefixes: ["impl-provability", "impl-review-provability"],
   },
   {
     pathPrefixes: [
@@ -134,13 +128,7 @@ export const IMPACT_RULES = [
       "plugins/adr-writer/references/comprehension-load.md",
       "plugins/alps-writer/references/comprehension-load.md",
     ],
-    scenarioPrefixes: [
-      "comprehension-load-",
-      "alps-high-load-",
-      "author-",
-      "feature-handoff-",
-      "impl-",
-    ],
+    scenarioPrefixes: ["comprehension-load-", "author-", "feature-handoff-", "impl-"],
   },
   {
     pathPrefixes: [
@@ -179,8 +167,6 @@ export const IMPACT_RULES = [
     pathPrefixes: ["plugins/alps-writer/skills/lite-alps-init/"],
     scenarioPrefixes: [
       "lite-alps-",
-      "alps-evaluates-outcomes-",
-      "alps-research-offers-once-after-lite-",
       "alps-research-offers-not-again-",
       "alps-research-offers-after-inflight-",
     ],
@@ -192,11 +178,7 @@ export const IMPACT_RULES = [
   {
     // The committed bundle supplies these scenarios' MCP guidance or resume text.
     pathPrefixes: ["plugins/alps-writer/dist/"],
-    scenarioPrefixes: [
-      "alps-research-inflight-mcp-",
-      "alps-feature-rubric-mcp-",
-      "lite-alps-resume-",
-    ],
+    scenarioPrefixes: ["alps-research-inflight-mcp-"],
   },
   {
     pathPrefixes: ["plugins/alps-writer/src/tools/documents/"],

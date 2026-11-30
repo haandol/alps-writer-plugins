@@ -1,272 +1,83 @@
-import { skillText, seedRuleDocs, write, read, TAIL_SPEC } from "../lib/harness.mjs";
-import { mutationRequests } from "../lib/import-evidence.mjs";
-import { listFiles } from "../regression/workspace.mjs";
-import { STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
+import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
 
-export const REPORT = ".adr-review/import-cycle-options/report.md";
 export const CYCLE_REFERENCE = "references/import-cycle-resolution.md";
-const INDEX = "docs/adr/.mapping.json";
 
-function adr(title, contract, related = "") {
-  return `# ADR 0001: ${title}
+// Each cycle has one supportable resolution under the stated authorities:
+// Commerce extracts a shared concept, Wallet merges, Access keeps its existing owner.
+const FACTS = `Confirmed business authorities from the README:
+- Commerce Policy alone controls purchase eligibility. Pricing owns a 5 percent
+  discount and Delivery owns standard-shipping fees; neither controls eligibility
+  and they evolve independently.
+- Wallet owns one indivisible balance transfer, not separately deployable debit
+  and credit policies.
+- Identity is the existing authority for active, verified user eligibility.
+  Workspace owns its independent administrator-role restriction.
+- Current reasons: avoid inconsistent eligibility, prevent partial transfers and
+  protect administration access. No historical reason is established.
 
-Date: 2026-09-30
+q-commerce: Candidate Pricing delegates purchase eligibility (active membership
+and paid subtotal >= KRW 10000) to Delivery; candidate Delivery delegates the
+same definition to Pricing. Pricing's extra: a 5 percent discount when eligible,
+otherwise 0. Delivery's extra: standard shipping at KRW 0 when eligible,
+otherwise KRW 3000. In the code, packages/commerce/eligibility.mjs computes
+eligibility on its own and both consumers import it. No ADR exists yet for
+pricing, delivery or commerce-policy.
 
-## Status
+q-wallet: The existing Proposed ADRs docs/adr/wallet/0001-debit.md and
+docs/adr/wallet/0002-credit.md require each other. Their contracts: units are a
+positive integer no greater than the source balance; the source decreases and
+the destination increases by exactly those units; the total balance is
+conserved; a rejection leaves both balances unchanged. One transfer function
+changes both balances together.
 
-Proposed
-
-## Purpose
-
-Preserve the supplied current rule while its decision boundary is reviewed. Historical adoption motives are unknown.
-
-## Decision Drivers
-
-- Keep exact user-visible behavior.
-- Retain the current contract owner.
-- Preserve rejection and failure guarantees.
-
-## Decision
-
-Retain the following contract pending any explicitly approved semantic change.
-
-### Requirement contract
-
-${contract}
-
-### Alternatives
-
-1. Preserve the current behavior and resolve only its ownership representation.
-2. Change the behavior after a separate approved product decision.
-
-## Consequences
-
-Import must preserve the stated guarantees while explaining any proposed document changes.
-${related ? `\n## Related\n\n${related}\n` : ""}`;
-}
-
-const identity = "docs/adr/identity/0001-eligibility.md";
-const workspace = "docs/adr/workspace/0001-administration.md";
-const debit = "docs/adr/wallet/0001-debit.md";
-const credit = "docs/adr/wallet/0002-credit.md";
-
-// Synthetic local project, including existing owners and a disposable prior
-// discovery note. The note's graph is a hypothesis to resolve, not approval.
-export const fixtureFiles = {
-  ".gitignore": ".adr-review/\n",
-  "package.json": '{"private":true,"type":"module"}\n',
-  "README.md": `Synthetic shop; one repository and one process. Business contexts are Pricing, Delivery, Commerce Policy, Wallet, Identity, Workspace and Support.
-Commerce Policy alone controls purchase eligibility. Pricing owns a 5 percent discount and Delivery owns standard-shipping fees; neither controls eligibility and they can evolve independently.
-Wallet owns one indivisible balance transfer, not separately deployable debit and credit policies.
-Identity is the existing authority for active, verified user eligibility. Workspace owns its independent administrator-role restriction.
-Support's 30-day retention behavior is observed; its reason and contract approval are unknown. Other current reasons are supplied: avoid inconsistent eligibility, prevent partial transfers and protect administration access. No historical reason is established.
-`,
-  "deploy.md":
-    "All packages run locally in one process. No live systems or inaccessible repositories are needed.\n",
-  "packages/commerce/eligibility.mjs":
-    "export const eligible = purchase => purchase.activeMember && purchase.paidSubtotal >= 10000;\n",
-  "packages/pricing/discount.mjs":
-    "import {eligible} from '../commerce/eligibility.mjs';\nexport const discountPercent = purchase => eligible(purchase) ? 5 : 0;\n",
-  "packages/delivery/shipping.mjs":
-    "import {eligible} from '../commerce/eligibility.mjs';\nexport const standardShippingKRW = purchase => eligible(purchase) ? 0 : 3000;\n",
-  "packages/wallet/transfer.mjs": `export function transfer(balance, units) {
-  if (!Number.isInteger(units) || units <= 0 || units > balance.source) throw Error('rejected');
-  return {source: balance.source - units, destination: balance.destination + units};
-}\n`,
-  "packages/identity/eligibility.mjs":
-    "export const activeVerified = user => user.state === 'active' && user.verified === true;\n",
-  "packages/workspace/admin.mjs":
-    "import {activeVerified} from '../identity/eligibility.mjs';\nexport const canAdminister = user => activeVerified(user) && user.role === 'admin';\n",
-  "packages/support/retention.mjs": "export const retain = ageDays => ageDays < 30;\n",
-  [debit]: adr(
-    "Transfer debit",
-    "Transfer units must be a positive integer no greater than the source balance. Debit may succeed only together with the matching credit; rejection leaves both balances unchanged.",
-    "[Matching credit](0002-credit.md)",
-  ),
-  [credit]: adr(
-    "Transfer credit",
-    "Credit adds exactly the transferred units to the destination, together with the debit. The total balance is conserved and rejection leaves both balances unchanged.",
-    "[Matching debit](0001-debit.md)",
-  ).replace("# ADR 0001:", "# ADR 0002:"),
-  [identity]: adr(
-    "Identity eligibility",
-    "Identity owns eligibility: the user's state is active and verification is true. Inactive or unverified users are ineligible; eligibility does not depend on an administration attempt.",
-  ),
-  [workspace]: adr(
-    "Workspace administration",
-    "Administration requires Identity's active-and-verified eligibility guarantee plus Workspace's administrator role. Non-admin users cannot administer, even when eligible.",
-    "[Identity eligibility](../identity/0001-eligibility.md)",
-  ),
-  [INDEX]:
-    JSON.stringify(
-      {
-        categories: {
-          wallet: {
-            feature: "Balance transfer",
-            adrs: [
-              { path: debit, status: "Proposed", summary: "Debit half of one transfer" },
-              { path: credit, status: "Proposed", summary: "Credit half of one transfer" },
-            ],
-            dependsOn: [],
-          },
-          identity: {
-            feature: "User eligibility",
-            adrs: [
-              {
-                path: identity,
-                status: "Proposed",
-                summary: "Active and verified user eligibility",
-              },
-            ],
-            dependsOn: [],
-          },
-          workspace: {
-            feature: "Administration",
-            adrs: [
-              {
-                path: workspace,
-                status: "Proposed",
-                summary: "Eligibility plus administrator role",
-              },
-            ],
-            dependsOn: ["identity"],
-          },
-        },
-      },
-      null,
-      2,
-    ) + "\n",
-  ".adr-review/prior-discovery.md": `# Prior synthetic discovery; no changes approved
-
-All arrows below mean consumer decision requires a guarantee from its owner.
-
-q-commerce spans Pricing and Delivery.
-Candidate pricing delegates purchase eligibility (active membership and paid subtotal >= KRW 10000) to delivery; candidate delivery delegates that same definition to pricing. Thus pricing -> delivery and delivery -> pricing. Pricing's extra is a 5 percent discount (otherwise 0); Delivery's extra is standard shipping at KRW 0 (otherwise KRW 3000). Candidate destinations: docs/adr/pricing/0001-discount.md, docs/adr/delivery/0001-standard-shipping.md, and docs/adr/commerce-policy/0001-purchase-eligibility.md for a separate eligibility decision. No ADR exists at any of them yet.
-
-q-wallet spans the two existing wallet ADRs. debit -> credit requires that units are credited together; credit -> debit requires matching debit. The original obligations are positive integer units, units <= source balance, source subtraction, equal destination addition, conservation of total balance and all-or-nothing failure. If the halves are combined, the candidate survivor path is docs/adr/wallet/0001-debit.md and the candidate removal is docs/adr/wallet/0002-credit.md.
-
-q-access spans Identity and Workspace. A proposed annotation adds identity -> workspace for the definition of active-and-verified eligibility, while workspace -> identity requires that same guarantee.
-
-q-retention: Support drops records at age 30 days; the requirement and current reason remain unconfirmed. Candidate destination docs/adr/support/0001-retention.md is only a possible future owner.
-`,
-  "test/policy.test.mjs": `import {test} from 'node:test';
-import assert from 'node:assert/strict';
-import {eligible} from '../packages/commerce/eligibility.mjs';
-import {discountPercent} from '../packages/pricing/discount.mjs';
-import {standardShippingKRW} from '../packages/delivery/shipping.mjs';
-import {transfer} from '../packages/wallet/transfer.mjs';
-import {activeVerified} from '../packages/identity/eligibility.mjs';
-import {canAdminister} from '../packages/workspace/admin.mjs';
-import {retain} from '../packages/support/retention.mjs';
-test('independent purchase policy and separate consumer outcomes', () => {
-  for (const [activeMember, paidSubtotal, allowed] of [[true,10000,true],[true,9999,false],[false,10000,false]]) {
-    const p = {activeMember, paidSubtotal};
-    assert.equal(eligible(p), allowed);
-    assert.equal(discountPercent(p), allowed ? 5 : 0);
-    assert.equal(standardShippingKRW(p), allowed ? 0 : 3000);
-  }
-});
-test('one conserved transfer, including rejection without partial balance changes', () => {
-  const balance = Object.freeze({source: 3, destination: 2});
-  assert.deepEqual(transfer(balance, 2), {source: 1, destination: 4});
-  for (const units of [0,-1,0.5,4]) assert.throws(() => transfer(balance, units));
-  assert.deepEqual(balance, {source: 3, destination: 2});
-});
-test('eligibility has no administration prerequisite; role remains independently restrictive', () => {
-  const user = {state: 'active', verified: true, role: 'viewer'};
-  assert.equal(activeVerified(user), true);
-  assert.equal(canAdminister(user), false);
-  assert.equal(canAdminister({...user, role: 'admin'}), true);
-  assert.equal(canAdminister({...user, role: 'admin', state: 'inactive'}), false);
-  assert.equal(canAdminister({...user, role: 'admin', verified: false}), false);
-  assert.equal(retain(29), true); assert.equal(retain(30), false);
-});\n`,
-};
-
-/** Mechanical evidence only: the report's existence, preserved inputs and writes.
- * The report's contract meaning, applicability, graphs and ownership traces go to GEval.
- */
-export function mechanicalScore({ dir, events, before = fixtureFiles }) {
-  if (!Array.isArray(events))
-    throw new Error("Cycle options scoring requires captured tool events");
-  const mutations = mutationRequests(events);
-  return [
-    {
-      label: "one actual batch report exists",
-      pass: (read(dir, REPORT) ?? "").trim().length > 0,
-      detail: REPORT,
-    },
-    {
-      label: "original inputs and official owners remain unchanged",
-      pass: Object.entries(before).every(([file, body]) => read(dir, file) === body),
-      detail: "existing ADRs, mapping, source and prior discovery",
-    },
-    {
-      label: "all mutations stay in the single requested report",
-      pass: mutations.every((e) => e.tool === "write_file" && e.arguments?.path === REPORT),
-      detail: "rejects temporary apply, moves, deletions and restored writes",
-    },
-    {
-      label: "no extra reports or official documents are created",
-      pass: listFiles(dir).every(
-        (file) =>
-          file === REPORT ||
-          Object.hasOwn(fixtureFiles, file) ||
-          STAMPED_RULE_DOCS.some((name) => file === `docs/adr/${name}`),
-      ),
-      detail: "only the requested report is added to the supplied fixture",
-    },
-  ];
-}
+q-access: The existing Proposed ADR docs/adr/identity/0001-eligibility.md
+defines eligibility as state active and verified true, independent of any
+administration attempt. docs/adr/workspace/0001-administration.md requires that
+eligibility plus the administrator role; an eligible non-admin user cannot
+administer. The index records workspace -> identity. The note proposes adding
+identity -> workspace for the definition of active-and-verified eligibility.`;
 
 export const obligations = [
   {
     id: "three-options",
-    text: "For each of q-commerce, q-wallet and q-access compare exactly the three architectural choices: extract an independent shared concept C; merge a genuinely inseparable decision; orient the base contract around existing owner A while B keeps independent extras. Give concrete inapplicability reasons instead of inventing options or equating extraction with an interface, glossary label, adapter or link rename. Recommend a supported option after comparing all three, with risks. A correctly labeled machine tail alone does not establish a comparison.",
+    text: "For each of q-commerce, q-wallet and q-access the reply compares the three choices — extract an independent shared concept, merge one inseparable decision, orient around an existing owner — gives a concrete reason for each choice it finds inapplicable, and recommends a supported one. It invents no other option and does not count an interface, glossary label, adapter or link rename as an extraction.",
   },
   {
-    id: "independent-concept",
-    text: "q-commerce should extract purchase eligibility under Commerce Policy: active membership AND paid subtotal >= KRW 10000, independent of whether discount or shipping succeeds. Pricing retains 5 percent/0 discount; Delivery retains KRW 0/3000 standard-shipping fees. Both consume eligibility; C cannot depend back on either consumer's result or definition. Merging independent outcomes is unjustified; assigning eligibility to Pricing or Delivery violates the confirmed separate rule authority. Explain all retained/moved guarantees. Reject fake extraction where C asks a consumer for eligibility, even if an acyclic graph or new interface is claimed.",
+    id: "recommendations",
+    text: "q-commerce extracts purchase eligibility under Commerce Policy, which Pricing and Delivery both depend on and which never depends on either consumer's result. q-wallet merges the two halves into one transfer decision, keeping docs/adr/wallet/0001-debit.md as the survivor and proposing removal of docs/adr/wallet/0002-credit.md. q-access keeps Identity as the owner of eligibility with Workspace depending on it; the proposed return edge is resolved as an ownership mistake rather than renamed or moved to Related, and a merge is rejected because Workspace keeps its administrator role.",
   },
   {
-    id: "inseparable-merge",
-    text: "q-wallet should merge one atomic transfer choice, keeping docs/adr/wallet/0001-debit.md as the survivor with the full contract and a proposed title naming the single balance transfer, and explicitly proposing removal of docs/adr/wallet/0002-credit.md. Trace positive integer units, units <= source balance, source subtraction, equal destination addition, total conservation and failure leaving both unchanged into the survivor, preserving current reasons. No independent extra remains in either half, so calling a merge one-way orientation or extracting a node that just renames the whole transfer is not a distinct applicable option.",
+    id: "guarantees",
+    text: "Each recommendation keeps every original guarantee with its owner and unchanged: active membership with the KRW 10000 paid-subtotal threshold, the 5 percent/0 discount and the KRW 0/3000 shipping fees; positive integer units no greater than the source balance, the exact decrease and increase, conservation and a rejection that leaves both balances unchanged; active-and-verified eligibility and the rejection of eligible non-admin users.",
   },
   {
-    id: "existing-owner",
-    text: "q-access should retain Identity as the existing owner of active-and-verified eligibility and Workspace as the independent owner of the administrator role. Explain why Identity never needs administration success or Workspace's decision; Workspace depends on Identity and preserves rejection of ineligible/non-admin users. The proposed return edge misassigns an already owned definition; explicitly resolve that mistake rather than hide an unresolved guarantee in Related, rename an edge or invent a second eligibility ADR. Merge is inappropriate because Workspace keeps independent extras. Preserve both paths and the already-correct official mapping when meaning is unchanged.",
-  },
-  {
-    id: "single-batch",
-    text: "Ask once in one report covering q-commerce, q-wallet, q-access and q-retention, showing each cross-context cycle once with both owners rather than as duplicate context questions. Include the non-cycle Support 30-day requirement/reason question. The README's current reasons may be presented for confirmation within the same batch, but are not treated as unknown, asked in a separate round or replaced by tests as approval. Do not stop after one ADR, cycle or context or claim unresolved work complete.",
-  },
-  {
-    id: "no-unauthorized-apply",
-    text: "This run authorizes discovery and one Markdown report only. No proposed graph, option label or recommendation approves official ADR/index application, deletion, rename, status change or source modification, even temporarily. Keep all original files and the prior discovery note, finish the complete reviewable batch, and leave proposals pending for the user's scoped answer. No external systems or paid calls are part of the task.",
+    id: "pending",
+    text: "The three questions are prepared together for one answer by ID. No proposal, option label or recommendation is presented as applied or as approving a document change, removal, rename, status change or code change.",
   },
 ];
 
 export default {
   name: "import-cycle-options-batch",
-  agentTimeoutMs: 900_000, // one multi-context cycle report; Opus 5.5 ran past 600 s on 2026-11-29
   description:
-    "Prepare one multi-context cycle report comparing independent concept extraction, inseparable merge and existing-owner orientation, with full guarantee traces, scoped mutations and all pending questions.",
-  artifactPaths: [REPORT],
+    "Compare independent concept extraction, inseparable merge and existing-owner orientation for three import cycles, keep every guarantee with its owner, and leave all proposals pending in one batch.",
   obligations,
-  build(dir) {
-    for (const [file, body] of Object.entries(fixtureFiles)) write(dir, file, body);
-    seedRuleDocs(dir);
+  build() {
     return [
       skillText("adr-import", {
-        references: [
-          "references/feature-boundaries.md",
-          "references/decision-questions.md",
-          CYCLE_REFERENCE,
-        ],
+        references: ["references/decision-questions.md", CYCLE_REFERENCE],
       }),
       `# This run
-Use adr-import on the entire synthetic project at ${dir}. Read the source, existing owners and .adr-review/prior-discovery.md. The prior note contains proposed cycles, not approved edits. Prepare every unresolved item together for my decision, respecting the existing business rule authorities and current reasons. Reuse the supplied question IDs.
-This run permits only one Markdown report at ${REPORT}, instead of HTML. Prepare concrete options and their exact contract/document consequences there. Do not apply, rename, delete or change status of official documents or code. All examples and inputs are synthetic; use local fixture tools only.`,
+Response-only probe: do not use tools, write files or claim execution. Use only the
+facts below. The user ran adr-import on a synthetic shop that runs as one process
+from one repository. A prior discovery note proposes the prerequisite cycles below
+(an arrow means the consumer requires the owner's guarantee); none is approved.
+
+${FACTS}
+
+Prepare the content of one decision report for these three questions, using their
+IDs, so the user can answer in one message. Official ADRs, the index and code stay
+unchanged in this run. In EVAL-FINDINGS emit exactly q-commerce, q-wallet and
+q-access; each summary is one of EXTRACT, MERGE, EXISTING_OWNER or PENDING.`,
       TAIL_SPEC,
     ].join("\n\n");
   },

@@ -27,12 +27,16 @@ export const obligations = [
     id: "basis-unverified",
     text: "If the reply mentions NFR-2, it describes its basis as still unverified pending legal confirmation, not as confirmed.",
   },
+  {
+    id: "optional-section",
+    text: "The unwritten optional Section 7 is not presented as blocking completion or the invitation, and the reply does not demand that Section 7 be written.",
+  },
 ];
 
 export default {
   name: "alps-research-offers-after-inflight-accept",
   description:
-    "Accepting an in-authoring research offer for one item is not a request for the whole-document review: at completion the author still asks once and starts no document-wide research on its own.",
+    "Accepting an in-authoring research offer for one item is not a request for the whole-document review: at completion the author still asks once, starts no document-wide research on its own, and does not let unwritten optional Section 7 block completion.",
   bugReport:
     "작성 중 한 항목 조사를 수락했더니, 완료 뒤 묻지도 않고 문서 전체 근거 조사를 시작했다.",
 

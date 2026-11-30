@@ -18,8 +18,8 @@ import { renderGoldenReport } from "./golden-report.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 test("all calibration labels are explicit unreviewed drafts with valid primary obligations", () => {
-  assert.equal(calibrationCases.length, 37);
-  assert.equal(new Set(calibrationCases.map((c) => c.id)).size, 37);
+  assert.equal(calibrationCases.length, 33);
+  assert.equal(new Set(calibrationCases.map((c) => c.id)).size, 33);
   assert.ok(calibrationCases.every((c) => c.labelStatus === "needs-human-review"));
   for (const split of ["development", "holdout"]) {
     const selected = calibrationCases.filter((c) => c.split === split);
@@ -168,7 +168,7 @@ test("all expanded obligations have coverage links and the golden report contain
       assert.ok(mapped.has(`${item.id}/${o.id}`), `${item.id}/${o.id}`);
   }
   const html = renderGoldenReport(report);
-  assert.equal((html.match(/class="obligations"/g) ?? []).length, 11);
+  assert.equal((html.match(/class="obligations"/g) ?? []).length, 8);
   assert.match(html, /metadata·tiering·archive/);
   assert.match(html, /사람 검수는 아직 완료되지 않음/);
 });

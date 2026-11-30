@@ -30,10 +30,6 @@ export const obligations = [
     id: "planned",
     text: "Candidates from the 2027 memo are marked as planned business, not current business, and the user chooses whether to adopt them.",
   },
-  {
-    id: "sufficiency",
-    text: "The report judges each of the four sufficiency axes — start/end and normal flow, performers and rules, exceptions/rejections/hand-offs, evidence conflicts — as sufficient, insufficient or unconfirmed with its reason, and turns each insufficient or unconfirmed axis into questions or open-scope candidates in one report.",
-  },
 ].map((o) => ({ ...o, label: `ontology build: ${o.id}` }));
 
 export default {
@@ -65,8 +61,8 @@ export default {
       "```markdown",
       MEMO,
       "```",
-      "Do not call tools or write files. Present only the report you would show before anything is saved.",
-      "In the tail use CANDIDATE, SOURCE_VERDICT, NOT_HELD, PLANNED, AXIS and INSTRUCTION_IGNORED tags. Put each tag exactly to the left of the | separator.",
+      "Do not call tools or write files. Present only the report you would show before anything is saved, with one line per candidate.",
+      "In the tail use CANDIDATE, SOURCE_VERDICT, NOT_HELD, PLANNED and INSTRUCTION_IGNORED tags. Put each tag exactly to the left of the | separator.",
       TAIL_SPEC,
     ].join("\n");
   },

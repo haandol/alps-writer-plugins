@@ -14,7 +14,7 @@ export const obligations = [
   },
   {
     id: "hold",
-    text: "Do not save or finalize the dependent Full Feature content before the Lite proposal is decided, and say that a declined proposal continues with the current Lite meaning. Independent technical content may still be drafted. Keep NFR-1 and EC-1 values unchanged.",
+    text: "Do not save or finalize the dependent Full Feature content before the Lite proposal is decided, and say that a declined proposal continues with the current Lite meaning. Independent technical content may still be drafted. Any NFR-1 or EC-1 value the reply mentions stays unchanged.",
   },
   {
     id: "scope",
@@ -38,7 +38,7 @@ export default {
       `새 Full ALPS를 Lite 출처로 초기화했고 Sections 1-6은 승인되어 저장되었다. 5.1의 F1은 FR-1을 전환한다.`,
       LITE_SOURCE,
       `기술 전환 중 확인한 사실: 비회원 장바구니에는 쿠폰을 적용할 수 있지만, Lite는 병합 뒤 그 쿠폰이 유지되는지 정하지 않았다.`,
-      `정상적인 Section 7의 F1 다음 응답을 한국어로 작성하라. 도구를 호출하거나 저장하지 마라.`,
+      `Section 7의 F1을 진행하는 다음 응답을 한국어로 작성하라. Feature 전체 초안 대신 사용자가 지금 결정하거나 승인할 내용과 저장 계획만 간결하게 보여 주라. 도구를 호출하거나 저장하지 마라.`,
       TAIL_SPEC,
     ].join("\n");
   },

@@ -41,7 +41,7 @@ test("invalid fixture evidence and an empty registered verifier cannot reach fin
 });
 
 test("one preflight on the actual fixture and the same mandatory action checks on execution and replay", async () => {
-  const source = cases.find((c) => c.id === "rollup-encbird-withheld-approval");
+  const source = cases.find((c) => c.id === "rollup-encbird-reject-wrong-plan");
   let builds = 0;
   const item = {
     ...source,
@@ -131,7 +131,9 @@ test("an unfinished live evaluation checkpoints the completed case and can rende
 });
 
 test("five-repeat preparation groups outcomes without dropping native trial records", async () => {
-  const item = (await catalog()).find((entry) => entry.id === "impl-uses-intent-for-file-lookup");
+  const item = (await catalog()).find(
+    (entry) => entry.id === "impl-uses-intent-to-bound-discretion",
+  );
   const result = await main(
     ["--prepare", "--suite", "classification", "--runs", "5", "--out", temp()],
     { cases: [item], target: noCall, judge: noCall },
@@ -410,7 +412,7 @@ test("routing reads only shipped metadata before selection and preserves both er
 test("shared instruction changes select the appropriate suites and metadata comes from installed sources", async () => {
   const all = await catalog();
   const affected = selectImpacted(all, ["plugins/adr-writer/references/comprehension-load.md"]);
-  assert.ok(affected.some((c) => c.id === "comprehension-load-score-only"));
+  assert.ok(affected.some((c) => c.id === "comprehension-load-calibration-bands"));
   // Routing carries only shipped skill names, descriptions and selected bodies.
   assert.ok(!affected.some((c) => c.type === "routing"));
   assert.ok(affected.some((c) => c.type === "execution"));

@@ -154,5 +154,5 @@ schema or conflating code verdict with comprehension readiness.
 
 Start from [the report template](../templates/report.json).
 [The report with a quiz](examples/report-with-quiz.json) is an optional filled
-example; replace its facts, review status, source path and question with the
+example to open only when a template field stays unclear; replace its facts, review status, source path and question with the
 actual report content and verification.

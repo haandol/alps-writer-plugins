@@ -46,3 +46,16 @@ test("routine regression names the current Sonnet where the sonnet alias would r
     "opus",
   );
 });
+
+test("target effort is fixed and a case cannot wait beyond the request cap", async () => {
+  const { AGENT_TIMEOUT_CAP_MS, caseTimeoutMs } = await import("../skills/run.mjs");
+  const defaults = parseSkillsArgs([]);
+  assert.equal(defaults.effort, "medium");
+  assert.equal(defaults.timeout * 1000, AGENT_TIMEOUT_CAP_MS);
+  assert.equal(parseSkillsArgs(["--effort", "low"]).effort, "low");
+  assert.throws(() => parseSkillsArgs(["--effort", "extreme"]), /--effort must be one of/);
+  assert.equal(caseTimeoutMs(defaults, { agentTimeoutMs: 900_000 }), AGENT_TIMEOUT_CAP_MS);
+  assert.equal(caseTimeoutMs(defaults, {}), AGENT_TIMEOUT_CAP_MS);
+  // An explicit longer run timeout stays the user's choice.
+  assert.equal(caseTimeoutMs({ timeout: 300 }, { agentTimeoutMs: 900_000 }), 300_000);
+});

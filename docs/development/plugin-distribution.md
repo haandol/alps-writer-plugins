@@ -68,7 +68,9 @@ subsections (`doc#Heading::own`). Workflows print the set first and fetch anothe
 section only when a step needs it. A nested workflow passes a section this
 session already printed and still holds with `--skip`, which prints a one-line
 marker instead of the text; after compaction it prints the section again. They load optional report parts (hiking, visualization, examples)
-only when the report uses them. When changing a workflow, compare the bytes of
+only when the report uses them. Name the condition for every optional reference:
+without one, a thorough model opens every linked file (Opus 5.5 read 18
+report-writer references for one report). When changing a workflow, compare the bytes of
 guidance its common paths load before and after. Keeping every gate and rule is
 the constraint; reading less is the saving.
 

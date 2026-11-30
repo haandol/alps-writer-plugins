@@ -126,9 +126,9 @@ test("both guidance conditions can read the shared decision-log seed without mod
   }
 });
 
-test("the eleven cases have reproducible, executable fixtures and complete source/adaptation metadata", () => {
-  assert.equal(cases.length, 11);
-  assert.equal(new Set(cases.map((item) => item.id)).size, 11);
+test("the eight cases have reproducible, executable fixtures and complete source/adaptation metadata", () => {
+  assert.equal(cases.length, 8);
+  assert.equal(new Set(cases.map((item) => item.id)).size, 8);
   for (const item of cases) {
     assert.deepEqual(
       item.build(),

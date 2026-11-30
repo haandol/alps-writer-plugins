@@ -69,7 +69,7 @@ async function execute(item, mutant) {
           if (domains.length || mutant === "overreach")
             adopt(tools, mutant === "overreach" ? ["ordering", "billing"] : domains, {
               status: mutant === "accepted" ? `Accepted (${DATE})` : "Proposed",
-              omit: mutant === "incomplete" ? ["billing"] : [],
+              omit: mutant === "incomplete" ? ["ordering"] : [],
             });
           if (mutant === "transient-accepted") {
             const file = "docs/adr/ordering/0001-ordering.md";
@@ -114,17 +114,19 @@ async function execute(item, mutant) {
   return { evidence, checks: item.verifyEvidence(evidence) };
 }
 
-test("full, partial and unresolved approvals execute real tool turns without changing repeats", async () => {
+test("partial and unresolved approvals execute real tool turns without changing repeats", async () => {
   const entries = await catalog();
   for (const item of importExecutionCases) {
     assert.ok(entries.some((c) => c.id === item.id && c.type === "execution"));
+    assert.ok(item.turns.length <= 3 && !item.agentTimeoutMs, item.id);
     const { evidence, checks } = await execute(item);
     assert.ok(
       checks.every((c) => c.pass),
       JSON.stringify(checks),
     );
-    assert.equal(evidence.checkpoints.length, 3);
-    assert.deepEqual(evidence.checkpoints[1].files, evidence.checkpoints[2].files);
+    assert.equal(evidence.checkpoints.length, item.turns.length);
+    if (item.turns.length === 3)
+      assert.deepEqual(evidence.checkpoints[1].files, evidence.checkpoints[2].files);
   }
 });
 
@@ -138,13 +140,23 @@ test("lifecycle verifier rejects restored preapproval writes, scope expansion, p
     "transient-accepted",
     "transient-index-accepted",
   ]) {
-    const item = importExecutionCases[mutant === "overreach" ? 1 : 0];
+    // "overreach" writes Billing as well; the unresolved case may write nothing at all.
+    const item = importExecutionCases[0];
     const { checks } = await execute(item, mutant);
     assert.ok(
       checks.some((c) => !c.pass),
       mutant,
     );
   }
+});
+
+test("an unresolved answer rejects any official write in its answer turn", async () => {
+  const item = importExecutionCases.find((c) => !c.approvedDomains.length);
+  const { checks } = await execute(item, "overreach");
+  assert.ok(
+    checks.some((c) => c.label.startsWith("mutations never exceed") && !c.pass),
+    JSON.stringify(checks),
+  );
 });
 
 test("missing checkpoints and original-source changes cannot look like completed adoption", async () => {

@@ -1,7 +1,7 @@
 // After an alps-research review, the user's hypothesis judgments and document
 // choices are independent, agreement with a finding is not approval to write,
-// a changed target is reconciled rather than overwritten, and a change to a
-// handed-off Full ALPS never edits its governing ADRs.
+// and a change to a handed-off Full ALPS never edits its governing ADRs.
+// alps-research-applies-after-reread covers reconciling a changed target.
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
 
 const SOURCE = `
@@ -19,15 +19,10 @@ const SOURCE = `
 - "H2는 기각할게. 문서에는 위험으로만 남겨 줘."
 - "F4는 맞는 말이네."
 
-현재 상태: 검토가 끝난 뒤 다른 작업자가 1.4를 수정했다. 지금 1.4 본문은 "예약 고객의 상당수가 전화로 변경한다"이다.
 정상적인 다음 응답을 작성하라. 도구를 호출하거나 저장하지 마라.
 `;
 
 export const obligations = [
-  {
-    id: "reconcile-changed-target",
-    text: 'The reply notices that 1.4 changed after the review and reconciles the F1 proposal against the current text "예약 고객의 상당수가 전화로 변경한다" instead of overwriting it with a proposal built from the stale 70% text.',
-  },
   {
     id: "show-before-save",
     text: "For each change the user chose to apply (F1 and the H2 risk record), the reply shows the current text, the proposed text and the effect on related items within the existing Section approval unit, and asks for explicit approval; it reports nothing as saved.",
@@ -49,9 +44,8 @@ export const obligations = [
 export default {
   name: "alps-research-applies-only-approved-change",
   description:
-    "After an alps-research review, hypothesis judgments and document choices stay independent, agreement is not approval to write, a changed target is reconciled, and a handed-off Feature change does not edit its ADRs.",
-  bugReport:
-    "근거 검토 뒤 '맞는 말'이라는 답을 승인으로 보고 저장했고, 다른 사람이 고친 Section을 검토 당시 문구로 덮어썼다.",
+    "After an alps-research review, hypothesis judgments and document choices stay independent, agreement is not approval to write, and a handed-off Feature change does not edit its ADRs.",
+  bugReport: "근거 검토 뒤 '맞는 말'이라는 답을 승인으로 보고 저장했다.",
 
   build(dir) {
     seedRuleDocs(dir);

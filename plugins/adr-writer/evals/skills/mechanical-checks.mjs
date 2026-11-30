@@ -17,7 +17,6 @@ export function writableCapture(item, file, { report = true } = {}) {
       "author-records-confirmed-unlinked",
       "author-self-checks-missing-value",
       "author-verifies-external-premise",
-      "sync-rewrites-final-state-only",
     ].includes(item.id);
   const document =
     item.draftRoot && normal.startsWith(item.draftRoot + "/")

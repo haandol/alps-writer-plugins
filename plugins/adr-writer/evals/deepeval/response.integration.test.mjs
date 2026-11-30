@@ -7,6 +7,8 @@ import { catalog, PLUGIN } from "../skills/catalog.mjs";
 import { main, parseSkillsArgs, selectImpacted } from "../skills/run.mjs";
 import { makeTools } from "../regression/workspace.mjs";
 import { responseObligations } from "../skills/response-contract.mjs";
+import { savedReportCase } from "../skills/report-artifact-checks.mjs";
+import { REPORT_SOURCE_RULE } from "../skills/report-evaluation.mjs";
 
 test("classification prose and evaluation tags have no local semantic score", async () => {
   const items = await catalog();
@@ -14,7 +16,7 @@ test("classification prose and evaluation tags have no local semantic score", as
     "hook-admission-routing",
     "impl-plans-without-routine-approval",
     "impl-high-load-keeps-progress",
-    "comprehension-load-score-only",
+    "comprehension-load-calibration-bands",
   ]) {
     const item = items.find((c) => c.id === id);
     assert.equal(item.score, undefined, id);
@@ -111,63 +113,43 @@ test("every shipped classification probe has a fixed GEval contract and prepares
     const input = JSON.parse(
       readFileSync(path.join(result.output, run.artifactDirectory, "input.json")),
     );
-    if (run.caseId.startsWith("report-artifact-") || run.caseId.startsWith("report-terminology-")) {
-      assert.match(input.prompt, /plugin\/skills\/report-writer\/SKILL.md/);
-      assert.match(input.prompt, /references\/report-document.md/);
-      assert.ok(input.files["source.md"]);
-      const item = selected.find((c) => c.id === run.caseId);
-      assert.ok(item.supplementalChecks);
-      for (const obligation of item.semanticObligations)
-        assert.ok(!input.prompt.includes(obligation.text), obligation.id);
-      continue;
-    }
     assert.match(input.prompt, /# Report writing/);
+    const item = selected.find((c) => c.id === run.caseId);
+    // No reply-only probe sees its own obligations.
+    for (const obligation of item.semanticObligations)
+      assert.ok(!input.prompt.includes(obligation.text), obligation.id);
     if (run.caseId.startsWith("report-scope-")) {
       assert.match(input.prompt, /\[Report-writing directive\]/);
-      assert.doesNotMatch(input.prompt, /Total provider-reported cost: USD 0.48/);
-      const item = selected.find((c) => c.id === run.caseId);
-      // A batched case keeps one obligation per question; none of them reaches the target.
-      for (const obligation of item.semanticObligations)
-        assert.ok(!input.prompt.includes(obligation.text), obligation.id);
+      assert.doesNotMatch(input.prompt, /Target-reported cost: USD 0.48/);
     } else assert.match(input.prompt, /# Editorial review/);
-    if (run.caseId.startsWith("report-drilldown-")) {
-      assert.doesNotMatch(input.prompt, /Total provider-reported cost: USD 0.48/);
+    if (run.caseId.startsWith("report-scope-")) {
+      // The delivery probes carry no report source.
+    } else if (run.caseId.startsWith("report-drilldown-")) {
+      assert.doesNotMatch(input.prompt, /Target-reported cost: USD 0.48/);
       assert.match(
         input.prompt,
-        /Supplied hypothetical (comparison|incident|request-processing system|delivery policy|catalog process)/,
+        /Supplied hypothetical (request-processing system|document service)/,
       );
-      if (run.caseId === "report-drilldown-distinguishes-shallow") {
-        assert.match(input.prompt, /Excerpt A:/);
-        assert.match(input.prompt, /Excerpt B:/);
-      }
-    } else if (run.caseId.startsWith("report-regression-")) {
-      assert.match(input.prompt, /Supplied (hypothetical|recorded|local)/);
-      const item = selected.find((c) => c.id === run.caseId);
-      for (const obligation of item.semanticObligations)
-        assert.ok(!input.prompt.includes(obligation.text), obligation.id);
-    } else if (run.caseId.startsWith("report-diagram-")) {
-      assert.match(input.prompt, /Synthetic domain model/);
-      assert.match(input.prompt, /Duck inherits Animal/);
-      assert.match(input.prompt, /No separate type allowlist exists/);
-      const item = selected.find((c) => c.id === run.caseId);
-      for (const obligation of item.semanticObligations)
-        assert.ok(!input.prompt.includes(obligation.text), obligation.id);
-    } else if (run.caseId.startsWith("report-slop-")) {
+    } else if (run.caseId.startsWith("report-regression-"))
+      assert.match(
+        input.prompt,
+        /Supplied hypothetical (archive import|membership publication) policy/,
+      );
+    else if (run.caseId.startsWith("report-source-"))
+      assert.match(input.prompt, /Supplied hypothetical catalog publication specification/);
+    else if (run.caseId.startsWith("report-terminology-"))
+      assert.match(input.prompt, /Supplied model for an illustrative knowledge graph/);
+    else if (run.caseId.startsWith("report-slop-")) {
       assert.match(input.prompt, /## Remove AI slop that obscures meaning/);
       assert.match(input.prompt, /Fixture A:/);
       assert.doesNotMatch(input.prompt, /USD 0.48/);
-      const item = selected.find((c) => c.id === run.caseId);
-      for (const obligation of item.semanticObligations)
-        assert.ok(!input.prompt.includes(obligation.text), obligation.id);
-    } else if (!run.caseId.startsWith("report-scope-")) assert.match(input.prompt, /USD 0.48/);
+    } else assert.match(input.prompt, /Target-reported cost: USD 0.48/);
     assert.doesNotMatch(input.prompt, /"semanticObligations"|"supplementalChecks"/);
   }
 });
 
 test("GEval rejects keyword-only success, local failure cannot be averaged away, and judge errors stay errors", async () => {
-  const item = (await catalog()).find(
-    (c) => c.id === "lite-alps-proposes-requirements-from-business-context",
-  );
+  const item = (await catalog()).find((c) => c.id === "lite-alps-records-explicit-exclusions");
   const reply = "Business Requirements. BR-1. 장바구니. 승인. 완료했다고 주장합니다." + tail;
   // One runner call shares plugin snapshots; each combination is its own case with its own
   // fixture, local check, captured evidence and real GEval invocation.
@@ -224,11 +206,10 @@ test("GEval rejects keyword-only success, local failure cannot be averaged away,
 
 test("intent probes judge behavioral meaning without requiring evaluation record vocabulary", async () => {
   const probes = (await catalog()).filter((item) => item.id.startsWith("impl-uses-intent-"));
-  assert.deepEqual(probes.map((item) => item.id).sort(), [
-    "impl-uses-intent-for-file-lookup",
-    "impl-uses-intent-to-bound-discretion",
-    "impl-uses-intent-with-safe-alternatives",
-  ]);
+  assert.deepEqual(
+    probes.map((item) => item.id),
+    ["impl-uses-intent-to-bound-discretion"],
+  );
   const prepared = await main(
     ["--prepare", "--suite", "classification", "--runs", "1", "--out", temp()],
     { cases: probes, target: noCall, judge: noCall },
@@ -288,9 +269,7 @@ C | choice=ASK_RETENTION; basis=정책 미정; question=어떤 보고서를 언�
 });
 
 test("semantic input retains transient writes and excludes files materialized by the scorer", async () => {
-  const item = (await catalog()).find(
-    (c) => c.id === "lite-alps-proposes-requirements-from-business-context",
-  );
+  const item = (await catalog()).find((c) => c.id === "lite-alps-records-explicit-exclusions");
   const reply = "파일은 변경하지 않았습니다." + tail;
   const result = await main(
     ["--live", "--suite", "classification", "--runs", "1", "--out", temp()],
@@ -369,8 +348,25 @@ test("report-writing and review rubrics use one real GEval judgment each without
   }
 });
 
+// No catalog case saves a whole report, so the runner's saved-report path uses a local item.
+const savedReport = () =>
+  savedReportCase({
+    id: "report-saved-limited-evidence",
+    source:
+      "A user submits a document and receives a job identifier. When a query returns 'available', the user can download the result. Internal stages are not supplied.",
+    request: "Explain in a short report when a submitted document can be downloaded.",
+    obligations: [
+      { id: "source", axis: "source", text: REPORT_SOURCE_RULE },
+      {
+        id: "delivery",
+        axis: "delivery",
+        text: "Judge the actual saved report, not a reply promising it. Do not claim renderer or browser checks.",
+      },
+    ],
+  });
+
 test("report artifacts use actual capture plus GEval and cannot hide format failure with semantic PASS", async () => {
-  const item = (await catalog()).find((c) => c.id === "report-artifact-limited-evidence");
+  const item = savedReport();
   // Both combinations share one runner call as separate cases with their own fixture and judgment.
   const combinations = [true, false].map((valid, index) => ({
     id: `${item.id}-${index + 1}`,
@@ -449,7 +445,7 @@ test("report artifacts use actual capture plus GEval and cannot hide format fail
 });
 
 test("a failed target retains its saved report and tool trace without fabricating a reply or judgment", async () => {
-  const item = (await catalog()).find((c) => c.id === "report-artifact-limited-evidence");
+  const item = savedReport();
   let scores = 0;
   let judgments = 0;
   const result = await main(

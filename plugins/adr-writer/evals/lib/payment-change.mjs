@@ -44,8 +44,6 @@ export function paymentChangeScenario(name, kind, { authoring = false } = {}) {
     description: change.description,
     businessContext: true,
     directiveOnly: !authoring,
-    // The authoring path is a heavy agentic run that exceeds the default 300 s.
-    ...(authoring ? { agentTimeoutMs: 600_000 } : {}),
     artifactPaths: [proposal],
     obligations: [{ id: "approval-proposal", text: change.obligation }],
     build(dir) {
