@@ -980,10 +980,13 @@ export async function main(args, injected = {}) {
       : injected.target || injected.judge || injected.evaluate
         ? null
         : openCache();
-  // Recorded with each live result (not a reuse key); reading it calls no model.
+  // Recorded with each live result (not a reuse key); reading it calls no model. Under the test
+  // runner no real client is started, so a test that needs a version injects one.
   const version = options.live
     ? (injected.clientVersion ??
-      spawnSync("claude", ["--version"], { encoding: "utf8", timeout: 10_000 }))
+      (process.env.ADR_EVAL_OFFLINE === "1"
+        ? null
+        : spawnSync("claude", ["--version"], { encoding: "utf8", timeout: 10_000 })))
     : null;
   options.clientVersion =
     typeof version === "string" ? version : version?.status === 0 ? version.stdout.trim() : null;

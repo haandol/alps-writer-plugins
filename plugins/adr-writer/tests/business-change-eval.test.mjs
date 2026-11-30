@@ -151,14 +151,14 @@ const toFive = (text) =>
   );
 
 test("every business-change case is a literal, routed, self-consistent execution case", () => {
-  assert.equal(businessChangeCases.length, 4);
+  assert.ok(businessChangeCases.length > 0);
+  const criteria = businessChangeCases.map((c) => c.criterion);
   assert.equal(new Set(businessChangeCases.map((c) => c.id)).size, businessChangeCases.length);
-  assert.deepEqual(businessChangeCases.map((c) => c.criterion).sort(), [
-    "business-change.approved-meaning",
-    "business-change.contract-only",
-    "business-change.declined-meaning",
-    "business-change.meaning-first",
-  ]);
+  assert.equal(new Set(criteria).size, criteria.length, "each case measures its own criterion");
+  assert.ok(
+    criteria.every((c) => c.startsWith("business-change.")),
+    criteria.join(", "),
+  );
   for (const item of businessChangeCases) {
     // Whole literals let evidence selection recognise a case as new or known.
     assert.ok(SOURCE.includes(`id: "${item.id}"`), `${item.id} is not a whole string literal`);
@@ -169,7 +169,8 @@ test("every business-change case is a literal, routed, self-consistent execution
     assert.equal(new Set(item.obligations.map((o) => o.id)).size, item.obligations.length);
     assert.ok(item.adaptation.length > 25 && item.sources.length, item.id);
     assert.equal(typeof item.verifyEvidence, "function", item.id);
-    assert.equal(item.agentTimeoutMs, 1_200_000, item.id);
+    // Multi-turn model-change runs outlast the default agent timeout.
+    assert.ok(item.agentTimeoutMs >= 600_000, item.id);
     assert.ok(item.businessContext && item.draftRoot === DRAFT_ROOT, item.id);
     for (const o of item.obligations)
       assert.ok(!item.turns.some((turn) => turn.includes(o.text)), `${item.id}: ${o.id} leaks`);

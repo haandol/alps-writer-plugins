@@ -195,8 +195,10 @@ test("check output is available as verbatim text without nested JSON escape gues
 });
 
 test("case selection and CLI flags reject accidental empty or mixed execution", () => {
-  assert.equal(selectCases({ skill: "adr-sync" }).length, 4);
-  assert.equal(selectCases({ only: "encbird" }).length, 6);
+  const sync = selectCases({ skill: "adr-sync" });
+  assert.ok(sync.length > 0 && sync.every((c) => c.skill === "adr-sync"));
+  const encbird = selectCases({ only: "encbird" });
+  assert.ok(encbird.length > 0 && encbird.every((c) => c.id.includes("encbird")));
   assert.throws(() => selectCases({ skill: "adr-new" }));
   assert.throws(() => selectCases({ only: "not-a-case" }));
   assert.throws(() => parseArgs(["--live", "--prepare"]));

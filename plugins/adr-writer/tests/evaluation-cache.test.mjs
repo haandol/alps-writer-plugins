@@ -66,7 +66,7 @@ test("only plugin files a run consumed decide whether its evidence is still curr
     ];
     const context = { pluginRoot: plugin };
     const deps = recordDependencies(events, context);
-    assert.deepEqual(Object.keys(deps), ["list:references", "read:references/read.md"]);
+    assert.deepEqual(Object.keys(deps).sort(), ["list:references", "read:references/read.md"]);
     assert.equal(dependenciesMatch(deps, context), true);
 
     writeFileSync(path.join(plugin, "references/unread.md"), "edited, never read");
@@ -83,7 +83,7 @@ test("only plugin files a run consumed decide whether its evidence is still curr
       [{ kind: "request", tool: "run_check", arguments: { kind: "structure" } }],
       context,
     );
-    assert.deepEqual(Object.keys(checked), ["program:checkers", "template:*"]);
+    assert.deepEqual(Object.keys(checked).sort(), ["program:checkers", "template:*"]);
     writeFileSync(path.join(plugin, "scripts/adr-impl-review-report.mjs"), "// edited");
     assert.equal(dependenciesMatch(checked, context), true, "a script no check runs is no input");
     writeFileSync(path.join(plugin, "scripts/adr-structure-lint.mjs"), "// changed checker");

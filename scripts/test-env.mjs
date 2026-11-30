@@ -8,6 +8,9 @@
 //   starts runs automatic maintenance or garbage collection.
 // - A shipped script must run with no package installed, so no Bun a test starts may
 //   install one on the fly.
+// - Live evaluations call real models and cost money, so they never run under the test
+//   runner: the eval invokers refuse a real model CLI or Bedrock client while
+//   ADR_EVAL_OFFLINE is set, and a test injects its target instead.
 process.env.TZ ??= "UTC";
 process.env.BUN_OPTIONS = [process.env.BUN_OPTIONS, "--no-install"].filter(Boolean).join(" ");
 process.env.GIT_CONFIG_PARAMETERS = [
@@ -17,3 +20,4 @@ process.env.GIT_CONFIG_PARAMETERS = [
 ]
   .filter(Boolean)
   .join(" ");
+process.env.ADR_EVAL_OFFLINE = "1";

@@ -197,3 +197,24 @@ test("actual GEval can use Bedrock transport and the report names the selected p
   assert.match(html, /us.openai.gpt-6.1-sol/);
   assert.doesNotMatch(html, /어댑터가 기존 Claude Code 제공자 설정을 사용/);
 });
+
+test("under the test runner the real Bedrock client is refused, an injected one still runs", async () => {
+  assert.equal(process.env.ADR_EVAL_OFFLINE, "1", "scripts/test-env.mjs sets the guard");
+  await assert.rejects(
+    invokeBedrock({ prompt: "judge this", profile: "default", region: "us-east-1" }),
+    /disabled under the test runner/,
+  );
+  let sent = 0;
+  const result = await invokeBedrock({
+    prompt: "judge this",
+    profile: "default",
+    region: "us-east-1",
+    clientFactory: () => ({
+      send: async () => {
+        sent++;
+        return { output: { message: { content: [{ text: "ok" }] } }, usage: {} };
+      },
+    }),
+  }).catch((error) => error);
+  assert.equal(sent, 1, `an injected client is used: ${result?.message ?? "sent"}`);
+});

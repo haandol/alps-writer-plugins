@@ -1,4 +1,16 @@
 import { spawn, spawnSync } from "node:child_process";
+import path from "node:path";
+
+// The test runner sets ADR_EVAL_OFFLINE=1 (scripts/test-env.mjs): a test that forgets to inject its
+// target must fail instead of starting a model CLI and spending money.
+const MODEL_CLIS = new Set(["claude", "codex"]);
+
+/** True when `command` would start a real model CLI while live evaluation is disabled. */
+export function liveModelBlocked(command, env = process.env) {
+  if (env.ADR_EVAL_OFFLINE !== "1") return false;
+  const program = String(command).trim().split(/\s+/)[0] ?? "";
+  return MODEL_CLIS.has(path.basename(program));
+}
 
 /** Run a target in its own process group and finish cancellation before releasing its worker. */
 export function runAgentProcess(
@@ -6,6 +18,12 @@ export function runAgentProcess(
   args,
   { cwd, env, shell = false, input, timeoutMs, stdoutLimit, stderrLimit },
 ) {
+  if (liveModelBlocked(command))
+    return Promise.reject(
+      new Error(
+        `${command}: live model calls are disabled under the test runner (ADR_EVAL_OFFLINE=1); inject a target, or run the eval outside bun test`,
+      ),
+    );
   const started = performance.now();
   return new Promise((resolve) => {
     const windows = process.platform === "win32";

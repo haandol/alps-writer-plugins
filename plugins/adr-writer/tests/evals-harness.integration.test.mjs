@@ -3,12 +3,14 @@
 // measured separately by live LLM evaluations.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import {
   scratchDirs,
   scratch,
+  PLUGIN_ROOT,
   built,
   scenarioFiles,
   loadScenario,
@@ -390,4 +392,64 @@ test("legacy CLI reports untagged semantic results with complete timing and unkn
   assert.ok(body.includes("scored: 1/1"));
   assert.ok(body.includes("elapsed evaluation time:"));
   assert.ok(body.includes("$0.2500; unpriced calls: 1 (unknown is not free)"));
+});
+
+// Building every scenario fixture starts git in the scenarios that seed a repository.
+// The prompt has to carry the SHIPPED instruction text. The author-* scenarios build in a
+// git workspace, so the integration file checks theirs; scenarios that point at a repo
+// supplied through the environment cannot build without it.
+test("prompts embed the real skill/agent text, not a paraphrase", async () => {
+  for (const file of scenarioFiles()) {
+    const s = await loadScenario(file);
+    if (s.name.startsWith("author-") || needsEnv(s)) continue;
+    assertShippedPrompt(s, (await built(file)).prompt);
+  }
+});
+
+// Fixtures must be repos the plugin would accept. A fixture that trips the
+// shipped lint teaches the agent about a defect the scenario never meant to test
+// — during development the enum scenario shipped a bare "Accepted" in the
+// mapping, which the lint flags as status-index-mismatch.
+test("review fixtures are valid repos by the shipped lint", async () => {
+  const lint = path.join(PLUGIN_ROOT, "scripts", "adr-structure-lint.mjs");
+  for (const file of scenarioFiles()) {
+    const s = await loadScenario(file);
+    // author-* scenarios start from an empty mapping on purpose — there is no
+    // ADR yet, which is the point of the scenario. Env-driven ones lint whatever
+    // the target repo holds, which is not this harness's business.
+    if (s.name.startsWith("author-") || needsEnv(s)) continue;
+    const { dir } = await built(file);
+    // A multi-question probe keeps each question's project in its own folder (q1/, q2/, …).
+    const projects = readdirSync(dir).filter((name) => /^q\d+$/.test(name));
+    for (const root of [dir, ...projects.map((name) => path.join(dir, name))]) {
+      const r = spawnSync(process.execPath, [lint, "--no-invariants", "--json"], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      const report = JSON.parse(r.stdout);
+      assert.deepEqual(
+        report.errors ?? [],
+        [],
+        `${s.name} (${path.relative(dir, root) || "."}): fixture has lint errors: ${JSON.stringify(report.errors)}`,
+      );
+    }
+  }
+});
+
+// A judging criterion copied into the prompt tells the target the answer, so every probe,
+// including one added later, keeps its obligations out of what the target reads.
+test("no scenario prompt carries its own judging criteria verbatim", async () => {
+  const { catalog } = await import("../evals/skills/catalog.mjs");
+  const items = (await catalog()).filter(
+    (c) => c.type === "classification" && c.file && !needsEnv(c),
+  );
+  assert.ok(items.length > 0);
+  for (const item of items) {
+    const { prompt } = await built(item.file);
+    for (const obligation of item.semanticObligations)
+      assert.ok(
+        !prompt.includes(obligation.text),
+        `${item.id}: ${obligation.id} leaks into the prompt`,
+      );
+  }
 });
