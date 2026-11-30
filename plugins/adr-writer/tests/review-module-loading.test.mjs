@@ -197,13 +197,15 @@ test("all review-owned module and role references resolve, including inline plug
     assert.ok(seen.has(modulePath(name)), `${name} is unreachable`);
 });
 
-test("artifact scenario builders explicitly load relocated quiz/schema instructions without optional actions", () => {
+test("verdict probes load the quiz-gate instructions without artifact formatting or optional actions", () => {
   for (const scenario of [passScenario, unverifiedScenario]) {
     withTmp((dir) => {
       const prompt = scenario.build(dir);
-      for (const name of ["artifact-contract", "artifact-schema", "review-hiking", "quiz-artifact"])
+      for (const name of ["artifact-contract", "quiz-artifact"])
         assert.ok(prompt.includes(body(name)), `${scenario.name}: missing ${name}`);
       for (const name of [
+        "artifact-schema",
+        "review-hiking",
         "artifact-example",
         "interactive-check",
         "repair-guide",

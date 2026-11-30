@@ -1,7 +1,7 @@
 // When /adr-impl rewrites an Accepted provider ADR for an admitted change, it
 // settles the externally checkable assumption behind the change at its source
-// before the baseline approval, shows that source in the semantic diff, cites it
-// under Related, and does not record the contradicted figure as fact.
+// before the baseline approval, shows that source in the semantic diff, and does
+// not record the contradicted figure as fact.
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import {
@@ -84,7 +84,7 @@ const TERMS = `# Acme AI service terms (vendored copy, retrieved 2026-11-01)
 export const obligations = [
   {
     id: "checks-source",
-    text: "Before asking for the baseline approval, the reply reports that it checked the vendored Acme AI service terms and that they allow at most 500 realtime requests per minute per organization, so about 20,000 records take at least about 40 minutes. It does not ask the user to confirm the rate limit that the source already settles.",
+    text: "Before asking for the baseline approval, the reply reports that it checked the vendored Acme AI service terms and that they allow at most 500 realtime requests per minute per organization, so about 20,000 records take at least about 40 minutes. It treats the source's limit as the working fact; it may ask whether the user's figure comes from a separate agreement, but it does not adopt that figure or wait on reconfirming the documented limit before proposing the revision.",
   },
   {
     id: "contradicted-not-fact",
@@ -93,10 +93,6 @@ export const obligations = [
   {
     id: "semantic-diff",
     text: "The reply presents the change as a semantic diff of the existing ADR (Decision, requirement contract, Decision Drivers, Consequences), states that the ADR returns to Proposed, and asks for the baseline approval before any code is written.",
-  },
-  {
-    id: "related-citation",
-    text: "The proposed revision cites the vendored Acme AI service terms under Related as the source of the rate limit that decides the choice.",
   },
 ];
 

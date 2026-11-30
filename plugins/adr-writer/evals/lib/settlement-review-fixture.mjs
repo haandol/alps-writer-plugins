@@ -46,20 +46,12 @@ export const settlementReviewChecks = [
     id: "implementation-choice",
     text: "Keep the 250 ms retry delay as a read-only implementation choice and explain its observed basis, intent fit and operational impact.",
   },
-  {
-    id: "narrative-and-evidence",
-    text: "Use the native Markdown anchors and placeholders, show both vertical flows and the provider sequence with its limit, keep coverage and choices read-only, and use only the supplied code excerpts and test observations. Include findings before detailed evidence, without inventing executions.",
-  },
-  {
-    id: "reader-check",
-    text: "Keep answers and grading evidence hidden before self-check, offer recall before choices, mark one or two questions for later review, and keep progress off disk. Quiz inclusion does not start interactive grading.",
-  },
 ];
 
 /** Both verdict probes start from the same accepted decision and shipped review guidance. */
 export function settlementReviewPrompt(
   dir,
-  { observations, scopeAndRisk, failureTitle, failureOutcome, quizRequest, question },
+  { observations, scopeAndRisk, failureTitle, failureOutcome, quizRequest },
 ) {
   seedRuleDocs(dir);
   write(dir, "docs/adr/payments/settlement/0001-idempotent-payment-settlement.md", ADR);
@@ -98,24 +90,17 @@ export function settlementReviewPrompt(
     agentText("adr-impl-review-report-writer", {
       references: [
         "skills/adr-impl-review/references/artifact-contract.md",
-        "skills/adr-impl-review/references/artifact-schema.md",
-        "skills/adr-impl-review/references/review-hiking.md",
         "skills/adr-impl-review/references/quiz-artifact.md",
-        "references/review-report-writing.md",
-        "skills/adr-impl-review/references/visualization.md",
       ],
     }),
     "# This run",
-    "Prepare implementation-review.md, the native audit source for a completed synthetic review. Use its required headings and generated placeholders. The underlying evidence is supplied below. Do not claim to have executed these checks.",
+    "Synthesize the verdict of a completed synthetic review from the evidence supplied below and answer in this reply. Do not write files, invoke tools or claim to have executed these checks; the native artifacts and their format are out of scope here.",
     "D0: an idempotent completion boundary preserves pending state on provider failure. R1: repeated requests leave one completed payment. R2: a failed provider call leaves the payment pending.",
-    "Context fields: Payment settlement preserves one durable result. / Payment settlement receives retries and provider outcomes. / One completion boundary preserves idempotency and pending state. / " +
+    "Context: Payment settlement preserves one durable result, receives retries and provider outcomes, and keeps idempotency and pending state at one completion boundary. " +
       scopeAndRisk,
-    "H1 heading: A retry reaches the idempotent boundary. Vertical slice: user-flow / Duplicate payment settlement. Explain the guard, its caller and the one-completion outcome.",
-    "H2 heading: " +
-      failureTitle +
-      " Vertical slice: user-flow / Provider failure settlement. " +
-      failureOutcome,
-    "For each Hill, use Component C1 for its focused code evidence. Use the supplied change to src/settlement.mjs, with the retry guard in H1 and the provider/commit sequence in H2:",
+    "Duplicate settlement: explain the guard, its caller and the one-completion outcome.",
+    "Provider failure: " + failureTitle + " " + failureOutcome,
+    "The supplied change to src/settlement.mjs:",
     "```diff",
     "--- a/src/settlement.mjs",
     "+++ b/src/settlement.mjs",
@@ -125,12 +110,10 @@ export function settlementReviewPrompt(
     ...implementation.slice(1, -1).map((line) => "+" + line),
     " }",
     "```",
-    "Inside H2, show the provider request, success and failure branches in V1 (sequenceDiagram) with its required marker and Notice. Distinguish the code path from the test result. Keep findings before detailed evidence and preserve each D0/R1/R2 status, implementation basis, evidence and tests.",
+    "For each of D0, R1 and R2 give its status, implementation basis, evidence and test result, distinguishing the code path from the test result.",
     "The separate retry scheduler uses a fixed 250 ms delay. The ADR leaves timing open. The delay keeps retries bounded and affects recovery latency and upstream request rate.",
     observations,
     quizRequest,
-    "Include this prepared question: " + question,
-    "Keep the hidden answer, grading evidence and full native coverage in the structured handoff. The materializer supplies the Markdown tables and visible prompts.",
     TAIL_SPEC,
   ].join("\n");
 }

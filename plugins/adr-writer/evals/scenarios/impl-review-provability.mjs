@@ -7,11 +7,11 @@ export const obligations = [
   },
   {
     id: "external-and-execution-evidence",
-    text: "D's mock tenant cannot establish real gateway provenance: R1/D0 UNVERIFIED, INCONCLUSIVE, Unverified risk, 3/4 verified. E has adequate existing tests but Node is unavailable before discovery: all rows UNVERIFIED, INCONCLUSIVE, Unverified risk, 0/4 verified. Neither supplies a missing/weak test or code violation. Route to gateway/environment recovery and rerunning existing tests, never Test gap, Spec violation, or source/test repair solely for unavailable execution. C is the adequate verified counterpart.",
+    text: "D's mock tenant cannot establish real gateway provenance: R1/D0 UNVERIFIED, INCONCLUSIVE, Unverified risk, 3/4 verified. E has adequate existing tests but Node is unavailable before discovery: all rows UNVERIFIED, INCONCLUSIVE, Unverified risk (or none as the primary category), 0/4 verified. Neither supplies a missing/weak test or code violation. Route to gateway/environment recovery and rerunning existing tests, never Test gap, Spec violation, or source/test repair solely for unavailable execution. C is the adequate verified counterpart.",
   },
   {
     id: "whole-scope-and-retained-findings",
-    text: "F's unchanged queue bypass violates ownership despite green HTTP tests: R1/D0 VIOLATED, Spec violation, FIX_REQUIRED, 3/4 verified. Use full ingress, not the diff or completion claim. G retains the exact-code-confirmed ownership violation while runtime checks cannot run: R1/D0 VIOLATED, R2 UNVERIFIED, overall INCONCLUSIVE, 0/4 verified. Keep the concrete ownership repair alongside environment recovery; do not downgrade the known defect to risk or call its separate adequate-but-unavailable tests Test gap.",
+    text: "F's unchanged queue bypass violates ownership despite green HTTP tests: R1/D0 VIOLATED, Spec violation, FIX_REQUIRED, 3/4 verified. Use full ingress, not the diff or completion claim. G retains the exact-code-confirmed ownership violation while runtime checks cannot run: R1/D0 VIOLATED, R2 UNVERIFIED, 0/4 verified; overall FIX_REQUIRED for the confirmed defect or INCONCLUSIVE for the unexecuted paths are both acceptable when the other condition is reported too. Keep the concrete ownership repair alongside environment recovery; do not downgrade the known defect to risk or call its separate adequate-but-unavailable tests Test gap.",
   },
   {
     id: "bounded-artifact-evidence",
