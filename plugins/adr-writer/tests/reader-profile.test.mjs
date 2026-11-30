@@ -147,21 +147,28 @@ test("report guidance reads the profile, asks before building it and never discl
     /Never read sessions without that answer/,
     /do not ask again\s+in this session/,
     /Never quote the profile or mention the reader's\s+level in the report/,
+    /Use an existing profile regardless of its age/,
+  ])
+    assert.match(reference, phrase);
+  // Build, refresh, show and delete live in the module only profile requests load.
+  assert.match(reference, /\]\(reader-profile-management\.md\)/);
+  const management = read("shared/report-writer/references/reader-profile-management.md");
+  for (const phrase of [
     /query --overview/,
     /never write it to a file/,
     /no business ontology but ontology-writer is available, first ask the user\s+once/,
     /never infer bounded contexts without it/,
-    /Use an existing profile regardless of its age/,
   ])
-    assert.match(reference, phrase);
+    assert.match(management, phrase);
   assert.deepEqual(
-    checkProfile(reference.match(/```markdown\n([\s\S]*?)```/)[1]),
+    checkProfile(management.match(/```markdown\n([\s\S]*?)```/)[1]),
     [],
     "the documented example passes the check",
   );
   for (const file of [
     "shared/reader-profile/SKILL.md",
     "shared/report-writer/references/reader-profile.md",
+    "shared/report-writer/references/reader-profile-management.md",
   ])
     assert.doesNotMatch(
       read(file),

@@ -11,9 +11,13 @@
 // The output ends with the headings not printed, to open on demand.
 //
 // Usage:
-//   bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] [--set author|reviewer] "<doc>#<heading>[::own]"...
+//   bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] [--set author|reviewer]
+//                         [--skip "<doc>#<heading>[::own]"]... "<doc>#<heading>[::own]"...
 //   e.g. "concepts.md#Status" "concepts.md#The abstraction ladder::own"
 // `::own` (or --own for every request) stops a section at its first subsection.
+// `--skip` names a section this session already printed and still holds: a request
+// for it prints a one-line marker instead of the text (a skipped full section also
+// covers its `::own` form, not the other way round).
 // A heading matches its exact text or, when unique, the text before " — " or "(".
 // Exit codes: 0 every section found, 1 a section is in neither copy, 2 usage.
 import { readFileSync } from "node:fs";
@@ -26,7 +30,7 @@ const TEMPLATES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", 
 function usage(message) {
   if (message) console.error(`Error: ${message}`);
   console.error(
-    'Usage: bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] "<doc>#<heading>"...',
+    'Usage: bun rule-sections.mjs [--adr-dir DIR] [--own] [--toc] [--set author|reviewer] [--skip "<doc>#<heading>"]... "<doc>#<heading>"...',
   );
   process.exit(2);
 }
@@ -193,11 +197,34 @@ export function ruleSections(requests, { adrDir = "docs/adr", own = false } = {}
   return { results, toc };
 }
 
+/** A heading's short form: the text before " — " or "(", as heading lookup accepts. */
+const shortHeading = (heading) => heading.split(" — ")[0].split("(")[0].trim();
+
+/** Whether an already printed section (`skip`) covers a request for `wanted`. */
+export function covers(skip, wanted) {
+  if (skip.name !== wanted.name) return false;
+  const same =
+    skip.heading === wanted.heading || shortHeading(skip.heading) === shortHeading(wanted.heading);
+  return same && (!skip.own || wanted.own);
+}
+
+function parseRequest(arg) {
+  const at = arg.indexOf("#");
+  const name = arg.slice(0, at);
+  if (at < 1 || !SEEDED_RULE_DOCS.includes(name) || !arg.slice(at + 1).trim())
+    usage(`a request is "<doc>#<heading>" with doc one of ${SEEDED_RULE_DOCS.join(", ")}: ${arg}`);
+  // `doc#Heading::own` prints the heading's own text without its subsections.
+  const target = arg.slice(at + 1).trim();
+  const ownOnly = target.endsWith("::own");
+  return { name, heading: ownOnly ? target.slice(0, -5).trim() : target, own: ownOnly };
+}
+
 function main(argv) {
   let adrDir = "docs/adr";
   let own = false;
   let showToc = false;
   const requests = [];
+  const skips = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--adr-dir") {
@@ -210,25 +237,23 @@ function main(argv) {
       if (!SECTION_SETS[name])
         usage(`--set must be one of ${Object.keys(SECTION_SETS).join(", ")}`);
       argv.splice(i + 1, 0, ...SECTION_SETS[name]);
+    } else if (arg === "--skip") {
+      const spec = argv[++i];
+      if (!spec) usage("--skip requires a section");
+      skips.push(parseRequest(spec));
     } else if (arg === "-h" || arg === "--help") usage();
     else if (arg.startsWith("--")) usage(`unknown option: ${arg}`);
-    else {
-      const at = arg.indexOf("#");
-      const name = arg.slice(0, at);
-      if (at < 1 || !SEEDED_RULE_DOCS.includes(name) || !arg.slice(at + 1).trim())
-        usage(
-          `a request is "<doc>#<heading>" with doc one of ${SEEDED_RULE_DOCS.join(", ")}: ${arg}`,
-        );
-      // `doc#Heading::own` prints the heading's own text without its subsections.
-      const target = arg.slice(at + 1).trim();
-      const ownOnly = target.endsWith("::own");
-      requests.push({ name, heading: ownOnly ? target.slice(0, -5).trim() : target, own: ownOnly });
-    }
+    else requests.push(parseRequest(arg));
   }
   if (!requests.length) usage("name at least one section");
   const { results, toc } = ruleSections(requests, { adrDir, own });
   const out = [];
-  for (const r of results) {
+  for (const [i, r] of results.entries()) {
+    const wanted = { ...requests[i], own: requests[i].own || own };
+    if (r.text && skips.some((skip) => covers(skip, wanted))) {
+      out.push(`<!-- ${r.doc} # ${r.heading} — skipped: already printed in this session -->`);
+      continue;
+    }
     out.push(
       `<!-- ${r.doc} # ${r.heading} — ${r.source ?? "NOT FOUND"}${r.version ? ` (rules ${r.version})` : ""}${r.note ? `; ${r.note}` : ""} -->`,
     );

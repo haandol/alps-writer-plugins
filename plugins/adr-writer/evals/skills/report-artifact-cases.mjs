@@ -28,6 +28,8 @@ function caseId(item) {
 export const reportArtifactCases = reportProcessFixtures.map((item) => ({
   id: caseId(item),
   name: caseId(item),
+  // A whole saved report; Opus 5.5 ran past 300 s on all three on 2026-11-30.
+  agentTimeoutMs: 600_000,
   title: `실제 보고서 저장 · ${item.title}`,
   description: item.title,
   type: "classification",

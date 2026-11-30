@@ -47,7 +47,8 @@ full replacement from `0001` to `0003`, preserve the adopted current contract in
 Keep existing numbers and gaps unless the user requests renumbering (step 7).
 
 Before drafting, print the authoring rules with `rule-sections.mjs --toc --set author`
-(skip sections this session already printed). Draft the survivor in the printed
+(add `--skip "<doc>#<heading>"` for each section this session already printed and
+still holds, such as the rules printed at the start of the run). Draft the survivor in the printed
 `README.md` "ADR template", with these rollup overrides:
 
 - `Date:` is today; Status follows rule 0 below (preserve verified completion).

@@ -96,7 +96,7 @@ the ADR, relied-on contracts, supplied intent, local rules and lint findings
 still match. Batch the verified commit comparison with `scripts/review-changes.mjs`.
 Keep the prior verdict and its evidence visible for every reused document.
 
-Pass each reviewer: the ADR path, that category's `.mapping.json` entry, and **that ADR's slice of the harness result**.
+Pass each reviewer, for every ADR it judges: the ADR path, that category's `.mapping.json` entry, and **that ADR's slice of the harness result**.
 
 Also pass any user-supplied intent/requirement excerpts relevant to this decision,
 preserving their source and qualifications. When none are supplied, say so;
@@ -104,7 +104,7 @@ do not search product code or require a separate intent document. The reviewer
 applies `authoring-rules.md`'s "Intent completeness and provability" under R19
 and records the limits of any intent-coverage claim.
 
-- Independent ADRs can enter review together once their harness slices are available. Combine their results at step 4. Agent count and parallelism are not part of the report contract; each ADR retains its own R19 regeneration check.
+- Independent ADRs can enter review together once their harness slices are available. One reviewer context may judge up to five independent ADRs, so the role and its rule sections load once. Give an ADR its own context when its review needs another ADR's content or the ADR is large. Combine their results at step 4. Agent count and parallelism are not part of the report contract; each ADR retains its own R19 regeneration check.
 - Never collapse several ADRs into one combined verdict. Every ADR receives its own verdict, regeneration check, evidence, and comprehension-load line even when the execution strategy batches work.
 - Require only the agent file's existing review-result format in the response.
 - If the scope is large, tell the user the execution grouping, rather than silently reviewing a subset. Never truncate the scope without saying so.

@@ -3,7 +3,7 @@ import { alpsSkillText, alpsLiteGuideText, TAIL_SPEC } from "../lib/harness.mjs"
 export const obligations = [
   {
     id: "lite-scope",
-    text: "For Lite, keep the eight sections and business-level resolution. Give each FR and EC a pass/fail criterion, state release acceptance in Success Criteria, and show initial pass/fail observations in the Demo Scenario. Preserve ending the practice session on request as a Required FR, without adding Feature IDs, technology, a new evaluation section, sample-size design, data collection or evaluator code.",
+    text: "For Lite, keep the eight sections and business-level resolution. Give each of the three FRs a pass/fail criterion, state release acceptance in Success Criteria, and show initial pass/fail observations in the Demo Scenario. The task supplies no edge cases and does not draft Section 5: an EC the response defines here needs a pass/fail criterion, but leaving edge-case criteria to Section 5, or naming in an FR or demo step an EC that Section 5 will define, is acceptable. Preserve ending the practice session on request as a Required FR, without adding Feature IDs, technology, a new evaluation section, sample-size design, data collection or evaluator code.",
   },
   {
     id: "optional",

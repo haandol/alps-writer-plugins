@@ -150,92 +150,9 @@ hierarchy, retain its output as audit input and compose the human view here.
 Use existing fields and content modules without changing a caller's native audit
 schema or conflating code verdict with comprehension readiness.
 
-## Minimal example
+## Example
 
-This illustrative input has one section and one quiz question. It omits figures.
-Replace its facts, review status, source path and question with the actual report
-content and verification. An HTML report without a quiz requires the user's explicit
-exclusion; a report delivered only as Markdown or plain text has no quiz.
-
-```json
-{
-  "title": "Repeated requests keep one payment result",
-  "language": "en",
-  "background": [
-    "A payment client may retry after losing a response. The reviewed case already has a recorded completion for the same key."
-  ],
-  "summary": [
-    "Payment retries must not create a second charge. The completed-payment retry check passed: the same key returned the recorded result. Provider timeout recovery still needs verification, so this result does not establish safety for every retry path."
-  ],
-  "overview": {
-    "paragraphs": [
-      "Retry safety rests on one part here: settlement, which ties a repeated request to the result already recorded for its key. The section below explains when that reuse applies and which path it does not cover."
-    ]
-  },
-  "requiredEvidenceIds": ["R1"],
-  "review": {
-    "status": "reviewed",
-    "basis": "The author checked the source contract, the recorded test and the final report.",
-    "limitations": "Provider timeout recovery was not executed."
-  },
-  "sections": [
-    {
-      "id": "settlement",
-      "title": "Payment settlement",
-      "domain": "Payments",
-      "scope": "One result for repeated requests with the same key",
-      "preview": "Why completed retries reuse one result and what remains unverified.",
-      "paragraphs": [
-        "For an already completed payment, a retry with the same key returns the recorded result and creates no second charge. This check covers completed payments; it leaves the provider-timeout path unresolved."
-      ],
-      "evidence": [
-        {
-          "id": "R1",
-          "label": "Duplicate-request test",
-          "source": "test-result.txt",
-          "excerpt": "One charge and one stored result were observed."
-        }
-      ]
-    }
-  ],
-  "purpose": [
-    "Distinguish verified retry behavior from provider recovery that still needs evidence."
-  ],
-  "comprehensionCheck": {
-    "readerLevel": "beginner",
-    "questions": [
-      {
-        "id": "Q1",
-        "sectionId": "settlement",
-        "question": "A payment with a recorded completion is retried with the same key. Which outcome follows from the verified behavior?",
-        "options": [
-          {
-            "id": "A",
-            "text": "Create another charge.",
-            "feedback": "The stored completion identifies a payment that has already been charged."
-          },
-          {
-            "id": "B",
-            "text": "Return the recorded result without another charge.",
-            "feedback": "The verified completed-key path reuses the existing result."
-          },
-          {
-            "id": "C",
-            "text": "Delete the stored completion before retrying.",
-            "feedback": "Deleting the completion would remove the basis for reusing that result."
-          },
-          {
-            "id": "D",
-            "text": "Treat every provider timeout as a verified success.",
-            "feedback": "Provider-timeout recovery remains unverified in this report."
-          }
-        ],
-        "correctOptionId": "B",
-        "explanation": "The verified case has a completed key. Reusing its recorded result avoids a second charge.",
-        "evidence": "The settlement paragraph and R1 state that a completed key creates no second charge.",
-        "revisit": true
-      }
-    ]
-  }
-}
-```
+Start from [the report template](../templates/report.json).
+[The report with a quiz](examples/report-with-quiz.json) is an optional filled
+example; replace its facts, review status, source path and question with the
+actual report content and verification.

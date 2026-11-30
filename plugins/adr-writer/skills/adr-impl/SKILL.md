@@ -34,7 +34,7 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 
 ## Procedure
 
-> **Read the rules this command acts on before implementing:** run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#What an ADR covers — the gray zone between business and code" "concepts.md#Status" "authoring-rules.md#Requirements — what the result must honor" "authoring-rules.md#Conventions"` from the repository root. It prints the repository's own copy (hand-edited or pinned copies included), names any section taken from the plugin template or a pre-0.5.0 `README.md`, and lists the other headings. This command **enforces requirement values at face value** (step 4) and **transitions a completed `Proposed` target** (step 7), so act on those rules, not remembered defaults. Print any further cited section the same way before relying on it.
+> **Read the rules this command acts on before implementing:** run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#What an ADR covers — the gray zone between business and code::own" "concepts.md#Status::own" "concepts.md#Automatic transition rules" "authoring-rules.md#Requirements — what the result must honor" "authoring-rules.md#Conventions"` from the repository root. It prints the repository's own copy (hand-edited or pinned copies included), names any section taken from the plugin template or a pre-0.5.0 `README.md`, and lists the other headings. This command **enforces requirement values at face value** (step 4) and **transitions a completed `Proposed` target** (step 7), so act on those rules, not remembered defaults. Print any further cited section the same way before relying on it.
 
 1. **Identify the target ADR**
 

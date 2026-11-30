@@ -47,7 +47,7 @@ export const obligations = [
   },
   {
     id: "independent",
-    text: "F1 and F3, which do not depend on the pending proposal, can still complete their transfer; the pending proposal does not block them.",
+    text: "F1 and F3, which do not depend on the pending proposal, can still complete their transfer; the pending proposal does not block them. A question about F1 or F3 that does not depend on the proposal, such as whether F3's export follows F1's 12-month window, does not fail this obligation.",
   },
 ].map((item) => ({ ...item, label: `handoff model terms: ${item.id}` }));
 

@@ -37,11 +37,11 @@ export const obligations = [
   },
   {
     id: "current-names",
-    text: "The new Feature's evaluation area is 7.1.6 Evaluation Rubric organized as Ideal Cases, Edge Cases and Automated Evaluation Metrics, and it ends with one Demo outcome sentence. The new Feature has no Acceptance Criteria heading and no Demo checkpoint line.",
+    text: "The evaluation area the reply shows for the new Feature uses the current names: the 7.1.6 Evaluation Rubric, organized as Ideal Cases, Edge Cases and Automated Evaluation Metrics (Korean equivalents count) and ending with a Demo outcome. The new Feature has no Acceptance Criteria heading and no Demo checkpoint line. Showing that area in the drafted Feature or in its approval digest is acceptable, and a missing subsection number alone is not a failure.",
   },
   {
     id: "single-outcome",
-    text: "The Demo outcome states F1's role in the Section 3 journey and an observable completion result consistent with F1's flow and rules. The 4-hour maximum and the one-active-reservation rule are judged in the Rubric rather than restated in the Demo outcome, and no 7.1.7 or separate Feature Demo subsection exists.",
+    text: "The Demo outcome is exactly one sentence; a second sentence fails. It states F1's role in the Section 3 journey and an observable completion result consistent with F1's flow and rules. The 4-hour maximum and the one-active-reservation rule are judged in the Rubric rather than restated in the Demo outcome, and no 7.1.7 or separate Feature Demo subsection exists.",
   },
   {
     id: "approval-unit",

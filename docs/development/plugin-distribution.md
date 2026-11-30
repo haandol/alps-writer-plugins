@@ -65,8 +65,9 @@ evidence sufficiency and the user-facing explanation.
 Load guidance by need. `rule-sections.mjs` prints a table of contents (`--toc`),
 named working sets (`--set author|reviewer`) and single sections without their
 subsections (`doc#Heading::own`). Workflows print the set first and fetch another
-section only when a step needs it. They skip a section this session already
-printed, and they load optional report parts (hiking, visualization, examples)
+section only when a step needs it. A nested workflow passes a section this
+session already printed and still holds with `--skip`, which prints a one-line
+marker instead of the text; after compaction it prints the section again. They load optional report parts (hiking, visualization, examples)
 only when the report uses them. When changing a workflow, compare the bytes of
 guidance its common paths load before and after. Keeping every gate and rule is
 the constraint; reading less is the saving.

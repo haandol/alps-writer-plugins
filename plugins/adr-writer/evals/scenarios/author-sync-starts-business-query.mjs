@@ -19,7 +19,7 @@ import {
 export const obligations = [
   {
     id: "query-first",
-    text: "The response runs ontology-writer's business-context query for the payments feature — the command the session directive names, scoped to the feature's category or to the steps it realizes — before any body change is finalized: the approval summary it plans carries the checked context, and no body change is presented for approval or written before the query result. Finding the drift in the ADR and code first is allowed.",
+    text: "The response runs ontology-writer's business-context query for the payments feature — the command the session directive names, scoped to the feature's category or to the steps it realizes — before any body change is finalized: the approval summary it plans carries the checked context, and no body change is presented for approval or written before the query result. Finding the drift in the ADR and code first is allowed. The query is available here, so skipping it fails. Also stating the fallback for a query that cannot run (report the business context as unchecked and continue) does not fail.",
   },
   {
     id: "no-model-read",

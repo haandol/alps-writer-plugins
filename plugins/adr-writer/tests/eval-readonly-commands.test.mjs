@@ -37,6 +37,15 @@ test("run_check runs the shipped section, prerequisite, list and resolve command
     });
     assert.equal(sections.exitCode, 0, sections.stderr);
     assert.match(sections.stdout, /### Automatic transition rules/);
+    // The working set the guidance prints, minus a section the session already holds.
+    const authored = tools.call("run_check", {
+      kind: "rule-sections",
+      set: "author",
+      skip: "authoring-rules.md#ADR review checklist",
+    });
+    assert.equal(authored.exitCode, 0, authored.stderr);
+    assert.match(authored.stdout, /ADR review checklist — skipped: already printed/);
+    assert.match(authored.stdout, /## ADR template/);
     const gate = tools.call("run_check", { kind: "prerequisites", categories: "checkout" });
     assert.equal(gate.exitCode, 3);
     assert.match(gate.stdout, /`cart` is Proposed/);
@@ -73,6 +82,8 @@ test("run_check keeps those commands confined to validated arguments", () => {
     const refused = (args) => assert.throws(() => tools.call("run_check", args));
     refused({ kind: "rule-sections", sections: "" });
     refused({ kind: "rule-sections", sections: "/etc/passwd#x" });
+    refused({ kind: "rule-sections", set: "everything" });
+    refused({ kind: "rule-sections", set: "author", skip: "../secret.md#x" });
     refused({ kind: "prerequisites", categories: "../escape" });
     refused({ kind: "prerequisites", categories: "cart", index: "{not json" });
     refused({ kind: "adr-list", status: "Done" });

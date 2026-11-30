@@ -395,7 +395,7 @@ export function makeTools({
     },
     run_check: {
       description:
-        "Run read-only local checks and shipped read-only commands: structure, invariants, rollup-references (the shipped pre-repoint finder), policy-tests, rule-sections (scripts/rule-sections.mjs; sections as newline-separated doc#heading), prerequisites (scripts/adr-prerequisites.mjs; categories space-separated; optional index: a projected ADR index as JSON text, checked instead of docs/adr/.mapping.json without writing it), adr-list (adr-search.mjs --list, optional status) or adr-resolve (adr-search.mjs --resolve target). This tool never changes ADR Status. No arbitrary shell or network commands.",
+        "Run read-only local checks and shipped read-only commands: structure, invariants, rollup-references (the shipped pre-repoint finder), policy-tests, rule-sections (scripts/rule-sections.mjs; sections as newline-separated doc#heading, optional set: author or reviewer, optional skip: newline-separated doc#heading already printed), prerequisites (scripts/adr-prerequisites.mjs; categories space-separated; optional index: a projected ADR index as JSON text, checked instead of docs/adr/.mapping.json without writing it), adr-list (adr-search.mjs --list, optional status) or adr-resolve (adr-search.mjs --resolve target). This tool never changes ADR Status. No arbitrary shell or network commands.",
       fields: {
         kind: {
           type: "string",
@@ -414,6 +414,8 @@ export function makeTools({
         removed: { type: "string" },
         renumbered: { type: "string" },
         sections: { type: "string" },
+        set: { type: "string", enum: ["author", "reviewer"] },
+        skip: { type: "string" },
         categories: { type: "string" },
         index: { type: "string" },
         status: { type: "string" },
@@ -436,6 +438,8 @@ export function makeTools({
         renumbered = "",
         draft = false,
         sections = "",
+        set,
+        skip = "",
         categories = "",
         index,
         status,
@@ -476,19 +480,33 @@ export function makeTools({
         } else if (kind === "policy-tests") {
           args = ["test", "./test/policy.test.mjs"];
         } else if (kind === "rule-sections") {
-          const requests = sections
-            .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean);
+          const lines = (text) =>
+            String(text)
+              .split("\n")
+              .map((line) => line.trim())
+              .filter(Boolean);
+          const section = (r) =>
+            /^(README|concepts|authoring-rules|structure)\.md#[^\n]{1,200}$/.test(r);
+          const requests = lines(sections);
+          const skipped = lines(skip);
+          if (set !== undefined && !["author", "reviewer"].includes(set))
+            throw new Error("set must be author or reviewer");
           if (
-            !requests.length ||
+            (!requests.length && !set) ||
             requests.length > 20 ||
-            requests.some(
-              (r) => !/^(README|concepts|authoring-rules|structure)\.md#[^\n]{1,200}$/.test(r),
-            )
+            skipped.length > 40 ||
+            ![...requests, ...skipped].every(section)
           )
-            throw new Error("sections must be 1-20 lines of <seeded rule doc>#<heading>");
-          args = [path.join(checkerRoot, "scripts/rule-sections.mjs"), "--toc", ...requests];
+            throw new Error(
+              "sections must be up to 20 lines (or a set) and skip up to 40 lines of <seeded rule doc>#<heading>",
+            );
+          args = [
+            path.join(checkerRoot, "scripts/rule-sections.mjs"),
+            "--toc",
+            ...(set ? ["--set", set] : []),
+            ...skipped.flatMap((s) => ["--skip", s]),
+            ...requests,
+          ];
         } else if (kind === "prerequisites") {
           const keys = categories.split(/\s+/).filter(Boolean);
           if (!keys.length || keys.some((k) => !/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(k)))

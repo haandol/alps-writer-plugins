@@ -24,6 +24,7 @@ test("a standard sufficiency handoff loads contract evidence without the full re
 });
 const optional = [
   "artifact-example",
+  "artifact-diagrams",
   "quiz-artifact",
   "interactive-check",
   "repair-guide",

@@ -70,20 +70,21 @@ const sample = () => ({
   ],
 });
 
-test("the shipped minimal report example passes the CLI with its quiz intact", () => {
-  const reference = read("shared/report-writer/references/report-document.md");
-  const example = reference
-    .slice(reference.indexOf("## Minimal example"))
-    .match(/```json\n([\s\S]*?)\n```/);
-  assert.ok(example, "the documented JSON example must exist");
-  const doc = JSON.parse(example[1]);
+test("the shipped report example passes the CLI with its quiz intact", () => {
+  // report-document.md points to this example instead of repeating it inline.
+  assert.match(
+    read("shared/report-writer/references/report-document.md"),
+    /\]\(examples\/report-with-quiz\.json\)/,
+  );
+  const example = read("shared/report-writer/references/examples/report-with-quiz.json");
+  const doc = JSON.parse(example);
   assert.ok(doc.comprehensionCheck.questions.length > 0);
   validateReport(doc, { requireQuiz: true });
   const dir = mkdtempSync(path.join(os.tmpdir(), "report-example-"));
   try {
     const input = path.join(dir, "example.json");
     const output = path.join(dir, "example.html");
-    writeFileSync(input, example[1]);
+    writeFileSync(input, example);
     const result = spawnSync(
       process.execPath,
       [
@@ -95,7 +96,7 @@ test("the shipped minimal report example passes the CLI with its quiz intact", (
       { encoding: "utf8" },
     );
     assert.equal(result.status, 0, result.stderr);
-    assert.match(readFileSync(output, "utf8"), /Return the recorded result without another charge/);
+    assert.match(readFileSync(output, "utf8"), /Return the recorded result\./);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
