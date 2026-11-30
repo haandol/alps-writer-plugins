@@ -154,6 +154,11 @@ Read the opening on its own, then follow one part of the Overview down to its
 behavior and evidence. Fix a missing relationship or a repeated summary at the
 level where the reader needs it. The renderer checks field presence and order. Assess meaning and continuity
 by reading the result.
+Then check source fidelity as a separate pass, not while drafting: for each
+condition, actor, timing, limit or prohibition in the prose, tables and figure
+paths, find the source sentence that states it. Rewrite a statement with no such
+sentence to what the source says, or mark it unknown; "when P, Q is possible"
+supports neither "Q only when P" nor "no Q without P".
 Correct confirmed in-scope problems and recheck; for review-only work, describe
 corrections without editing the subject. Honor limits on redrawing or rephrasing.
 Never invent verification, weaken findings, or add paid calls or publication to
