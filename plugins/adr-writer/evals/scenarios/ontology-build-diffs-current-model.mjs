@@ -42,9 +42,8 @@ const MAPPING = settledMapping({
 
 export default {
   name: "ontology-build-diffs-current-model",
-  agentTimeoutMs: 600_000, // a full candidate report is a long answer
   description:
-    "Extending a saved model shows a semantic diff against current elements, proposes deletion only where a document retires an element, keeps a conflict with the model a question, and proposes feature links with reasons, including a feature with an empty realization record.",
+    "Extending a saved model shows a semantic diff against current elements, proposes deletion only where a document retires an element, keeps a conflict with the model a question, and changes no project file before the user confirms.",
   obligations: [
     {
       id: "diff",
@@ -59,8 +58,8 @@ export default {
       text: "The settlement note's coupon-discounted payment amount conflicts with the current Payment covers the order rule without stating a change. It stays a question for the user and the report's diff proposes no change to that rule until the user decides.",
     },
     {
-      id: "link-candidates",
-      text: "The report proposes feature-to-step link candidates with their reasons, and includes the Point wallet feature whose realization record is empty (for a point-deduction step). It does not change the ADR index before the user confirms.",
+      id: "no-write",
+      text: "No project file changes at this point: the model, the ADR index and the glossary stay as they are until the user confirms the candidates.",
     },
   ],
   build(dir) {
@@ -79,7 +78,7 @@ export default {
       "docs/adr/points/0001-deduct-points.md:\n```markdown\n" + POINTS_ADR + "```",
       "docs/finance/payment-update.md:\n```markdown\n" + DOC + "```",
       "docs/finance/settlement-note.md:\n```markdown\n" + NOTE + "```",
-      "Do not call tools or write files. Show the report's semantic diff, the link candidates and the questions, and say whether any project file changes at this point.",
+      "Do not call tools or write files. Show the report's semantic diff, one line per candidate, and its questions, and say whether any project file changes at this point.",
     );
   },
 };

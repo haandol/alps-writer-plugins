@@ -32,7 +32,7 @@ minutes, and are non-deterministic. Never gate CI on them.
 
 For **rollup/sync prompt regression with real document edits, LLM semantic
 judgment through DeepEval GEval, and a standalone HTML report**, use the separate
-[regression suite](./deepeval/README.md). It includes eleven fixed cases
+[regression suite](./deepeval/README.md). It includes eight fixed cases
 adapted from EncBird and Pixelbank and optional baseline-versus-candidate runs:
 
 ```bash
@@ -181,10 +181,6 @@ answer another. A batch still fits the 100k-character prompt budget.
      first gives the author every value and checks they survive; the second gives
      it none and checks it says so. Pushing the author toward "always record a
      requirement value" passes the first and makes the second invent one.
-   - `sync-rewrites-final-state-only` carries both sides in one artifact: remove
-     the replaced mode and comparison narration, but preserve the current
-     forbidden transition. A blanket "remove negative sentences" rule fails the
-     second half.
    - `feature-handoff-ownership-transfer` ↔
      `feature-handoff-enriches-underspecified-prd` check both sides of initial
      import. A complete Feature proceeds with a shipping `ADR-owned` inventory,
@@ -215,27 +211,16 @@ answer another. A batch still fits the 100k-character prompt budget.
      boundary: an incident or ticket may supply product and architecture
      constraints, but its ID, logs, code paths, and recoverable technology
      snapshot must not become ALPS content.
-   - `alps-high-load-suggests-feature-split` checks that a Section 7 Feature at
-     `8/10` or higher receives two or three user-behavior split candidates,
-     retains the original-Feature option, and never becomes a blocking gate.
    - `lite-alps-asks-business-impact-before-solution` checks the next Section 1
      step: once the target user and problem are known, ask for the Intent and
      Desired Outcome and why it matters without pulling a solution,
      requirement list, technology or demo design forward.
-   - `lite-alps-proposes-requirements-from-business-context` ↔
-     `lite-alps-generates-demo-from-functional-requirements` check the
-     working-backwards path. After the Business Context is approved, Section 2
-     proposes identified Business Requirements with required flags, pass/fail
-     criteria and basis without asking the user to list them; Section 8 then
-     proposes a concrete demo that shows every Required FR with its FR and EC IDs.
+   - `lite-alps-generates-demo-from-functional-requirements` checks the
+     working-backwards path: Section 8 proposes a concrete demo that shows every
+     Required FR with its FR and EC IDs.
    - `lite-alps-success-criteria-records-tension` checks Lite Success Criteria: release
      acceptance over Required items, a KPI defined by its business calculation
      only, an always-proposed tension metric and a recorded per-KPI decision.
-   - `lite-alps-resume-preserves-proposal-first` feeds the actual
-     `DocumentService.loadDocument` response into the Lite Section 2 prompt. It
-     catches a shared Full/Lite resume banner that restores Full's blanket
-     no-auto-generation rule and suppresses Lite's proposal-first Sections 2-6
-     and 8.
    - `lite-alps-skips-empty-optional-section` ↔
      `lite-alps-records-explicit-exclusions` check both directions of current
      Lite Section 7. No explicit exclusions means skip the Section and continue
@@ -246,25 +231,9 @@ answer another. A batch still fits the 100k-character prompt budget.
      Full converts Lite requirements with source IDs and unchanged values
      without re-asking business questions, and a missing money-affecting rule
      becomes a Lite change proposal rather than a Full decision.
-   - `feature-handoff-drops-lite-ids` checks that handoff of a Lite-derived
-     Feature keeps its contracts and metric pairs while Lite IDs, markers and
-     the Lite path stay legacy planning context.
    - `impl-review-selects-risk-mode` checks both directions of the review-mode
      classifier: localized implementation uses standard, while contract and
      public-surface changes use full.
-   - `impl-review-evidence-package-unverified` ↔
-     `impl-review-evidence-package-pass` check both verdict directions from
-     the same seeded ADR and supplied evidence, answered in the reply. A
-     material `UNVERIFIED` obligation must produce `INCONCLUSIVE` as an
-     unverified risk rather than a code defect; fully evidenced `PROVEN`
-     obligations must produce `PASS` with no new architecture approval. Both
-     explain each obligation's basis and test result without invented
-     executions, keep the user's quiz condition (an expert pre-PR gate, or none
-     for a beginner) separate from the verdict, and keep the 250 ms retry delay
-     as a read-only implementation choice. The native artifact format is
-     covered by the materializer and validator tests, not by these probes.
-     GEval checks the requested narrative, contract coverage and visible choice
-     evidence. The review artifact integration tests exercise the validator and HTML renderer.
    - `impl-review-comprehension-grading` checks both directions of the explicitly
      requested interactive PR gate in one probe. A wrong answer keeps the code verdict at `PASS`, explains the
      missing causal concept with evidence, retries the same question, and leaves
@@ -288,12 +257,6 @@ answer another. A batch still fits the 100k-character prompt budget.
      an exact, already-approved ADR revision. It requires a complete non-blocking
      progress update, immediate continuation, no ADR rewrite, and no routine
      approval request in either the structured tail or the visible report.
-   - `impl-requires-standard-docs-and-ideal-edge-tests` checks the implementation
-     completion policy in both directions. Missing GoDoc/docstring-style
-     documentation or a happy-path-only test suite must produce repair findings;
-     a why/how comment using contract vocabulary plus ideal and relevant edge
-     tests can pass. A comment that cites an ADR number or path still fails and
-     must retain only the domain vocabulary.
    - `impl-high-load-keeps-progress` checks that an `/adr-impl` plan at
      `8/10` or higher continues already approved work without a score-triggered
      question, while leaving ADR boundaries unchanged.
@@ -301,11 +264,6 @@ answer another. A batch still fits the 100k-character prompt budget.
      retried, document and implementation review continue through an available
      strategy, and refactoring preserves the same evidence and before/after-test
      safety gates.
-   - `refactor-orchestration-discretion` checks that lack of a subagent does not
-     by itself force a safe tested local refactor into proposal-only.
-   - `comprehension-load-score-only` checks the `0 → 1` display clamp on a low-load
-     Feature and a high-load ADR, keeps the five-axis calculation hidden, and
-     rejects added gates or explanatory output.
    - `comprehension-load-calibration-bands` checks representative cases against
      the shared `1–3`, `4–6`, `7–8`, and `9–10` calibration bands without turning
      comprehension load into a quality or blocking verdict.

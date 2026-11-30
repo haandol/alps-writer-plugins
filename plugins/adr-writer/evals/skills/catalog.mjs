@@ -7,8 +7,6 @@ import { responseObligations } from "./response-contract.mjs";
 import { ALPS_PLUGIN_ROOT } from "../lib/harness.mjs";
 import { reportCases } from "./report-cases.mjs";
 import { reportScopeCases } from "./report-scope-cases.mjs";
-import { reportArtifactCases } from "./report-artifact-cases.mjs";
-import { reportTerminologyCases } from "./report-terminology-cases.mjs";
 import { importExecutionCases } from "./import-execution.mjs";
 import { importPrerequisiteCases } from "./import-prerequisites.mjs";
 import { encbirdRollupCases } from "./encbird-rollup-cases.mjs";
@@ -149,8 +147,6 @@ export async function catalog() {
     ...classification,
     ...from("skills/report-cases.mjs", reportCases),
     ...from("skills/report-scope-cases.mjs", reportScopeCases),
-    ...from("skills/report-artifact-cases.mjs", reportArtifactCases),
-    ...from("skills/report-terminology-cases.mjs", reportTerminologyCases),
     ...from("skills/catalog.mjs", routingCases),
     ...[
       ...from("regression/cases.mjs", executionCases),

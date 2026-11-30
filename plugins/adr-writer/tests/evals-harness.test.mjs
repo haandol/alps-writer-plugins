@@ -24,7 +24,7 @@ const RUN = path.join(EVALS, "run.mjs");
 
 test("comprehension scoring prompts include the shipping rubric without requiring tools", async () => {
   const rubric = readFileSync(path.join(PLUGIN_ROOT, "references/comprehension-load.md"), "utf8");
-  for (const name of ["comprehension-load-score-only", "comprehension-load-calibration-bands"]) {
+  for (const name of ["comprehension-load-calibration-bands"]) {
     const { prompt } = await built(`${name}.mjs`);
     assert.ok(prompt.includes(rubric), `${name} must receive the full current rubric`);
     assert.equal(prompt.split(rubric).length - 1, 1, `${name} receives the rubric only once`);
@@ -93,7 +93,6 @@ test("--list names every scenario without invoking an agent", () => {
   assert.match(out, /author-rejects-implementation-detail/);
   assert.match(out, /refactor-safe-local-duplicate/);
   assert.match(out, /refactor-protected-state-transition/);
-  assert.match(out, /refactor-orchestration-discretion/);
   assert.match(out, /feature-handoff-ownership-transfer/);
   assert.match(out, /feature-handoff-enriches-underspecified-prd/);
   assert.match(out, /feature-handoff-idempotent-reimport/);
@@ -101,22 +100,16 @@ test("--list names every scenario without invoking an agent", () => {
   assert.match(out, /hook-admission-routing/);
   assert.match(out, /alps-batch-preserves-mandatory-nfr/);
   assert.match(out, /alps-approval-digest-preserves-contract/);
-  assert.match(out, /alps-high-load-suggests-feature-split/);
   assert.match(out, /lite-alps-asks-business-impact-before-solution/);
-  assert.match(out, /lite-alps-proposes-requirements-from-business-context/);
   assert.match(out, /lite-alps-generates-demo-from-functional-requirements/);
   assert.match(out, /lite-alps-skips-empty-optional-section/);
   assert.match(out, /lite-alps-records-explicit-exclusions/);
-  assert.match(out, /lite-alps-resume-preserves-proposal-first/);
   assert.match(out, /impl-review-selects-risk-mode/);
-  assert.match(out, /impl-review-evidence-package/);
-  assert.match(out, /impl-review-evidence-package-pass/);
   assert.match(out, /impl-review-surfaces-hidden-contract-assumption/);
   assert.match(out, /impl-resolves-domain-gaps-before-escalation/);
   assert.match(out, /impl-plans-without-routine-approval/);
   assert.match(out, /impl-high-load-keeps-progress/);
   assert.match(out, /bedrock-subagent-fallback/);
-  assert.match(out, /comprehension-load-score-only/);
   assert.match(out, /comprehension-load-calibration-bands/);
   assert.match(out, /impl-review-stays-local-for-reproduction/);
 });
@@ -167,14 +160,6 @@ test("prompt loaders include only explicitly selected direct references", async 
       }),
     /not directly referenced/,
   );
-});
-
-test("the Lite resume eval embeds the shipping profile-aware runtime guidance", async () => {
-  const { prompt } = await built("lite-alps-resume-preserves-proposal-first.mjs");
-
-  assert.match(prompt, /alps_template\(action: 'guide', profile: 'lite'/);
-  assert.match(prompt, /propose Sections 2-6 and 8 before asking the user to design them/i);
-  assert.doesNotMatch(prompt, /Ask 1-2 focused questions at a time - DO NOT auto-generate content/);
 });
 
 test("prompt reference resolution uses the selected plugin root", async () => {

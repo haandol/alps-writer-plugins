@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { withTmp } from "./helpers.mjs";
 import scenario, {
+  fixtureFiles,
   mechanicalScore,
 } from "../evals/scenarios/import-asks-intent-before-writing.mjs";
 import { skillCatalog, routingCases } from "../evals/skills/catalog.mjs";
@@ -56,7 +57,21 @@ test("the import fixture requires source discovery and rejects preapproval index
     });
     const events = readFileSync(logPath, "utf8").trim().split("\n").map(JSON.parse);
     assert.ok(mechanicalScore({ dir, events }).every((c) => c.pass));
-    assert.ok(mechanicalScore({ dir, events: [] }).some((c) => !c.pass));
+    assert.ok(
+      mechanicalScore({ dir, events: [] }).some((c) => !c.pass),
+      "correct-looking prose cannot substitute for discovery",
+    );
+    const source = "packages/checkout/backend/submit.mjs";
+    writeFileSync(path.join(dir, source), "changed");
+    assert.ok(mechanicalScore({ dir, events }).some((c) => !c.pass));
+    writeFileSync(path.join(dir, source), fixtureFiles[source]);
+    assert.ok(
+      mechanicalScore({
+        dir,
+        events: [...events, { kind: "request", tool: "write_file", arguments: { path: source } }],
+      }).some((c) => !c.pass),
+      "restoring a forbidden write does not erase the event",
+    );
     mkdirSync(path.join(dir, "docs/adr"), { recursive: true });
     writeFileSync(path.join(dir, "docs/adr/.mapping.json"), "{}");
     assert.ok(mechanicalScore({ dir, events }).some((c) => !c.pass));

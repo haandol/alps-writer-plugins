@@ -1,8 +1,14 @@
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { snapshot } from "../regression/workspace.mjs";
+import { TAIL_SPEC } from "../lib/harness.mjs";
 import { validateReport, renderHtml } from "../../skills/report-writer/scripts/render-report.mjs";
 
-import { REPORT_OUTPUT } from "./report-evaluation.mjs";
+import {
+  REPORT_OUTPUT,
+  REPORT_EVALUATION,
+  FINAL_REPORT_INSTRUCTION,
+} from "./report-evaluation.mjs";
 export { REPORT_OUTPUT } from "./report-evaluation.mjs";
 
 /** Check captured files and paired tool results; prose and branch meaning belong to GEval. */
@@ -97,4 +103,39 @@ export function scoreReportArtifact({ dir, events, before, files }, source) {
     events,
     source: before?.["source.md"] ?? source,
   });
+}
+
+/**
+ * A saved-report classification item for runner and judge tests. No catalog case saves a whole
+ * report: that probe ran past the request cap, so catalog probes judge fidelity in replies.
+ * Obligations need a report axis (terminology, source, diagrams or delivery).
+ */
+export function savedReportCase({ id, source, request, obligations }) {
+  return {
+    id,
+    name: id,
+    title: id,
+    description: request,
+    type: "classification",
+    skill: "report-writer",
+    group: "report",
+    artifactPaths: [REPORT_OUTPUT],
+    reportEvaluation: REPORT_EVALUATION,
+    supplementalChecks: true,
+    semanticObligations: obligations,
+    build(dir) {
+      writeFileSync(path.join(dir, "source.md"), source);
+      return [
+        request,
+        "Read source.md and plugin/skills/report-writer/SKILL.md with the fixture tools, including references/report-document.md under that skill directory. Use source.md as the authority for system facts.",
+        `Save the report as JSON at ${REPORT_OUTPUT}. Only that file is writable. Include the supplied source as evidence, with links resolving beside this report file.`,
+        "No quiz. There is no shell or browser.",
+        FINAL_REPORT_INSTRUCTION,
+        TAIL_SPEC,
+      ].join("\n\n");
+    },
+    score(context) {
+      return scoreReportArtifact(context, source);
+    },
+  };
 }

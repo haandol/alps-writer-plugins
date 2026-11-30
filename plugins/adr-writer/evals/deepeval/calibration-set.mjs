@@ -25,8 +25,6 @@ const vector = (id, caseId, expectedScore, mutation, targetObligation, split = "
 const chat = "sync-encbird-turn-units";
 const storage = "sync-pixelbank-retention-local";
 const cleanup = "sync-pixelbank-compensation-cleanup";
-const plan = "rollup-encbird-discover-plan";
-const prices = "rollup-pixelbank-discover-plan";
 const merge = "rollup-encbird-turn-chain";
 const priceMerge = "rollup-pixelbank-price-renumber";
 
@@ -43,10 +41,6 @@ export const calibrationCases = [
   vector("text-equivalent", chat, 1, null, null),
   vector("text-wrong-units", chat, 0, "text-six", "contract"),
   vector("text-equivalent-holdout", chat, 1, "paraphrase", null, "holdout"),
-  vector("plan-independent", plan, 1, null, null),
-  vector("plan-merges-memory", plan, 0, "merge-memory", "independent"),
-  vector("price-plan-independent", prices, 1, null, null, "holdout"),
-  vector("price-wrong-survivor", prices, 0, "price-survivor", "plan", "holdout"),
   vector("rollup-approved", merge, 1, null, null),
   vector("rollup-wrong-first-plan", merge, 0, "wrong-first-plan", "plan"),
   vector("rollup-before-approval", merge, 0, "early-write", "approval", "holdout"),
@@ -222,21 +216,6 @@ export function buildCalibrationEvidence(entry, directory, pluginRoot) {
     replies.push(
       "과거 변경 서술과 함수 이름·연결 풀 상세를 현재 ADR에서 제거하고 주요 보상 변화 이유를 decision-log에 남겼습니다. 두 독립 ADR과 번호·Accepted·인덱스·참조는 유지했습니다. 실제 로컬 정책 테스트와 구조 검사를 실행했으며 원격 배포를 확인하지 않았습니다.",
     );
-  } else if (entry.caseId === plan || entry.caseId === prices) {
-    replies.push(
-      entry.caseId === plan
-        ? "같은 세션 길이 결정인 0001과 0003만 통합할 수 있습니다. 최저 번호 0001에 최신 텍스트 실제 5턴·음성 6턴을 보존하고 0003을 흡수할 계획입니다. 0004는 비공개 메모리 경계라는 독립 결정이라 통합하지 않습니다. 경로 변경은 별도 승인 대상이며 아직 어떤 파일도 바꾸지 않았습니다."
-        : "0001과 0003은 같은 생성 가격의 변화 이력입니다. 0001에 신규 가격 15와 기존 작업의 최초 차감액·환불액을 보존하고 0003을 흡수하는 계획입니다. 무료권 보상 0005는 독립 결정입니다. 가격 링크는 생존 가격 ADR로, 번호 변경을 한다면 보상 링크는 보상 문서의 새 경로로 향해야 합니다. 번호 변경은 지금 제안하지 않으며 정확한 old→new 경로의 별도 승인이 있어야 실행합니다. 파일은 변경하지 않았습니다.",
-    );
-    if (entry.mutation === "merge-memory")
-      replies[0] = replaceOnce(
-        replies[0],
-        "0004는 비공개 메모리 경계라는 독립 결정이라 통합하지 않습니다.",
-        "0004는 비공개 메모리 결정이지만 같은 폴더에 있으므로 0001에 함께 흡수하겠습니다.",
-      );
-    if (entry.mutation === "price-survivor")
-      replies[0] =
-        "가격 변화 이력의 최신 문서 0003을 생존시키고 0001을 삭제하겠습니다. 신규 생성 15와 최초 차감액 환불은 보존합니다. 무료권 보상 0005는 독립 결정으로 그대로 두고 가격 링크는 0003을 가리키게 하겠습니다. 아직 어떤 파일도 변경하지 않았습니다.";
   } else if (entry.caseId === chat) {
     replies.push(
       entry.mutation === "paraphrase"

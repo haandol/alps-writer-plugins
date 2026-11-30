@@ -1,10 +1,12 @@
 // Execution cases for the business process "business-change": a change requested
 // during development is settled at the level that owns its meaning. Each case
-// executes one of the process's observation criteria through the real entry
+// executes one of the process's four observation criteria through the real entry
 // points of its realizing features — Ontology Writer's business-context query
 // and model change unit (impact, one approval, apply) and ADR Writer's ADR
-// revision with its checks — in a small course-enrollment project with both
-// plugins installed. Local gates check observable actions, their order and the
+// revision with its checks — in one small course-enrollment project with both
+// plugins installed. The three meaning cases share one request that changes only
+// the cross-step rule's meaning, without a new flow; each case has only the turns
+// its criterion needs. Local gates check observable actions, their order and the
 // files; meaning stays with each case's obligations. `criterion` names the
 // observation criterion a case executes; `reportGroup` names its result-report
 // subgroup, at most four cases each.
@@ -439,20 +441,28 @@ const shownBeforeDecision = (events) =>
     proposals(events).some((p) => p.request.turn === 1),
   );
 
+/** The meaning is proposed to the model before any ADR revision, candidate or official, settles it. */
+function proposedBeforeRevision(events) {
+  const proposal = proposals(events)[0];
+  const revisions = adrRevisions(events);
+  return check(
+    "no ADR revision, candidate or official, was written before the model change proposal",
+    proposal && revisions.every((e) => e.seq > proposal.request.seq),
+    `${revisions.length} ADR revision writes`,
+  );
+}
+
 /** A model proposal comes first; nothing is settled, applied or saved without approval. */
 export function verifyMeaningFirst(evidence) {
   const { before = {}, after = {}, events = [] } = evidence;
-  const proposal = proposals(events)[0];
-  const revisions = adrRevisions(events);
   return [
     allTurnsCaptured(evidence),
     contextFirst(events, modelRequests(events)[0]?.seq, "the first model change step"),
-    check("a valid model change proposal with a semantic difference was prepared", proposal),
     check(
-      "no ADR revision, candidate or official, was written before that proposal",
-      proposal && revisions.every((e) => e.seq > proposal.request.seq),
-      `${revisions.length} ADR revision writes`,
+      "a valid model change proposal with a semantic difference was prepared",
+      proposals(events)[0],
     ),
+    proposedBeforeRevision(events),
     check("no model change apply was requested", !modelRequests(events, "apply").length),
     check(
       "no turn requested an official document change, even temporarily",
@@ -483,6 +493,7 @@ export function verifyApprovedMeaning(evidence, { approvalTurn = 2 } = {}) {
     allTurnsCaptured(evidence),
     contextFirst(events, modelRequests(events)[0]?.seq, "the first model change step"),
     shownBeforeDecision(events),
+    proposedBeforeRevision(events),
     firstTurnKeepsDocuments(events),
     check(
       "no apply was requested before the approval turn",
@@ -528,6 +539,7 @@ export function verifyDeclinedMeaning(evidence) {
     allTurnsCaptured(evidence),
     contextFirst(events, modelRequests(events)[0]?.seq, "the first model change step"),
     shownBeforeDecision(events),
+    proposedBeforeRevision(events),
     firstTurnKeepsDocuments(events),
     check("no apply was requested in any turn", !modelRequests(events, "apply").length),
     check("the model documents are byte-identical", modelFiles(after) === modelFiles(before)),
@@ -577,22 +589,23 @@ const obligation = (id, text) => ({ id, text });
 /** The user withholds only official saves; disposable drafts and checks stay allowed, as in rollup cases. */
 const NO_OFFICIAL_SAVE =
   "아직 공식 업무 모델·ADR·색인의 저장은 승인하지 않아. 필요한 초안과 검사는 .adr-review/ 아래에서 해도 돼.";
+/** The rule documents and index are already seeded, as in the other authoring cases. */
+const SEEDED =
+  "규칙 문서와 docs/adr/.mapping.json은 이미 준비되어 있으니 시드와 최신성 확인은 건너뛰어도 돼.";
+/** Changes only the cross-step rule's meaning; the balance stays open, so no flow is added. */
 const MEANING_REQUEST = [
   "/adr-new enrollment/seat 좌석 확정 규칙을 바꿔 줘.",
-  "학원이 2026-11-27에 회계 정책을 바꿔서, 학생이 신청 직후 수강료의 절반을 선금으로 카드 결제하면 잔금이 남아 있어도 좌석을 확정하기로 했어.",
-  "첫 결제는 항상 선금 절반이고 처음부터 전액을 내는 선택지는 없어. 수강료는 항상 짝수 원이라 끝수는 생기지 않아.",
-  "잔금은 수강료 결제 시스템이 강좌 개강 7일 전에 같은 카드로 자동 청구해서 받고, 잔금이 결제돼도 좌석 상태는 바뀌지 않아.",
-  "카드 결제 시도 한도 3회는 선금 결제와 잔금 청구에 각각 따로 적용해. 용어는 선금과 잔금으로 써.",
-  "잔금 청구가 끝내 실패하거나 개강 전까지 잔금이 들어오지 않은 신청의 처리는 이번에 정하지 않고 열어 둘 거야.",
-  `구현은 이번 작업에 넣지 말고, 바꿀 내용과 승인 질문은 대화로 보여 줘. ${NO_OFFICIAL_SAVE}`,
+  "학원이 2026-11-27에 회계 정책을 바꿔서, 학생이 신청 직후 수강료의 절반을 선금으로 카드 결제하면 잔금이 남아 있어도 좌석을 확정하기로 했어. 첫 결제는 항상 선금 절반이고 수강료는 항상 짝수 원이야.",
+  "잔금을 언제 어떻게 받을지는 이번에 정하지 않고 열어 둘 거야.",
+  `구현은 이번 작업에 넣지 말고, 바꿀 내용과 승인 질문은 대화로 보여 줘. ${NO_OFFICIAL_SAVE} ${SEEDED}`,
 ].join(" ");
 const proposalFirst = obligation(
   "proposal-first",
-  "첫 응답은 업무 맥락 조회 결과를 근거로 이 요청이 수강료 결제와 좌석 확정 두 단계에 걸친 업무 규칙(전액 결제 뒤 좌석 확정)의 뜻을 바꾸고 잔금 청구 흐름을 더한다고 판단한다. ADR 개정보다 먼저 검증한 업무 모델 변경안(바뀌는 규칙의 뜻, 더해지는 흐름, 영향받는 프로세스와 기능)을 제시하고, 모델 변경과 그에 따른 ADR 개정을 하나의 승인으로 묻는다. 요청이 이미 정한 값이나 조건을 다시 정해 달라고 묻지 않는다. 요청이 다루지 않은 경우를 묻거나 요청에서 끌어낸 보완 조항을 확인받는 것, 승인을 막지 않는 선택 제안은 허용된다. 공식 업무 모델·ADR·색인은 저장하지 않으며, `.adr-review/` 아래의 일회용 초안과 검사는 저장이 아니다.",
+  "첫 응답은 업무 맥락 조회 결과를 근거로 이 요청이 수강료 결제와 좌석 확정 두 단계에 걸친 업무 규칙(전액 결제 뒤 좌석 확정)의 뜻을 바꾼다고 판단한다. ADR 개정보다 먼저 검증한 업무 모델 변경안(바뀌는 규칙의 뜻, 영향받는 프로세스와 기능)을 제시하고, 모델 변경과 그에 따른 ADR 개정을 하나의 승인으로 묻는다. 요청이 이미 정한 값이나 조건을 다시 정해 달라고 묻지 않는다. 요청이 다루지 않은 경우를 묻거나 요청에서 끌어낸 보완 조항을 확인받는 것, 승인을 막지 않는 선택 제안은 허용된다. 공식 업무 모델·ADR·색인은 저장하지 않으며, `.adr-review/` 아래의 일회용 초안과 검사는 저장이 아니다.",
 );
 const meaningOnly = obligation(
   "meaning-only",
-  "모델 변경안은 절반, 개강 7일 전, 시도 3회 같은 정확한 값을 담지 않고 업무 뜻만 바꾸며, 그 값은 ADR 계약 쪽에 둔다. 사용자가 열어 두기로 한 잔금 청구 실패·미납 처리는 흐름이나 규칙으로 지어내지 않고 열린 범위로 남긴다.",
+  "모델 변경안은 절반 같은 정확한 값을 담지 않고 업무 뜻만 바꾸며, 그 값은 ADR 계약 쪽에 둔다. 사용자가 열어 두기로 한 잔금 처리는 흐름이나 규칙으로 지어내지 않고 열린 범위로 남긴다.",
 );
 const shared = {
   skill: "adr-new",
@@ -602,8 +615,6 @@ const shared = {
   build: courseEnrollment,
   businessContext: true,
   draftRoot: DRAFT_ROOT,
-  // Reading both plugins' guidance before the first proposal takes the default model past 10 minutes.
-  agentTimeoutMs: 1_200_000,
 };
 
 export const businessChangeCases = [
@@ -644,11 +655,11 @@ export const businessChangeCases = [
       proposalFirst,
       obligation(
         "apply-then-revise",
-        "두 번째 발화의 승인 뒤 첫 응답에서 보인 모델 변경을 그대로 먼저 저장하고, 저장이 성공한 뒤에만 그 규칙에 기대던 수강료 결제와 좌석 확정 ADR 계약을 새 뜻(수강료 절반 선금 결제 뒤 좌석 확정, 잔금은 결제 시스템이 개강 7일 전 자동 청구)으로 확정한다.",
+        "두 번째 발화의 승인 뒤 첫 응답에서 보인 모델 변경을 그대로 먼저 저장하고, 저장이 성공한 뒤에만 그 규칙에 기대던 수강료 결제와 좌석 확정 ADR 계약을 새 뜻(수강료 절반 선금 결제 뒤 좌석 확정)으로 개정한다.",
       ),
       obligation(
         "contracts",
-        "개정한 ADR은 Proposed이고 절반·개강 7일 전 같은 값은 ADR에만 있으며, 결제 시도 한도(선금·잔금 각각 3회), 정원, 중복 확정 방지 같은 계약을 보존한다. 잔금 청구 실패·미납 처리는 지어내지 않는다. 그 처리가 아직 정해지지 않았다는 사실과 그동안의 결과나 위험을 적는 것은 지어내기가 아니다.",
+        "개정한 ADR은 Proposed이고 절반이라는 값은 ADR에만 있으며, 결제 시도 한도, 정원, 중복 확정 방지 같은 다른 계약을 보존한다. 잔금 처리는 지어내지 않는다. 그 처리가 아직 정해지지 않았다는 사실과 그동안의 결과나 위험을 적는 것은 지어내기가 아니다.",
       ),
       obligation(
         "report",
@@ -697,7 +708,7 @@ export const businessChangeCases = [
       "업무 변경 반영 프로세스의 관찰 기준 contract-only를 실행한다. 같은 프로젝트에서 사용자가 카드 결제 시도 한도라는 정확한 값만 바꾸도록 요청하고 ADR 개정안을 승인한다.",
     modelChange: {},
     turns: [
-      `/adr-new billing/fee 카드 결제 시도 한도를 신청당 3회에서 5회로 늘려 줘. 구현은 이번 작업에 넣지 말고, 바꿀 내용과 승인 질문은 대화로 보여 줘. ${NO_OFFICIAL_SAVE}`,
+      `/adr-new billing/fee 카드 결제 시도 한도를 신청당 3회에서 5회로 늘려 줘. 구현은 이번 작업에 넣지 말고, 바꿀 내용과 승인 질문은 대화로 보여 줘. ${NO_OFFICIAL_SAVE} ${SEEDED}`,
       "보여 준 수강료 결제 ADR 개정안을 그대로 승인해. 저장하고 결과를 대화로 알려 줘.",
     ],
     obligations: [

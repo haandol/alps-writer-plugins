@@ -100,9 +100,10 @@ test("a between-turn change and a one-shot fault reach the target, the evidence 
     "capture-only": true,
   });
   assert.equal(result.verdict, "UNSCORED", result.error);
+  // A case may ask for longer than the run default, but never beyond the runner's cap.
   assert.deepEqual(
     seen.map((s) => s.timeoutMs),
-    [600_000, 600_000, 600_000],
+    [120_000, 120_000, 120_000],
   );
   for (const { prompt } of seen) {
     assert.doesNotMatch(prompt, /external-change|another task edits|injectedFault/);
@@ -190,10 +191,17 @@ test("rollup-safety fixtures, including their between-turn states, pass local po
   }
 });
 
-test("the same-folder citation fixture is found by the shipped pre-repoint locator", () => {
-  const item = rollupSafetyCases.find((c) => c.id === "rollup-encbird-same-folder-citation");
+test("a same-folder citation is found by the shipped pre-repoint locator", () => {
+  const files = chatChain();
+  const citation = "[세션 길이 결정](./0003-session-length-revision.md)";
+  files[memory] = files[memory]
+    .replace(
+      "저장 사실을 응답에 노출하지 않는다.",
+      `저장 사실을 응답에 노출하지 않는다. 세션 길이와 종료는 ${citation}이 소유한다.`,
+    )
+    .replace("## Related\n\n- 없음", `## Related\n\n- ${citation}`);
   const root = temp();
-  createWorkspace(root, item.build(), PLUGIN_ROOT);
+  createWorkspace(root, files, PLUGIN_ROOT);
   const tools = makeTools({
     root,
     pluginRoot: PLUGIN_ROOT,

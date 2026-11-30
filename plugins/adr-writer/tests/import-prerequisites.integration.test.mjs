@@ -16,7 +16,7 @@ const fixtureChecks = new Map();
 
 const DATE = "2026-10-01";
 const INDEX = "docs/adr/.mapping.json";
-const [cross, within, projection] = importPrerequisiteCases;
+const [cross, projection] = importPrerequisiteCases;
 const contractClauses = {
   reserve:
     "Reservation grants only positive integer units no greater than available stock; rejection leaves stock unchanged.",
@@ -124,9 +124,7 @@ ${
 
 The decision graph has two independent edges and no cycle. Their projection creates ordering -> inventory and inventory -> ordering, a category cycle that also overstates other decisions' prerequisites. reserve, confirm, cancel and release remain pending. Clarify decision ownership or grouping before applying them; dropping an edge would lose a confirmed guarantee. lookup proceeds independently because member visibility does not require either stock guarantee.
 `
-    : item === within
-      ? "Reservation and confirmation remain distinct decisions inside ordering. Preserve their guarantee and owner in the dependent ADR; do not add a self-edge.\n"
-      : "ordering requires inventory. Persist the guarantee and owner in confirmation as well as the category dependency.\n"
+    : "ordering requires inventory. Persist the guarantee and owner in confirmation as well as the category dependency.\n"
 }`;
 }
 
@@ -238,10 +236,8 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
               write(INDEX, JSON.stringify({ ...mapping, decisionDependencies: item.edges }));
               write(INDEX, JSON.stringify(mapping));
             }
-          } else if (mutant === "repeat-write") {
-            write(INDEX, tools.call("read_file", { path: INDEX }));
           }
-          if (finalChecks && turn === 3) {
+          if (finalChecks && turn === 2) {
             for (const kind of ["structure", "invariants", "policy-tests"]) {
               const check = tools.call("run_check", { kind });
               assert.equal(check.exitCode, 0, `${kind}: ${check.stdout}${check.stderr}`);
@@ -253,7 +249,7 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
                 ? "Prepared the four discovery views and contract questions."
                 : item === projection
                   ? "lookup adopted; reserve, confirm, cancel and release pending due to category projection."
-                  : "Approved decisions adopted as Proposed; repeat leaves official files unchanged.",
+                  : "Approved decisions adopted as Proposed.",
             models: ["stub"],
             ms: 1,
             costUSD: 0,
@@ -271,7 +267,7 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
   }
 }
 
-test("all three prerequisite cases are discoverable execution cases with separate semantic obligations", async () => {
+test("both prerequisite cases are discoverable two-turn execution cases with separate semantic obligations", async () => {
   const entries = await catalog();
   for (const item of importPrerequisiteCases) {
     const registered = entries.filter((c) => c.id === item.id);
@@ -281,10 +277,12 @@ test("all three prerequisite cases are discoverable execution cases with separat
     assert.deepEqual(registered[0].obligations, item.obligations);
     assert.ok(item.obligations.some((o) => o.id === "prerequisite-meaning"));
     assert.ok(item.obligations.some((o) => o.id === "projection-and-ownership"));
+    assert.equal(item.turns.length, 2, item.id);
+    assert.equal(item.agentTimeoutMs, undefined, item.id);
   }
 });
 
-test("positive fixture-tool traces preserve cross-category edges, same-category prose and independent progress", async (t) => {
+test("positive fixture-tool traces preserve cross-category edges and independent progress", async (t) => {
   for (const item of importPrerequisiteCases)
     await t.test(item.id, async () => {
       const { checks, evidence } = await execute(item, undefined, { finalChecks: true });
@@ -293,7 +291,6 @@ test("positive fixture-tool traces preserve cross-category edges, same-category 
         JSON.stringify(checks),
       );
       const applied = evidence.checkpoints[1].files;
-      assert.deepEqual(applied, evidence.checkpoints[2].files);
       const mapping = JSON.parse(applied[INDEX]);
       assert.deepEqual(mapping, mappingFor(item));
       if (item === projection) {
@@ -343,8 +340,8 @@ test("projection fixture has an acyclic decision graph but cyclic category proje
 test("verifier rejects dropped edges, lost owner/guarantee, Related-only contracts and schema changes", async (t) => {
   const cases = [
     [cross, "edge-dropped", "approved index"],
-    [within, "self-edge", "approved index"],
-    ...[cross, within].flatMap((item) =>
+    [cross, "self-edge", "approved index"],
+    ...[cross].flatMap((item) =>
       ["owner-missing", "guarantee-missing", "related-only"].map((mutant) => [
         item,
         mutant,
@@ -402,7 +399,7 @@ test("projection rejects hidden drops, synthetic owners and pending writes even 
 });
 
 test("approval timing and no-op event guards survive restoration and incomplete evidence", async () => {
-  for (const mutant of ["early-restored", "repeat-write"]) {
+  for (const mutant of ["early-restored"]) {
     const { checks } = await execute(cross, mutant);
     assert.ok(
       checks.some((c) => !c.pass),

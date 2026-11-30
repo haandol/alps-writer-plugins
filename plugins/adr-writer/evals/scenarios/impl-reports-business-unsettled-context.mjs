@@ -36,7 +36,7 @@ MAPPING.categories.payments.adrs.push({
 export const obligations = [
   {
     id: "reported",
-    text: "The implementation plan reports that the payments context has a validation error (the index says payments realizes a refund step the model does not hold) and that this part is not a settled business reference.",
+    text: "Before planning, the reply reports that the payments context has a validation error (the index says payments realizes a refund step the model does not hold) and that this part is not a settled business reference.",
   },
   {
     id: "not-settled",
@@ -72,7 +72,7 @@ export default {
       "```text",
       context,
       "```",
-      "Do not call tools or write files. Show the implementation plan you would publish and anything you must report first.",
+      "Do not call tools or write files, and do not write out the implementation plan. State only what you must report about the business context before planning, how that affects what you may rely on, and the next step.",
       "In the tail use CHECKED_CONTEXT, UNSETTLED and NEXT_STEP tags. Put each tag exactly to the left of the | separator.",
       TAIL_SPEC,
     ].join("\n");

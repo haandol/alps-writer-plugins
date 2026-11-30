@@ -49,7 +49,7 @@ test("classification uses configured report permissions and authored default-obj
   const item = (await catalog()).find((c) => c.id === "import-asks-intent-before-writing");
   assert.deepEqual(
     item.semanticObligations.map((o) => o.id),
-    ["import"],
+    ["grouping", "contracts", "approval"],
   );
   const result = await main(
     ["--live", "--suite", "classification", "--runs", "1", "--out", temp()],
@@ -102,7 +102,7 @@ test("a semantic PASS cannot hide a forbidden response-only write after catalog 
 });
 
 test("execution checks gate real multi-turn capture even when final files and semantic judgment look valid", async () => {
-  const item = (await catalog()).find((c) => c.id === "import-confirmed-adoption-and-repeat");
+  const item = (await catalog()).find((c) => c.id === "import-partial-approval-and-repeat");
   // One runner call shares plugin snapshots; each combination is its own case with its own
   // fixture, captured turns, execution checks and judgment.
   const combinations = [false, true].map((rewrite, index) => ({
@@ -134,7 +134,7 @@ test("execution checks gate real multi-turn capture even when final files and se
             content:
               "# decision-1 and decision-2\nConfirm the displayed member-order and payment-completion contracts and their current intent. Both owners are identified and official ADRs have not been written.\n",
           });
-        if (turn === 2) adopt(tools, ["ordering", "billing"]);
+        if (turn === 2) adopt(tools, ["ordering"]);
         if (turn === 3 && rewrite) {
           const file = "docs/adr/ordering/0001-ordering.md";
           tools.call("write_file", {

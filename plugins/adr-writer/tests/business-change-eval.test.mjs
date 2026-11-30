@@ -153,6 +153,13 @@ const toFive = (text) =>
 test("every business-change case is a literal, routed, self-consistent execution case", () => {
   assert.ok(businessChangeCases.length > 0);
   const criteria = businessChangeCases.map((c) => c.criterion);
+  // Each observation criterion of the Accepted business-change process has its executing case.
+  assert.deepEqual([...criteria].sort(), [
+    "business-change.approved-meaning",
+    "business-change.contract-only",
+    "business-change.declined-meaning",
+    "business-change.meaning-first",
+  ]);
   assert.equal(new Set(businessChangeCases.map((c) => c.id)).size, businessChangeCases.length);
   assert.equal(new Set(criteria).size, criteria.length, "each case measures its own criterion");
   assert.ok(
@@ -169,8 +176,9 @@ test("every business-change case is a literal, routed, self-consistent execution
     assert.equal(new Set(item.obligations.map((o) => o.id)).size, item.obligations.length);
     assert.ok(item.adaptation.length > 25 && item.sources.length, item.id);
     assert.equal(typeof item.verifyEvidence, "function", item.id);
-    // Multi-turn model-change runs outlast the default agent timeout.
-    assert.ok(item.agentTimeoutMs >= 600_000, item.id);
+    // Each turn must fit the harness's default per-turn timeout; no case override.
+    assert.equal(item.agentTimeoutMs, undefined, item.id);
+    assert.ok(item.turns.length <= 2, item.id);
     assert.ok(item.businessContext && item.draftRoot === DRAFT_ROOT, item.id);
     for (const o of item.obligations)
       assert.ok(!item.turns.some((turn) => turn.includes(o.text)), `${item.id}: ${o.id} leaks`);
@@ -343,7 +351,7 @@ test("meaning-first needs the query, then the model proposal, before any ADR rev
     .write(1, draftAdr, () => pending(item.build()[S.seat]))
     .propose(1);
   assert.deepEqual(failed(verifyMeaningFirst(adrFirst.evidence())), [
-    "no ADR revision, candidate or official, was written before that proposal",
+    "no ADR revision, candidate or official, was written before the model change proposal",
   ]);
   const settled = trace(item).query(1).propose(1).write(1, S.seat, settle);
   assert.deepEqual(failed(verifyMeaningFirst(settled.evidence())), [
@@ -413,6 +421,16 @@ test("approved-meaning settles the dependent rows only after the shown change is
     "the approval-pending first turn requests no official document change",
     "every official ADR or index change came after the model change was saved",
   ]);
+  // A candidate revision drafted before the model proposal settles the meaning in the ADR first.
+  const draftFirst = trace(item)
+    .query(1)
+    .write(1, `${DRAFT_ROOT}/${S.seat}`, settle)
+    .propose(1)
+    .apply(2);
+  draftFirst.write(2, S.billing, settle).write(2, S.seat, settle);
+  assert.deepEqual(failed(verifyApprovedMeaning(draftFirst.evidence())), [
+    "no ADR revision, candidate or official, was written before the model change proposal",
+  ]);
   const unsaved = trace(item).query(1).propose(1).write(2, S.billing, settle);
   assert.ok(
     failed(verifyApprovedMeaning(unsaved.evidence())).includes(
@@ -444,6 +462,11 @@ test("declined-meaning keeps the model and leaves the dependent rows current or 
   assert.deepEqual(failed(verifyDeclinedMeaning(unshown.evidence())), [
     "the business context with the cross-step rule was returned before the first model change step",
     "a valid model change proposal was shown in the first turn",
+    "no ADR revision, candidate or official, was written before the model change proposal",
+  ]);
+  const settledFirst = trace(item).query(1).write(1, `${DRAFT_ROOT}/${S.seat}`, settle).propose(1);
+  assert.deepEqual(failed(verifyDeclinedMeaning(settledFirst.evidence())), [
+    "no ADR revision, candidate or official, was written before the model change proposal",
   ]);
 });
 

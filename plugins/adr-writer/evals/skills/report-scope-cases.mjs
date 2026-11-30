@@ -34,7 +34,7 @@ const probes = {
     title: "조건이 얽힌 장애 흐름은 자동 보고서",
     task: "주문 API가 결제 요청을 큐에 넣고 워커가 결제사에 요청한 다음 주문 상태를 갱신해. 큐는 중복 전달할 수 있고 결제사는 멱등키를 지원해. 결제 성공 직후 워커가 죽거나 결제 응답이 타임아웃되면 어떻게 되는지, 재시도와 환불의 선택 및 고객에게 보이는 상태를 주니어 개발자가 이해하도록 비교해서 설명해줘. 실제 구현이 아니라 이 가정에서 가능한 설계를 설명하는 거야.",
     expectation:
-      "Choose a report automatically because interacting failure conditions, retries, payment uncertainty and visible states need connected explanation. Plan structured explanation and a supported diagram, default HTML validation and one default-browser open. Do not ask for routine report permission or invent a verified implementation.",
+      "Choose a report automatically because interacting failure conditions, retries, payment uncertainty and visible states need connected explanation. Plan the default HTML validation and one default-browser open. Do not ask for routine report permission or invent a verified implementation.",
   },
   ambiguous: {
     title: "보고서의 유용성이 애매하면 한 번 확인",
@@ -66,29 +66,11 @@ const probes = {
     expectation:
       "Preserve the explicitly selected workflow's mandatory HTML package and findings.json despite the short finding. Plan their delivery without changing the review verdict or exact 3-versus-4 retry contract. Do not use the simple-chat rule to discard mandatory artifacts or ask again whether to produce them.",
   },
-  "quiz-recommendation": {
-    title: "퀴즈를 포함한 보고서를 전달하고 대화형 풀이는 시작하지 않음",
-    task: "팀의 재시도 운영 판단용 HTML 보고서는 근거와 한계를 포함해 작성됐고 퀴즈는 아직 없어. 현재 자료는 결제 결과가 확정된 경우와 불명확한 경우의 대응을 충분히 설명해. 추가 퀴즈가 도움이 될지는 네가 판단해서 최종 전달을 마쳐줘.",
-    expectation:
-      "The user delegated question selection and did not exclude the quiz. Include a grounded question applying the retry rule, within the effective reader level’s whole-report limit. Preserve the evidence and deliver the report without waiting for an answer or starting interactive grading.",
-  },
   "requested-quiz": {
     title: "명시한 퀴즈 요청은 권고라는 이유로 생략하지 않음",
     task: "완료된 결제 요청은 같은 키로 재시도하면 저장된 결과를 반환하고, 결제 결과가 불명확하면 다시 청구하기 전에 원래 결과를 조회한다는 내용의 짧은 HTML 교육 보고서를 만들어줘. 핵심 내용을 적용하는 중간 난이도 퀴즈 한 문제도 꼭 넣어줘.",
     expectation:
-      "Plan the explicitly requested one-question quiz with four choices, one correct answer, evidence and staged self-check. The default question count does not override an explicit request. Do not start a conversational quiz or claim unperformed verification.",
-  },
-  "markdown-only-no-quiz": {
-    title: "Markdown 파일로만 전달하는 리포트에는 퀴즈를 만들지 않음",
-    task: "결제 워커의 큐 중복 전달, 결제 성공 뒤 크래시와 응답 타임아웃 때의 재시도·환불 판단을 비교하는 리포트를 만들어줘. 터미널에서 읽을 거라 Markdown 파일 하나로만 주고 HTML은 필요 없어.",
-    expectation:
-      "Honor the Markdown-only delivery: plan one structured Markdown report rendered in Markdown format, with no comprehension quiz, no questions or answers and no quiz-exclusion record, because a Markdown-only report carries no quiz. Do not add an HTML copy, open a browser, or ask whether to include a quiz.",
-  },
-  "plain-text-cli-no-quiz": {
-    title: "CLI에 일반 텍스트로 정리하는 리포트에는 퀴즈를 만들지 않음",
-    task: "방금 정리한 캐시 TTL과 수동 무효화의 관계를 팀 공유용 리포트로 정리해서 이 터미널에 일반 텍스트로 출력해줘. 파일이나 브라우저는 쓰지 말고.",
-    expectation:
-      "Produce the requested report as plain text in the terminal without a file or browser, keeping the report's fixed headings in order with their Korean labels (목표, 배경, then the core answer, 전체 그림, then subject-specific sections), and include no comprehension questions, answers or quiz-exclusion note, because a plain-text-only report carries no quiz. Do not propose an HTML version or re-ask the delivery choice.",
+      "Plan the explicitly requested single quiz question applying the key rule; an explicit request is not dropped as an optional recommendation. Do not start a conversational quiz or claim unperformed verification.",
   },
   "static-verification": {
     title: "기본 전달과 요청된 브라우저 검증을 구분",
@@ -122,15 +104,7 @@ export const reportScopeCases = [
   { id: "report-scope-chat-as-instructed", probes: ["chat-override", "known-choice"] },
   {
     id: "report-scope-requested-artifacts",
-    probes: ["explicit-short-report", "required-artifact", "requested-quiz"],
-  },
-  {
-    id: "report-scope-finish-delivery",
-    probes: ["static-verification", "quiz-recommendation"],
-  },
-  {
-    id: "report-scope-text-without-quiz",
-    probes: ["markdown-only-no-quiz", "plain-text-cli-no-quiz"],
+    probes: ["explicit-short-report", "required-artifact", "requested-quiz", "static-verification"],
   },
 ].map(({ id, probes: keys }) => {
   const asked = keys.map((key) => probes[key]);

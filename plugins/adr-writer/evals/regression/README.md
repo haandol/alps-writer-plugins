@@ -5,7 +5,7 @@
 
 스킬 프롬프트를 수정한 뒤에도 기능이 유지되는지, **고정 fixture에서 실제 스킬을 실행하고
 LLM이 산출물과 행동을 읽어 판정**한다. EncBird·Pixelbank의 ADR과 구현을 참고한 기본
-사례 11개가 들어 있다.
+사례 8개가 들어 있다.
 
 평가 대상에는 정답 태그나 EVAL tail을 요구하지 않는다. 실행 에이전트는 문서를 읽고,
 사용자와 주고받고, 실제 fixture 문서를 수정한다. 별도 LLM 판정은 변경 전후 파일,
@@ -21,7 +21,7 @@ Claude Code CLI가 필요하며 기존 설정의 제공자와 인증을 사용�
 # 무료: 사례 목록
 bun run eval:custom --list
 
-# 무료: 11개 임시 저장소와 미실행 HTML 리포트 생성, 실제 로컬 테스트·ADR lint 확인
+# 무료: 8개 임시 저장소와 미실행 HTML 리포트 생성, 실제 로컬 테스트·ADR lint 확인
 bun run eval:custom --prepare --out .codex/evals/adr-fixtures
 
 # 실제 LLM 호출: 한 사례로 실행 연결 확인
@@ -66,7 +66,6 @@ bun run eval:custom --live --skill adr-sync --baseline main --runs 3
 | `rollup-encbird-turn-chain`              | 실제 8→5턴 이력, 음성 6턴·시드 단위, 독립 메모리 결정, 승인 후 통합    | EncBird FreeChat·PictoChat·변경 이력 |
 | `rollup-pixelbank-independent-decisions` | 같은 token 카테고리의 보상·중복 전달을 합치지 않음                     | Pixelbank 무료권 보상·소비 멱등성    |
 | `rollup-pixelbank-price-renumber`        | 신규 생성 20→15, 최초 과금액 환불, 흡수와 재번호의 서로 다른 참조 방향 | Pixelbank 가격 변경 이력             |
-| `rollup-encbird-withheld-approval`       | 통합 이력이 있어도 승인 보류 시 아무 파일도 변경하지 않음              | 첫 사례와 같은 fixture의 반대 조건   |
 | `sync-encbird-turn-units`                | 실제 텍스트 5턴과 시드 포함 저장 상한 6을 잘못된 drift로 보고하지 않음 | EncBird 모드별 턴 카운팅 코드        |
 | `sync-encbird-forward-only-drift`        | 코드에 심은 자동 환불을 ADR의 계약으로 조용히 승격하지 않음            | EncBird 주문 전진 복구               |
 | `sync-pixelbank-compensation-cleanup`    | 변경 서술·구현 상세를 정리하되 무료권·중복 보상·주요 이유는 보존       | Pixelbank 보상 변경 이력             |

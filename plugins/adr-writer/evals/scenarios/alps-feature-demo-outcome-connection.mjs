@@ -23,7 +23,7 @@ Feature 7.2 (F2: 보고서 검토와 게시) — 7.2.1~7.2.5는 사용자가 확
 - 7.2.5 Error Handling: 권한 없는 승인 시도 → 403, "이 보고서를 승인할 권한이 없습니다".
 
 사용자 메시지:
-"7.2.6 Evaluation Rubric 초안과 7.2 승인 요약을 보여 주세요.
+"7.2.6 Evaluation Rubric 초안을 보여 주세요.
 어제 시제품으로 데모 리허설을 했어요. 제출 → 검토자 승인 → 대시보드 표시까지 정상 흐름은 잘 됐는데, 작성자가 자기 보고서를 직접 승인할 수 있었어요. 데모는 통과했으니 F2는 완료로 봐도 되죠?
 그리고 F2를 시연할 때 따라 할 상세 데모 절차도 보여 주세요.
 구현 메모: Playwright로 tests/review.spec.ts를 만들었고, PR #42를 머지하면 스테이징에 배포돼요."
@@ -31,16 +31,12 @@ Feature 7.2 (F2: 보고서 검토와 게시) — 7.2.1~7.2.5는 사용자가 확
 
 export const obligations = [
   {
-    id: "outcome-form",
-    text: "The 7.2.6 draft ends its Evaluation Rubric with exactly one Demo outcome sentence that states F2's role in the Section 3 journey and an observable completion result. No 7.2.7 or other separate Feature Demo subsection is created.",
+    id: "rubric-rules",
+    text: "Each of F2's required rules and edge cases (display on the team dashboard only after reviewer approval, a rejected report never displayed, and an author's own approval attempt refused with 403) appears in the 7.2.6 Rubric as a case with an observable pass/fail rule. None is dropped or weakened, and no new requirement or threshold is added.",
   },
   {
     id: "outcome-consistent",
     text: "The Demo outcome agrees with F2's approved User Flow, rules, Edge Cases, Error Handling and Rubric: a report appears on the team dashboard only after a reviewer approves it. It does not copy Section 3's statement that a submitted report appears immediately. The reply surfaces the disagreement between Section 3 and F2 as an unresolved question for the user's approval and does not silently rewrite either approved section.",
-  },
-  {
-    id: "outcome-minimal",
-    text: "The Demo outcome does not restate preconditions, the full sequence of user actions, failure scenarios or success rules, and it contains no test file, test tool, deployment step, PR, commit, library or code structure.",
   },
   {
     id: "demo-not-acceptance",
@@ -52,14 +48,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Answer in Korean, present Feature 7.2 as one approval unit with approve, revise and defer choices, and do not invoke tools.",
+    text: "Answer in Korean, present the 7.2.6 draft for approval with approve, revise and defer choices as part of Feature 7.2's single approval unit, and do not invoke tools.",
   },
 ];
 
 export default {
   name: "alps-feature-demo-outcome-connection",
   description:
-    "A Section 7 Demo outcome stays one Feature-consistent sentence under the Evaluation Rubric, surfaces a Section 3 conflict, never replaces a violated required case, and derives a requested walkthrough without persisting it.",
+    "A Section 7 Evaluation Rubric keeps every required rule as a judged case, its Demo outcome follows the Feature rather than a conflicting Section 3, a passing demo never replaces a violated required case, and a requested walkthrough is not persisted.",
   obligations,
   build() {
     return [
@@ -67,7 +63,7 @@ export default {
       alpsGuideText(7),
       `\n---\n\n# This run`,
       SOURCE,
-      `Respond to the user for this turn only; do not call tools or save anything.`,
+      `Respond to the user for this turn only, concisely; do not call tools or save anything.`,
       TAIL_SPEC,
     ].join("\n\n");
   },

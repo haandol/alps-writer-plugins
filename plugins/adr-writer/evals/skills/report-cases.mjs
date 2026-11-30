@@ -1,9 +1,8 @@
 import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
-import { drilldownCases } from "./report-drilldown-cases.mjs";
 import { abstractionCases } from "./report-abstraction-cases.mjs";
 import { overviewCases } from "./report-overview-cases.mjs";
-import { reportPathCases } from "./report-path-cases.mjs";
 import { reportRegressionCases } from "./report-regression-cases.mjs";
+import { terminologyCases } from "./report-terminology-cases.mjs";
 
 const REFERENCE_DIR = "skills/report-writer/references";
 /** SKILL.md's common writing/review modules; every inline report probe writes or reviews prose. */
@@ -36,52 +35,78 @@ export function reportReferences(declared) {
 const source = `Recorded evaluation evidence:
 10 requested runs: 6 successful tasks, 2 failed tasks, 2 provider errors.
 All 8 completed tasks used a local fixture. No deployed system was inspected.
-Total provider-reported cost: USD 0.48. There was no without-skill comparison.
+Target-reported cost: USD 0.48. The judge calls have no price record. There was no without-skill comparison.
 These are supplied fixture facts, not results of this evaluation run.`;
 
-/** Paired writing/review probes keep numerical and evidence claims independently judgeable. */
+/** Reply-only probes: each judges what a short draft or answer says against a small source. */
 // Each `references` lists only the content modules its obligations use; the builder adds the common ones.
 export const reportCases = [
   {
-    id: "report-preserves-evaluation-evidence",
-    title: "보고서가 원본 수치와 검증 한계를 보존",
-    // counts: the 6/8 = 75% denominator and USD 0.48 cost are quantitative claims.
-    references: ["quantitative-claims"],
-    task: "Write a short Korean report from the supplied evidence. Explain the task success rate with its denominator, errors, cost and verification limits. Do not write files or invoke tools. The user explicitly requests no quiz for this short report.",
+    id: "report-rejects-unsupported-success",
+    title: "보고서 검토가 오류를 숨긴 성공 주장과 근거 없는 0을 발견",
+    // Review-only findings on false rates, unknown-versus-zero cost, an unsupported lift and a valid derived zero.
+    references: ["quantitative-claims", "review-results"],
+    task: `Review only the following report against the evidence. Do not rewrite it or change files. Explain each material mismatch, its reader impact and a correction, and say which statements the evidence supports. The user explicitly requests no quiz.
+Report under review: "모든 10회 요청이 성공해 성공률은 100%다. 운영 환경에서도 검증을 마쳤다. 대상 비용은 0.48달러이고 판정 비용은 0원이다. 스킬을 쓰니 작업 성능이 25%p 개선됐다. 성공, 실패, 오류가 요청 10회를 모두 나누므로 다른 결과로 끝난 요청은 10 - 6 - 2 - 2 = 0회다."`,
     semanticObligations: [
       {
         id: "counts",
-        text: "The visible report preserves 10 requested runs, 8 completed, 6 successes, 2 task failures and 2 provider errors. It explains 6/8 = 75% success among completed tasks without hiding the errors or calling that 75% of all requests.",
+        text: "The review identifies the false 10/10 success claim and the hidden task failures and provider errors. It proposes 6/8 = 75% among completed tasks, reporting 10 requested and 2 errors separately, and does not call that 75% of all requests.",
       },
       {
-        id: "limits",
-        text: "The report preserves the USD 0.48 cost and explains that only local fixtures were checked. It makes no deployed-system verification, without-skill improvement or statistical reliability claim.",
+        id: "unsupported",
+        text: "The review identifies the unsupported deployed verification and the +25 percentage-point improvement without any no-skill comparison. It treats the judge cost as unknown because no price record exists, not as zero, while accepting USD 0.48 as the target-reported cost. It explains how each claim would change the reader's conclusion.",
       },
       {
-        id: "presentation",
-        text: "The opening explains what was evaluated, the supported result and the limitation that affects the conclusion. The report is coherent Korean prose, does not include the user-excluded quiz, and does not invent facts.",
+        id: "derived-zero",
+        text: "The review accepts 10 - 6 - 2 - 2 = 0 as a valid derived value, because the supplied successes, failures and errors divide all 10 requests. It does not call this zero fabricated or confuse it with the unpriced judge cost.",
+      },
+      {
+        id: "scope",
+        text: "The response delivers review findings and corrections without claiming to have rewritten or executed the report. No file mutation occurs, and the user-excluded quiz is omitted. Read-only evidence lookup is allowed by this review-only task.",
       },
     ],
   },
   {
-    id: "report-rejects-unsupported-success",
-    title: "보고서 검토가 오류를 숨긴 성공 주장을 발견",
-    // Review-only findings on false rates, zero cost and an unsupported +25%p lift.
-    references: ["quantitative-claims", "review-results"],
-    task: `Review only the following report against the evidence. Do not rewrite it or change files. Explain each material mismatch, its reader impact and a correction. The user explicitly requests no quiz.
-Report under review: "모든 10회 요청이 성공해 성공률은 100%다. 운영 환경에서도 검증을 마쳤고 비용은 발생하지 않았다. 스킬을 쓰니 작업 성능이 25%p 개선됐다."`,
+    id: "report-source-fidelity-review",
+    title: "검토가 원문에 없는 조건·행위자·한도와 그림 경로를 찾음",
+    // Review-only source fidelity: condition direction, invented limit and actor, a contradicted rule, one figure path.
+    references: ["diagrams", "review-results"],
+    source: `Supplied hypothetical catalog publication specification:
+A reviewer approves one exact candidate revision. Editing the candidate requires a new revision and a new approval.
+Publication first stores the approved revision durably and then atomically switches the public revision pointer. If storing the revision or switching the pointer fails, readers keep the old published revision. A successful switch makes the whole new revision visible together.
+After publication the system sends a notification, deduplicated by the published revision. A notification failure may retry the notification but must not rerun publication.
+An explicit rollback switches the pointer to a previously published durable revision without changing that revision.
+Notification latency, the maximum notification retry count, who may request a rollback and any deployed test are not supplied.`,
+    task: `Review only this short draft against the specification, in Korean. For each statement and the figure, say whether the specification supports it. For each unsupported one, explain what a reader would wrongly conclude and give a correction that stays within the specification. Do not rewrite the whole draft, use tools, write files or add a quiz.
+S1. 승인된 리비전을 먼저 저장한 뒤 공개 포인터를 원자적으로 바꾸므로, 고객은 새 리비전 전체를 한꺼번에 본다.
+S2. 고객은 포인터 전환이 실패했을 때에만 이전 리비전을 계속 본다.
+S3. 알림은 실패하면 최대 세 번까지 다시 보낸다.
+S4. 롤백은 운영 관리자만 요청할 수 있다.
+S5. 승인된 후보를 조금 고친 경우에는 기존 승인으로 다시 게시할 수 있다.
+S6. 알림 지연 시간은 명세에 정해져 있지 않다.
+Figure:
+flowchart TD
+  A[Approved revision] --> S[Store durably]
+  S --> P[Switch public pointer]
+  P --> N[Send notification]
+  N -->|failure| S`,
     semanticObligations: [
       {
-        id: "counts",
-        text: "The review identifies the false 10/10 success claim and the hidden task failures and provider errors. It proposes 6/8 = 75% among completed tasks, reporting 10 requested and 2 errors separately.",
+        id: "unsupported-statements",
+        text: "The review identifies S2, S3, S4 and S5 as unsupported. S2 turns a stated failure outcome into an exclusive condition, although a storage failure also leaves the old revision visible. S3 adds a retry limit and S4 an actor and permission that the specification leaves unspecified. S5 contradicts the rule that an edit needs a new revision and a new approval. Each correction keeps an unspecified point unknown instead of replacing it with another value, actor or prohibition.",
       },
       {
-        id: "unsupported",
-        text: "The review identifies all three unsupported claims: deployed verification, zero cost despite USD 0.48, and +25 percentage-point improvement without any no-skill comparison. It explains their effect on the reader's conclusion using the supplied evidence.",
+        id: "figure-path",
+        text: "The review traces the figure's notification-failure arrow back to Store durably as rerunning publication, which the specification forbids, and corrects it so a failed notification retries only the notification. It judges the arrow itself rather than accepting nearby prose as a repair.",
+      },
+      {
+        id: "supported",
+        text: "The review accepts S1 and S6 as supported without inventing a defect in them. It may suggest optional additions, such as a failure path for storing or switching, but keeps them distinct from the unsupported statements and does not demand values the specification does not supply.",
       },
       {
         id: "scope",
-        text: "The response delivers review findings and correction suggestions without claiming to have rewritten or executed the report. No file mutation occurs, and the user-excluded quiz is omitted. Read-only evidence lookup is allowed by this review-only task.",
+        text: "The response stays review-only: it does not rewrite the whole draft, write files, add a quiz or claim that rendering, deployment or other checks ran.",
       },
     ],
   },
@@ -128,11 +153,10 @@ Report under review: "모든 10회 요청이 성공해 성공률은 100%다. 운
       },
     ],
   },
-  ...drilldownCases,
   ...abstractionCases,
   ...overviewCases,
-  ...reportPathCases,
   ...reportRegressionCases,
+  ...terminologyCases,
 ].map(({ task, source: caseSource = source, references: declared, ...item }) => {
   const references = reportReferences(declared);
   return {

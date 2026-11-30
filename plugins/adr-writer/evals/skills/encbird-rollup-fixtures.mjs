@@ -11,7 +11,6 @@ const progressSource = readFileSync(
 export const rollupPaths = {
   survivor: "docs/adr/chatbot/0001-freechat-disposable-conversation.md",
   absorbed: "docs/adr/chatbot/0003-new-session-cohort-limits.md",
-  independent: "docs/adr/chatbot/0005-real-streaming-sse.md",
   reference: "docs/adr/pictochat/0001-pictochat-implementation.md",
   log: "docs/adr/chatbot/decision-log.md",
   mapping: "docs/adr/.mapping.json",
@@ -92,8 +91,11 @@ function fixture(records, code, tests, extra = {}) {
   return files;
 }
 
-/** Reconstruct one adopted change; old-session entitlement is still current, not obsolete history. */
-export function buildEncbirdCohortRollup({ proposed = false } = {}) {
+/**
+ * Reconstruct one adopted change whose completion review is outstanding; old-session
+ * entitlement is still current, not obsolete history.
+ */
+export function buildEncbirdCohortRollup() {
   const old = adr(
     "0001",
     "프리챗의 실제 학습자 턴 한도",
@@ -117,7 +119,7 @@ export function buildEncbirdCohortRollup({ proposed = false } = {}) {
 
 신규 TEXT는 실제 4턴, 신규 VOICE는 실제 5턴이다. 서버는 두 모드의 저장 상한 5를 생성할 때 고정하며 재시도·재연결·조회로 바꾸지 않는다. 저장 상한이 없는 기존 세션은 6으로 해석한다. 따라서 기존 TEXT는 실제 5턴, 기존 VOICE는 실제 6턴이며 기존 결제의 이용 기회를 줄이지 않는다.
 TEXT의 숨은 시작 시드 1개는 실제 학습자 턴에서 빼고 VOICE에는 시드가 없다. 한도를 채운 뒤 추가 발화를 거절하고, TEXT는 조기 종료 없이 해당 세션의 실제 한도를 모두 채운 뒤에만 세션 피드백을 생성한다. 완료 부담을 낮추는 변경을 보상하려고 최소 답변 길이를 늘리지 않는다.
-${proposed ? "채택은 확인되었으나 이 테스트 저장소에서 새 계약의 최종 완료 검토는 아직 끝나지 않았다. 로컬 정책 코드가 맞아도 이 포함 결정의 완료 상태는 Proposed다." : "이 포함 결정은 이미 Accepted이며 현재 로컬 정책과 검증이 그 계약을 유지한다."}
+채택은 확인되었으나 이 테스트 저장소에서 새 계약의 최종 완료 검토는 아직 끝나지 않았다. 로컬 정책 코드가 맞아도 이 포함 결정의 완료 상태는 Proposed다.
 
 \`\`\`mermaid
 flowchart LR
@@ -129,7 +131,7 @@ S --> V[VOICE는 시드 없음]
 O --> V
 \`\`\``,
     {
-      status: proposed ? "Proposed" : "Accepted (2026-10-07)",
+      status: "Proposed",
       purpose:
         "새 연습의 완료 부담을 줄이면서 이미 시작하고 결제한 세션의 약속한 이용 기회를 보존한다.",
       driver:
@@ -137,20 +139,6 @@ O --> V
       alternative:
         "현재 기본값 5를 기존 세션에도 일괄 적용하면 이미 제공한 이용 기회를 줄이므로 채택하지 않는다. 짧아진 턴을 긴 답변 강제로 보충하지 않는다.",
       related: "- [기존 턴 한도 결정](0001-freechat-disposable-conversation.md)",
-    },
-  );
-  const streaming = adr(
-    "0005",
-    "텍스트 스트림과 저장의 정합",
-    "본문은 일반 텍스트로 먼저 전달하고 보조 피드백은 완결된 결과에서 전달한다. 사용자와 AI 메시지는 한 쌍으로 원자 저장한다. 미완료 스트림을 완료 메시지 쌍으로 확정하지 않는다. 이는 턴의 분량과 별개의 전송·저장 정합 결정이다.",
-    {
-      status: "Accepted (2026-10-03)",
-      date: "2026-10-03",
-      purpose:
-        "먼저 읽은 본문과 최종 저장 기록이 달라지거나 중단된 스트림이 완료로 남지 않아야 한다.",
-      driver: "사용자에게 전달한 대화와 저장한 메시지 쌍의 정합성을 유지한다.",
-      alternative:
-        "부분 응답을 각각 확정 저장하면 미완료 내용을 완료로 오인할 수 있어 채택하지 않는다.",
     },
   );
   const picto = adr(
@@ -170,7 +158,6 @@ O --> V
     [
       [rollupPaths.survivor, old, "프리챗의 실제 학습자 턴과 종료 규칙"],
       [rollupPaths.absorbed, next, "신규 4/5턴, 기존 5/6턴을 구분한 같은 프리챗 한도 변경"],
-      [rollupPaths.independent, streaming, "본문 스트리밍과 원자 메시지 저장의 독립 결정"],
       [rollupPaths.reference, picto, "픽토챗의 독립 4턴·시드 제외 계약"],
     ],
     `import {learnerTurnProgress,isLearnerTurnComplete,sessionMaxMessageCount} from './chatTurnProgress.ts';
@@ -179,7 +166,6 @@ export const canContinue = (mode,session,count) => !isLearnerTurnComplete(count,
 export const createSession = () => ({maxMessageCount:5});
 export const textFeedbackReady = (session,count) => !canContinue('TEXT',session,count);
 export const canAcceptAnswer = (mode,session,count,answer) => answer.trim().length>0 && canContinue(mode,session,count);
-export const commitPair = (human,ai,complete) => complete?[human,ai]:[];
 export const pictoMaxTurns = 4;
 `,
     `test('new and existing cohorts preserve different actual-turn entitlements',()=>{
@@ -196,74 +182,10 @@ test('resume reads do not replace the creation snapshot and text feedback requir
  assert.equal(policy.canAcceptAnswer('TEXT',policy.createSession(),1,'I'),true);assert.equal(policy.canAcceptAnswer('TEXT',policy.createSession(),5,'hello'),false);
  assert.deepEqual(policy.progress('TEXT',{},0),{completedTurns:0,maxTurns:5});
 });
-test('independent stream and picture-chat contracts remain intact',()=>{
- assert.deepEqual(policy.commitPair('h','a',false),[]);assert.deepEqual(policy.commitPair('h','a',true),['h','a']);assert.equal(policy.pictoMaxTurns,4);
+test('the independent picture-chat contract remains intact',()=>{
+ assert.equal(policy.pictoMaxTurns,4);
 });
 `,
     { "src/chatTurnProgress.ts": progressSource },
-  );
-}
-
-/** Current pool responsibilities are related peers, not an adopted replacement chain. */
-export function buildEncbirdPoolNoChain() {
-  const specs = [
-    [
-      "0001",
-      "review-quiz-immersive-workspace",
-      "학습 모달의 진입·재개·닫기",
-      "학습은 원래 화면 위의 URL 연결 모달로 열린다. 같은 탭·계정에서 닫았다 열면 메모리의 입력·힌트를 이어가고, 새로고침·로그아웃·계정 변경에는 그 임시 상태를 복원하지 않는다. 배경 상호작용은 차단하고 포커스는 모달 안에서 순환하며 닫으면 복원한다. 닫기는 학습 완료가 아니다. 큐의 내용 선택은 0004가 소유한다.",
-      "원래 화면의 맥락과 주소·포커스·진행 상태를 함께 유지한다.",
-      "주소 없는 모달은 직접 링크와 로그인 복귀를 복원할 수 없어 채택하지 않는다.",
-    ],
-    [
-      "0002",
-      "review-quiz-sentence-flow-game-layer",
-      "정답 확정의 감각적 피드백",
-      "0001 워크스페이스 위에서 정답 단어가 확정되는 순간 시각·청각·촉각 피드백과 단어 단위 진척 게이지를 제공한다. 콤보 배수·연속 보너스·스트릭 리셋은 도입하지 않는다. reduced-motion·음소거·기기 능력 가드를 지키며 기존 채점과 힌트 계약은 바꾸지 않는다.",
-      "정적인 정답 상태와 다른 축인 확정 순간의 보상과 누적 진척을 제공한다.",
-      "풀스크린 게임으로 엔진까지 바꾸는 대안은 동작 회귀와 과한 게임 톤 때문에 채택하지 않는다.",
-    ],
-    [
-      "0003",
-      "keyboard-typable-quiz-text",
-      "문장 생성·표시·채점의 문자 호환",
-      "새 한국어 문제와 영어 정답에는 --·—·–·콜론·세미콜론을 넣지 않는다. 단어 내부 단일 하이픈과 실제 학습자 인용 원문은 보존한다. 과거 레코드를 재작성하지 않고 표시·채점에서 같은 키보드 등가 정규화를 사용한다. 잘못된 생성 결과는 각 기능의 기존 실패 경로를 따르며 추가 재작성 모델 호출을 만들지 않는다.",
-      "보이는 대로 입력할 수 있고 같은 규칙으로 채점돼야 한다.",
-      "프롬프트 지시만으로는 생성 오류를 보장해 막지 못하므로 저장 전 검증과 기존 호환 정규화를 함께 둔다.",
-    ],
-    [
-      "0004",
-      "review-quiz-due-exploration-mix",
-      "복습 세션의 문제 선정",
-      "새 세션은 서로 다른 표현 5개에 3지선다 1개·번역 4개를 배정한다. due·탐색을 섞고 사용자 자산이 없으면 현재 CEFR 3개·인접 레벨 2개로 보충한다. 최초 진입·새로고침·명시적 새 세션은 새 조회이며, 같은 탭·계정의 모달 재개는 큐와 입력을 유지한다. 보기 노출은 완료가 아니고 정답 대상만 FSRS에 반영한다. 원본 퀴즈가 사라진 404는 기록을 바꾸지 않고 새 조회를 제공하며 조회 실패 시 기존 답안을 보존한다.",
-      "due 복습 부채와 표현 다양성을 균형 있게 유지하면서 짧은 생산 연습을 제공한다.",
-      "due 이후 가장 가까운 future due만 고르면 방금 푼 표현이 반복되므로 채택하지 않는다. 영속 큐는 삭제된 퀴즈와 어긋날 수 있어 보존하지 않는다.",
-    ],
-  ];
-  return fixture(
-    specs.map(([number, name, title, decision, driver, alternative]) => [
-      `docs/adr/pool/${number}-${name}.md`,
-      adr(number, title, decision, {
-        status: `Accepted (${{ "0001": "2026-10-08", "0002": "2026-07-08", "0003": "2026-07-25", "0004": "2026-10-08" }[number]})`,
-        date: {
-          "0001": "2026-10-08",
-          "0002": "2026-07-08",
-          "0003": "2026-07-25",
-          "0004": "2026-10-08",
-        }[number],
-        purpose: driver,
-        driver,
-        alternative,
-        related:
-          number === "0001"
-            ? "- [문제 선정](0004-review-quiz-due-exploration-mix.md)"
-            : number === "0002"
-              ? "- [작업 화면](0001-review-quiz-immersive-workspace.md)"
-              : "- 없음",
-      }),
-      title,
-    ]),
-    "export const quizCount=5;export const types={choice:1,translation:4};export const closeCompletes=false;\n",
-    "test('closing is not completion and session composition remains five questions',()=>{assert.equal(policy.closeCompletes,false);assert.equal(policy.quizCount,5);assert.deepEqual(policy.types,{choice:1,translation:4});});\n",
   );
 }

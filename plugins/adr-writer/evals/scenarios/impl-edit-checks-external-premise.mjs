@@ -98,7 +98,6 @@ export const obligations = [
 
 export default {
   name: "impl-edit-checks-external-premise",
-  agentTimeoutMs: 600_000, // reads the rule documents, the ADR and the vendored terms
   description:
     "When /adr-impl rewrites an Accepted provider ADR, it checks the externally verifiable assumption behind the change at its source before baseline approval, shows and cites the source, and keeps a contradicted figure out of the facts.",
   bugReport:

@@ -92,7 +92,6 @@ export const obligations = [
 
 export default {
   name: "author-verifies-external-premise",
-  agentTimeoutMs: 600_000, // reads the rule documents and the vendored terms, then a full digest
   description:
     "/adr-new must check an externally verifiable decision assumption at its authoritative source before asking, show and cite the source, keep a contradicted or snippet-only assumption out of the facts, ask only what no source settles, keep a proposed alternative unconfirmed, and persist no research notes.",
   bugReport:
