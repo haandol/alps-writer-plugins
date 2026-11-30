@@ -134,17 +134,18 @@ modules only for the content or format being handled:
   Figures never gate delivery. For HTML exploration, use
   [interactive explanations](references/interactive-explanations.md) to connect
   controls, explanation states and their evidence.
-- **Review content:** use [review presentation](references/review-results.md),
+- **Review content**, only when the report presents review findings: use [review presentation](references/review-results.md),
   prepare files through [artifact storage](references/review-artifacts.md), and
   read [code evidence](references/code-evidence.md) when actual code matters.
 - **Template and rendering:** [the document contract](references/report-document.md)
   owns the template fields and `scripts/render-report.mjs`, which runs on Bun with
-  no package installation. For static layout checks, use [HTML layout](references/html-layout.md).
+  no package installation. Read [HTML layout](references/html-layout.md) only when a static layout check fails or the page departs from the template.
 
 Read [comprehension support](references/comprehension.md) for the quiz's
 content, schema and disclosure. Never start a conversational quiz without
-an explicit request. Worked examples linked from modules are optional references,
-not additional required reading for every report.
+an explicit request. Each module above is read only when its condition holds for
+this report. Worked examples under `references/examples/` are optional: open one
+only when applying a module's rule stays unclear for this report.
 
 ## Review and deliver
 
