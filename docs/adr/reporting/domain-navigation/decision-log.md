@@ -4,6 +4,14 @@ This document is the **major decision-change history** of the reporting/domain-n
 ADR body describes only the current state, while the timeline of "what changed and why"
 accumulates here, newest first. Git preserves the individual diffs.
 
+## 2026-12-01 — 독자 프로필 없이 가장 쉬운 눈높이에서 출발
+
+- **Current ADR**: [domain-first-report-navigation](./0001-domain-first-report-navigation.md)
+- **Change type**: requirement rule change
+- **What**: 독자 프로필의 영역별 설명 수준·아는 것·잘 모르는 것으로 출발 수준과 비유를 정하고 수준이 낮은 BC를 더 자세히 설명하던 규칙 → 현재 요청이 다른 독자를 지정하지 않으면 `beginner`에서 출발하고, 과거 세션을 읽거나 독자 프로필을 저장하지 않는다.
+- **Why**: 사용자가 프로필로 눈높이를 맞추기보다 항상 가장 쉬운 설명이 낫다고 판단했다.
+- **What is now void**: 프로필이 없을 때 생성 여부를 묻는 확인 질문, 그리고 프로필의 입력·내용·저장 계약을 소유하던 독자 프로필 결정(대체 없이 폐기하고 문서를 삭제함).
+
 ## 2026-11-23 — 퀴즈를 HTML 보고서에만 포함
 
 - **Current ADR**: [domain-first-report-navigation](./0001-domain-first-report-navigation.md)

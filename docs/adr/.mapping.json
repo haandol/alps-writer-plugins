@@ -201,22 +201,11 @@
       "adrs": [
         {
           "path": "docs/adr/reporting/domain-navigation/0001-domain-first-report-navigation.md",
-          "status": "Accepted (2026-11-23)",
-          "summary": "리포트는 내장 템플릿에서 목표·배경·핵심 답·전체 그림을 거쳐 같은 대상의 관계·동작으로 확대하고, 계획한 읽기 경로와 통일된 문체로 근거와 검증 한계를 보존하며, 이해도 퀴즈는 HTML 보고서에만 담는다"
+          "status": "Accepted (2026-12-01)",
+          "summary": "리포트는 내장 템플릿에서 목표·배경·핵심 답·전체 그림을 거쳐 같은 대상의 관계·동작으로 확대하고, 계획한 읽기 경로와 통일된 문체로 근거와 검증 한계를 보존하며, 독자를 지정하지 않으면 가장 쉬운 눈높이로 설명하고, 이해도 퀴즈는 HTML 보고서에만 담는다"
         }
       ],
       "dependsOn": []
-    },
-    "reporting/reader-profile": {
-      "feature": "Reader profile for report calibration",
-      "adrs": [
-        {
-          "path": "docs/adr/reporting/reader-profile/0001-calibrate-reports-with-a-reader-profile.md",
-          "status": "Accepted (2026-11-12)",
-          "summary": "현재 프로젝트 세션의 사람 입력만 PII를 지워 읽고 업무 경계별 설명 수준·아는 것·모르는 것을 저장소 밖 프로필로 관리해 리포트 눈높이에 쓴다"
-        }
-      ],
-      "dependsOn": ["reporting/domain-navigation"]
     },
     "document-authoring/domain-organization": {
       "feature": "Domain-oriented feature documentation",
@@ -352,7 +341,7 @@
       "adrs": [
         {
           "path": "docs/adr/delivery/plugin-surface/0001-limit-public-plugin-entrypoints.md",
-          "status": "Accepted (2026-11-14)",
+          "status": "Accepted (2026-12-01)",
           "summary": "플러그인별 MCP 도구는 5개 이하, 공개 스킬은 10개 이하로 묶고 전체 기능·승인 경계와 선택적 읽기를 보존한다"
         }
       ],

@@ -1,12 +1,12 @@
 ---
 name: report-writer
-description: Create or revise reports, or manage the project's reader profile on request. Use a report for connected explanations or evidence; answer simple requests in chat. Reports default to standalone HTML opened in the default browser, subject to user preferences.
-argument-hint: "[report-topic-or-source] [format] | profile <build|refresh|show|correct|delete>"
+description: Create or revise reports. Use a report for connected explanations or evidence; answer simple requests in chat. Reports default to standalone HTML opened in the default browser, subject to user preferences.
+argument-hint: "[report-topic-or-source] [format]"
 ---
 
 # Report writing
 
-For a decision or process acceptance task, make the current verdict, supporting evidence and next appropriate action clear. Close the delivery of an acceptance-related report with one recommended action and its target. Report or profile delivery never changes lifecycle Status. For unrelated reporting tasks, stay with the requested subject.
+For a decision or process acceptance task, make the current verdict, supporting evidence and next appropriate action clear. Close the delivery of an acceptance-related report with one recommended action and its target. Report delivery never changes lifecycle Status. For unrelated reporting tasks, stay with the requested subject.
 
 Give the reader an answer they can use from the opening alone. Each branch
 explains a part of that answer in more detail.
@@ -21,15 +21,6 @@ explains a part of that answer in more detail.
 4. **Drill down.** Open one of those responsibilities. Explain how it works,
    then a concrete case or exception. Place source evidence beside the claim
    it verifies. Stop where the evidence ends.
-
-## Reader profile requests
-
-When the user asks to build, refresh, show, correct or delete the reader profile,
-follow [reader profile](references/reader-profile.md) and its local script.
-`report-writer profile <build|refresh|show|correct|delete>` selects the same path;
-natural-language requests need no command syntax. This path manages the profile
-only: do not create a report, open a browser or add a quiz. Read sessions only
-when the user requested profile creation/refresh or agreed to it.
 
 ## Choose the delivery
 
@@ -70,12 +61,10 @@ that is clearer than sentences.
 
 Write in this order; do not start prose before the plan holds:
 
-0. **Calibrate to the reader.** Run `scripts/reader-profile.mjs status` and follow
-   [reader profile](references/reader-profile.md): use the profile section for the
-   report's area to set the starting level, analogies and which terms to unpack.
-   If it is missing, ask once whether to build it;
-   on no answer or a decline, write at the `beginner` level. For revisions,
-   follow the profile reference before saving any durable preference.
+0. **Calibrate to the reader.** Write at the `beginner` level unless the current
+   request names another audience or level; [explanation design](references/explanation-design.md#establish-the-readers-question)
+   describes each level. Never read past sessions, save reader information or
+   look up personal data.
 1. **Plan the reading path.** Following [reading path](references/reading-path.md),
    fix the reader's goal, a one-sentence core message, the parts (at most four)
    that produce it, each section's question and its paragraph flow. Keep the plan

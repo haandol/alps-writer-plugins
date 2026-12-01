@@ -100,7 +100,7 @@ Choose blocks by what helps the reader ([writing style](writing-style.md#choose-
 a node's `diagram` holds its figure. Blocks render in HTML and Markdown, and
 their rows and items do not count toward the four-child limit. Plain text must
 not imitate headings or bullet lists; use child nodes and list blocks instead.
-No reader-profile, intent registry or depth fields are needed.
+No intent registry or depth fields are needed.
 
 Use `preview` for a short statement of what a branch adds. HTML
 shows it with the title even if the reader collapses the branch; older nodes fall back to their existing

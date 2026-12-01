@@ -7,8 +7,7 @@
 Each plugin exposes at most **5 MCP tools** and **10 public skills**, counted
 separately including aliases. Group related operations without removing features
 or weakening approval, validation or failure guarantees. Keep operation-specific
-detail in selectively loaded, plugin-local references. ADR Writer handles reader
-profile requests through `report-writer profile`.
+detail in selectively loaded, plugin-local references.
 
 ## Acceptance intent across ADR Writer and Ontology Writer
 
@@ -19,8 +18,7 @@ ADR reaches `Accepted` through implementation, tests and the completion review.
 An approved business process reaches `Accepted` through its realizing contracts
 and real execution of its observation criteria. Keep unresolved, declined,
 retired and already completed work visible in its proper state. Search, review,
-views, reports and reader preferences support the user's decision within their
-existing permissions. Preserve the plugins' independent installation boundaries.
+views and reports support the user's decision within their existing permissions. Preserve the plugins' independent installation boundaries.
 
 ## The design principle — an abstraction ladder, C4-style
 

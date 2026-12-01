@@ -6,19 +6,26 @@ owning workflow retains scope, evidence, verdict and permissions.
 ## Establish the reader's question
 
 Identify the reader, question or decision, language, format and available evidence.
-Use the project's [reader profile](reader-profile.md) for the report's area, and
-relevant context from the current request, conversation and available user
-memory, to choose the starting explanation, vocabulary and depth. Current
+Start at the `beginner` level. When the current request names another audience
+or level, use it instead. Use relevant context from the current request,
+conversation and available user memory to choose analogies and vocabulary. Current
 instructions and the stated audience take precedence over remembered preferences.
 A remembered project name alone does not establish knowledge of its internals.
 Use the relevant known concept or experience to explain a relationship in the
 subject; mentioning the reader's background without changing the explanation is
-insufficient. When familiarity is unknown, use the beginner level and explain the problem,
-actors and outcome. Do not invent familiarity or repeat a background interview.
-Use the overall focus to choose which consequences or behavior to foreground
-and the preferred explanation order within the required report structure.
-Build or change the reader profile only as [reader profile](reader-profile.md)
-allows, and never look up personal data for any other purpose.
+insufficient. When familiarity is unknown, explain the problem, actors and outcome. Do not invent familiarity or repeat a background interview.
+Background known from the conversation or memory chooses analogies and
+vocabulary; only the current request changes the level. Never read past sessions
+or save reader information to set the level, and never look up personal data for
+any other purpose.
+
+| Level          | How to explain                                                             |
+| -------------- | -------------------------------------------------------------------------- |
+| `beginner`     | Explain the background and unpack project terms and acronyms at first use. |
+| `intermediate` | Connect new parts to familiar concepts and unpack the unfamiliar terms.    |
+| `expert`       | Skip familiar basics and explain exact conditions and exceptions.          |
+
+Never mention the reader's level in the report.
 
 Directly below the title, place two separate sections in this order:
 "Purpose", then "Context" ("목표", then "배경" in Korean).

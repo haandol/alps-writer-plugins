@@ -22,6 +22,7 @@
     "limitations": "Provider timeout recovery was not executed."
   },
   "comprehensionCheck": {
+    "readerLevel": "beginner",
     "questions": [
       {
         "id": "Q1",

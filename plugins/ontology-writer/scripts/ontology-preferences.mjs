@@ -2,10 +2,10 @@
 // Explicit, user-local choices for the first-model conversation.
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { resolveProject } from "../skills/report-writer/scripts/reader-profile.mjs";
 
 const choices = {
   setup: ["build", "skip", "later"],
@@ -15,13 +15,28 @@ const usage =
   "Use show [setup|adr-review], set setup build|skip|later, set adr-review review-first|build-direct, or reset setup|adr-review.";
 
 /**
+ * The project root shared by the main checkout and every linked worktree: the directory
+ * holding Git's common `.git` directory, the common directory itself for a bare repository,
+ * or `cwd` outside Git.
+ */
+function projectRoot(cwd) {
+  const out = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+    cwd,
+    encoding: "utf8",
+  });
+  const common = out.status === 0 ? out.stdout.trim() : "";
+  if (!common) return cwd;
+  return path.basename(common) === ".git" ? path.dirname(common) : common;
+}
+
+/**
  * Where this user's choices for the project live: outside the repository, under one key per
  * project. The key is the Git common root, so every linked worktree and both Codex and Claude
  * Code share one choice; another user, or another project, has its own.
  * `ONTOLOGY_WRITER_PREFERENCES_DIR` moves the base for tests and isolated runs.
  */
 function directory(cwd) {
-  const { root } = resolveProject(realpathSync(cwd));
+  const root = projectRoot(realpathSync(cwd));
   const key = createHash("sha256").update(root).digest("hex");
   const base =
     process.env.ONTOLOGY_WRITER_PREFERENCES_DIR ||
