@@ -81,7 +81,7 @@ plugins/ontology-writer/  # Business ontology plugin (optional level above ADRs)
 ├── .claude-plugin/plugin.json   # Claude metadata; hooks/ is auto-discovered
 ├── .codex-plugin/plugin.json    # Codex metadata; registers skills + hooks
 ├── README.md
-├── skills/               # ontology-edit, ontology-sync, ontology-align, ontology-build, ontology-view, report-writer, reader-profile
+├── skills/               # ontology-edit, ontology-sync, ontology-align, ontology-build, ontology-view, report-writer
 ├── scripts/              # deterministic tools (standard built-ins only)
 │   ├── ontology-lib.mjs      # vocabulary, Turtle subset, closed-world checks, canonical form, diff
 │   ├── ontology-fs.mjs       # model documents + ADR index-link findings

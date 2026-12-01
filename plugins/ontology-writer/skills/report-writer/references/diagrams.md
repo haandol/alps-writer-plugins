@@ -36,9 +36,7 @@ pipe it to `scripts/ontology-figure.mjs --contexts <id,...>` (add `--neighbors`
 to show directly collaborating contexts as dashed context). Use the generated
 Mermaid as the Overview figure, and open a context with `query --context <id>`
 when a section needs its processes. Use only the query output, never the model
-documents, and keep the BC labels as the ontology states them. Where the
-[reader profile](reader-profile.md) marks one of these contexts `beginner`, that
-section explains it in more detail. Without an ontology, draw the figure from
+documents, and keep the BC labels as the ontology states them. Without an ontology, draw the figure from
 the report's evidence as usual.
 
 When the content is a comparison or mapping rather than a relationship, a table

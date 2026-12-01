@@ -93,7 +93,9 @@ gzip-compressed (about a third of its size) and unpacks it with the browser's
 the plain engine. `scripts/sync-report-skill.mjs` copies the skill into
 adr-writer and ontology-writer; the ADR diagram module and the process view use that same
 implementation.
-Edit the canonical source, then synchronize. `report-skill:check` rejects drift.
+Edit the canonical source, then synchronize. `report-skill:check` rejects drift,
+including a file in a plugin copy that the shared source no longer has;
+`report-skill:sync` removes such files from the plugin copies.
 The responsive article layout lives in `scripts/report.css` within the skill;
 code evidence rendering uses vendored diff2html and stays static in the delivered
 HTML. `bun run report-assets:sync` refreshes the upstream bundle, stylesheet and
@@ -200,8 +202,8 @@ record the request in `comprehensionCheck.excluded`. Otherwise include at least
 one medium-difficulty question, with four choices and one correct answer per
 question. The whole-report cap is 10 for `beginner`, 6 for `intermediate` and 5
 for `expert`. Use the least advanced level for a report spanning different levels.
-The [reader profile](../../shared/report-writer/references/reader-profile.md)
-sets the explanation level, including the beginner default. The
+Reports use the `beginner` explanation level unless the request names another
+audience or level ([explanation design](../../shared/report-writer/references/explanation-design.md)). The
 [comprehension guidance](../../shared/report-writer/references/comprehension.md)
 covers question selection and the user's choice to start a conversational quiz.
 The renderer validates and displays staged self-check and

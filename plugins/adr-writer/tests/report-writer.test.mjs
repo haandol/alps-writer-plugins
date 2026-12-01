@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  cpSync,
+  mkdirSync,
   readFileSync,
   readdirSync,
   mkdtempSync,
@@ -819,6 +821,98 @@ test("the CLI requires a quiz unless the user excluded it, and renders the exclu
     const excluded = run(sample());
     assert.equal(excluded.status, 0, excluded.stderr);
     assert.doesNotMatch(readFileSync(output, "utf8"), /<article class="quiz">/);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+// Reports keep no reader profile: they start at the beginner level unless the
+// current request names another one, and no shipped copy reads past sessions or
+// stores reader information. These guards fail if a retired profile file, path
+// or default comes back through a merge or a stale copy.
+const REPORT_TREES = [
+  "shared/report-writer",
+  "plugins/adr-writer/skills/report-writer",
+  "plugins/ontology-writer/skills/report-writer",
+];
+const treeFiles = (relative) =>
+  readdirSync(path.join(ROOT, relative), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(ROOT, path.join(entry.parentPath, entry.name)));
+
+test("no report-writer copy reads past sessions or stores a reader profile", () => {
+  for (const tree of REPORT_TREES) {
+    for (const file of treeFiles(tree)) {
+      assert.doesNotMatch(file, /reader-profile/, `${file}: retired reader-profile file`);
+      assert.doesNotMatch(
+        read(file),
+        /reader-profile|\.agents\/report-writer|CLAUDE_CONFIG_DIR|CODEX_HOME/,
+        `${file}: session reading or reader-profile storage`,
+      );
+    }
+  }
+});
+
+test("reports default to the beginner level within the three quiz levels", async () => {
+  const { questionLimit } = await import("../skills/report-writer/scripts/comprehension.mjs");
+  for (const tree of REPORT_TREES) {
+    const skill = read(`${tree}/SKILL.md`);
+    const calibrate = skill.slice(
+      skill.indexOf("0. **Calibrate to the reader.**"),
+      skill.indexOf("1. **Plan the reading path.**"),
+    );
+    assert.match(calibrate, /`beginner` level unless the current\s+request names another/);
+    assert.doesNotMatch(calibrate, /scripts\//, `${tree}: calibration runs no script`);
+
+    const levels = [...read(`${tree}/references/explanation-design.md`).matchAll(/^\| `(\w+)` /gm)];
+    assert.deepEqual(
+      levels.map((match) => match[1]),
+      ["beginner", "intermediate", "expert"],
+    );
+    assert.deepEqual(
+      levels.map((match) => questionLimit(match[1])),
+      [10, 6, 5],
+    );
+
+    const template = JSON.parse(read(`${tree}/templates/report.json`));
+    assert.equal(template.comprehensionCheck.readerLevel, "beginner");
+    const example = JSON.parse(read(`${tree}/references/examples/report-with-quiz.json`));
+    assert.equal(example.comprehensionCheck.readerLevel, "beginner");
+  }
+  assert.match(
+    read("plugins/adr-writer/skills/adr-impl-review/references/artifact-example.md"),
+    /"comprehensionCheck": \{\s*"readerLevel": "beginner"/,
+  );
+});
+
+test("report skill sync treats files the shared source lacks as drift and removes them from plugin copies", () => {
+  const temp = mkdtempSync(path.join(os.tmpdir(), "report-sync-"));
+  try {
+    for (const tree of ["scripts/sync-report-skill.mjs", ...REPORT_TREES])
+      cpSync(path.join(ROOT, tree), path.join(temp, tree), { recursive: true });
+    const sync = (...args) =>
+      spawnSync(process.execPath, [path.join(temp, "scripts/sync-report-skill.mjs"), ...args], {
+        cwd: temp,
+        encoding: "utf8",
+      });
+    assert.equal(sync("--check").status, 0);
+
+    const stale = path.join(
+      temp,
+      "plugins/ontology-writer/skills/report-writer/scripts/old/stale.mjs",
+    );
+    mkdirSync(path.dirname(stale), { recursive: true });
+    writeFileSync(stale, "export {};\n");
+    writeFileSync(path.join(temp, "plugins/adr-writer/skills/report-writer/.DS_Store"), "");
+    const drift = sync("--check");
+    assert.equal(drift.status, 1);
+    assert.match(drift.stderr, /scripts\/old\/stale\.mjs is not in shared\/report-writer/);
+    assert.doesNotMatch(drift.stderr, /\.DS_Store/);
+
+    assert.equal(sync().status, 0);
+    assert.equal(existsSync(stale), false);
+    assert.equal(existsSync(path.dirname(stale)), false, "the emptied directory is pruned");
+    assert.equal(sync("--check").status, 0);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

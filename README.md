@@ -87,8 +87,6 @@ fixes that restore intended behavior and behavior-preserving refactors do not.
 
 Reports work offline. Readers can skip answering the self-check questions.
 The ordinary main-session completion response never prints Q1 or starts grading.
-Use `report-writer profile correct` to edit the project’s reader profile,
-including role, focus, and explanation order.
 More screenshots are in the [ontology-writer](./plugins/ontology-writer/README.md#the-saved-view)
 and [adr-writer](./plugins/adr-writer/README.md#reports-you-can-read) READMEs.
 
@@ -131,7 +129,7 @@ plugins/
 ├── alps-writer/       # PRD skills and the TypeScript MCP server (committed dist/ bundle)
 ├── adr-writer/        # ADR skills, hooks, templates, validation scripts, evals
 └── ontology-writer/   # ontology skills, hook, Turtle vocabulary, CLI and HTML views
-shared/                # canonical files copied into plugins (search, report-writer, reader-profile)
+shared/                # canonical files copied into plugins (search, report-writer)
 stubs/                 # empty stand-ins for dependencies' unused packages
 scripts/               # sync, version, release, test-runner and screenshot scripts
 docs/                  # usage guides, ADRs for this repository, README images

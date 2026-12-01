@@ -103,6 +103,7 @@ actual row, required artifact and optional field. Quiz fields apply only when
     }
   ],
   "comprehensionCheck": {
+    "readerLevel": "beginner",
     "prGuidance": "Code PASS and comprehension readiness are separate; PASS does not establish understanding. Unverified or failed comprehension does not block publishing by default. Publishing requires user authorization and repository checks. Only an explicitly selected user/team quiz gate requires every question to pass without consulting answers or criteria.",
     "questions": [
       {

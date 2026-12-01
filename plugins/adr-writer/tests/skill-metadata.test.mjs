@@ -15,7 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,8 +74,10 @@ test("each standalone plugin exposes at most ten skills including aliases", () =
       skills.length > 0 && skills.length <= MAX_PUBLIC_SKILLS,
       `${plugin}: ${skills.length} public skills`,
     );
-    if (plugin === "adr-writer")
-      assert.ok(!skills.some((file) => String(file) === path.join("reader-profile", "SKILL.md")));
+    assert.ok(
+      !skills.some((file) => String(file) === path.join("reader-profile", "SKILL.md")),
+      `${plugin}: the retired reader-profile skill is public`,
+    );
   }
 });
 
@@ -721,4 +723,42 @@ test("adr-impl offers Stacked PR delivery and publishes only on explicit request
   mentions(impl, "Stacked PR");
   // external-action anchor
   mentions(impl, "explicitly asks for publishing");
+});
+
+// The reader-profile feature was retired with its public skill and the
+// `report-writer profile` operation. Pin the user-facing surfaces so a stale
+// argument hint, README row or guidance line cannot advertise them again.
+test("no shipped guidance advertises the retired reader-profile invocations", () => {
+  const repo = path.join(PLUGINS_ROOT, "..");
+  const trees = [
+    "shared/report-writer",
+    "plugins/adr-writer/skills/report-writer",
+    "plugins/ontology-writer/skills/report-writer",
+  ];
+  for (const tree of trees) {
+    const head = frontmatter(readFileSync(path.join(repo, tree, "SKILL.md"), "utf8"));
+    assert.doesNotMatch(head, /profile/, `${tree}: frontmatter advertises a profile operation`);
+  }
+  const markdown = (relative) =>
+    readdirSync(path.join(repo, relative), { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".md"))
+      .map((file) => path.join(relative, file));
+  const surfaces = [
+    "README.md",
+    "AGENTS.md",
+    "plugins/adr-writer/README.md",
+    "plugins/ontology-writer/README.md",
+    "plugins/alps-writer/README.md",
+    "docs/usage.md",
+    ...markdown("docs/development"),
+    ...trees.flatMap(markdown),
+  ];
+  for (const file of surfaces) {
+    assert.doesNotMatch(
+      readFileSync(path.join(repo, file), "utf8"),
+      /report-writer profile|\/reader-profile\b|\$reader-profile|reader-profile\.mjs|references\/reader-profile\.md/,
+      `${file}: advertises a retired reader-profile invocation`,
+    );
+  }
 });
