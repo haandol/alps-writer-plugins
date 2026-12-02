@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { spawnSync } from "node:child_process";
-import { unlinkSync } from "node:fs";
+import { readFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { listAdrs, renderAdrList, resolveAdrTarget } from "../scripts/adr-search.mjs";
 import { PLUGIN_ROOT, withTmp, write } from "./helpers.mjs";
@@ -89,5 +89,34 @@ test("the CLI keeps one mode per call and exits by outcome", () => {
     assert.equal(run("--resolve", "cart").status, 0);
     assert.equal(run("--list", "--query", "cart").status, 2);
     assert.equal(run("--status", "Proposed", "--query", "cart").status, 2);
+  });
+});
+
+test("a Backlog decision is listed with its Status and is one Status filter value", () => {
+  withTmp((dir) => {
+    seed(dir);
+    const file = "docs/adr/cart/0004-cart-gift-wrap.md";
+    write(dir, file, "# ADR: Gift wrap\n\n## Status\n\nBacklog\n\n## Decision\n\nWrap gifts.\n");
+    const { categories } = JSON.parse(
+      readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8"),
+    );
+    categories.cart.adrs.push({ path: file, status: "Backlog", summary: "Gift wrap" });
+    write(dir, "docs/adr/.mapping.json", JSON.stringify({ categories }, null, 2));
+
+    const all = listAdrs({ root: dir });
+    assert.equal(all.total, 4);
+    assert.equal(all.results.find((d) => d.path === file)?.status, "Backlog");
+    assert.deepEqual(
+      listAdrs({ root: dir, status: "Backlog" }).results.map((d) => d.path),
+      [file],
+    );
+    assert.equal(listAdrs({ root: dir, status: "Proposed" }).total, 2);
+    const found = spawnSync(
+      process.execPath,
+      [SEARCH, "--query", "gift wrap", "--json", "--root", dir],
+      { encoding: "utf8" },
+    );
+    assert.equal(found.status, 0, found.stderr);
+    assert.match(found.stdout, /"status": ?"Backlog"/);
   });
 });

@@ -29,4 +29,5 @@ still follows the existing approval boundary. Preserve valid prior approvals.
 Then continue implementation when the user already requested it and required
 contracts/prerequisites are settled. Otherwise name `/adr-impl <saved-adr-path>`
 as the next available action, without starting unrequested code changes or
-asking whether to repeat the completed review.
+asking whether to repeat the completed review. A `Backlog` ADR is not implemented now: name
+`/adr-impl <saved-adr-path>` as the way to schedule it when the user decides to.

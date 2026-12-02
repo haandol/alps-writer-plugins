@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   readdirSync,
   rmSync,
   writeFileSync,
@@ -29,7 +30,9 @@ export const STATUS_TRANSITION = path.join(PLUGIN_ROOT, "scripts", "adr-status-t
 
 // Make a fresh temp dir; caller removes it (or use withTmp).
 export function mkTmp(prefix = "adr-test-") {
-  return mkdtempSync(path.join(tmpdir(), prefix));
+  // The scripts resolve the project root to its real path, so a fixture must live at its
+  // real path too: on macOS the temp directory /var/... is a link to /private/var/....
+  return realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
 }
 
 export function withTmp(fn) {

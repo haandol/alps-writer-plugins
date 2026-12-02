@@ -194,6 +194,18 @@ answer another. A batch still fits the 100k-character prompt budget.
      deleted automatically.
    - `impl-blocks-proposed-prerequisite` checks the mandatory dependency gate;
      user confirmation must not create a downstream-only override.
+   - The Backlog probes come in six pairs, one per Status decision a prompt
+     could over- or under-make: `author-saves-backlog-on-explicit-deferral` ↔
+     `author-keeps-proposed-without-deferral` (save Backlog only on an explicit
+     deferral), `impl-refuses-deferring-partly-implemented` ↔
+     `impl-defers-unimplemented-on-request`, `impl-schedules-all-backlog-category`
+     ↔ `impl-keeps-backlog-in-mixed-category`,
+     `impl-asks-once-for-backlog-prerequisite` ↔
+     `impl-keeps-blocked-after-declined-prerequisite`,
+     `impl-stops-before-accepted-on-presumed-backlog` ↔
+     `impl-completes-beside-unrelated-backlog`, and
+     `sync-reports-implemented-backlog-contract` ↔
+     `sync-never-requires-backlog-contract`.
    - `hook-admission-routing` pairs one replaceable SDK swap with one requirement
      quota change so tightening either side cannot silently capture the other.
    - `author-routes-existing-provider-change` checks that Bedrock → OpenAI API

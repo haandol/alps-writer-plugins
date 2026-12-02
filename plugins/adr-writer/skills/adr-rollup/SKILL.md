@@ -153,7 +153,7 @@ checks with the deterministic tools; a full human-facing map is unnecessary.
 
 ### 2. Identify chains per category
 
-In each category, read all the ADR bodies, the adrs[] records in `.mapping.json` (summary and status), the `Related` links, and the `Superseded by` links, and group them by "the same logical decision" (the README carries no per-ADR one-line summary — the index lives in the mapping). A category may hold several groups, or none.
+In each category, read all the ADR bodies, the adrs[] records in `.mapping.json` (summary and status), the `Related` links, and the `Superseded by` links, and group them by "the same logical decision" (the README carries no per-ADR one-line summary — the index lives in the mapping). A category may hold several groups, or none. A `Backlog` ADR is a deferred decision, not a current contract: never merge it into a consolidated ADR or change its Status; it stays a separate record, and its body changes only where step 8 repoints a link to a removed or renumbered ADR.
 
 On a full-scope run, repeat this for every category, but keep consolidation inside each category.
 

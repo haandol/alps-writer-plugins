@@ -25,6 +25,7 @@ import path from "node:path";
 import { validateEventBoard } from "./eventstorming-board.mjs";
 import { parseQuestions, withLock } from "./ontology-ask.mjs";
 import { findModelDocuments, readDocument } from "./ontology-fs.mjs";
+import { backlogRecord, currentRecord } from "./ontology-query.mjs";
 import { realOf, writeUnit } from "./ontology-write-unit.mjs";
 import {
   BASIS_KINDS,
@@ -672,6 +673,15 @@ export function candidateMapping(doc, mapping, { confirmedOnly = false } = {}) {
     const entry = next.categories?.[l.category];
     if (!entry) {
       errors.push(`links: no index category ${l.category}`);
+      continue;
+    }
+    // A Backlog ADR is not a work target, so a feature whose non-retired ADRs are all
+    // Backlog has no current decision to realize a step until the user schedules one.
+    const adrs = Array.isArray(entry.adrs) ? entry.adrs : [];
+    if (adrs.some(backlogRecord) && !adrs.some(currentRecord)) {
+      errors.push(
+        `links: index category ${l.category} holds only Backlog ADRs; propose no link until the user schedules one`,
+      );
       continue;
     }
     entry.realizes = Array.isArray(entry.realizes) ? entry.realizes : [];

@@ -70,7 +70,7 @@ that depends on the meaning:
   regeneration check and implementation-review coverage show it as pending
   instead of counting it as an approved contract. Unlike an unresolved acceptance
   criterion or assumption, it may remain in an approved revision.
-- An ADR with a pending row stays `Proposed`.
+- An ADR with a pending row stays `Proposed` (or `Backlog`, when the user deferred it) and never becomes `Accepted`.
 
 Clean up an existing glossary entry for a term the level now owns only through
 that level's approval path; ADR authoring never deletes or overwrites it on its

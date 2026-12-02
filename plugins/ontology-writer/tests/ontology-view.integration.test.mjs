@@ -128,6 +128,28 @@ test("a saved view links realizing ADRs relative to its own folder and names no 
   });
 });
 
+test("a saved view never shows a Backlog ADR of a realizing feature", () => {
+  withTmp((dir) => {
+    initRepo(dir);
+    const later = "docs/adr/checkout/0002-later.md";
+    const checkout = structuredClone(MAPPING.categories.checkout);
+    checkout.adrs = [
+      { path: "docs/adr/checkout/0001-a.md", status: "Accepted (2020-01-01)", summary: "a" },
+      { path: later, status: "Backlog", summary: "deferred" },
+    ];
+    write(dir, "docs/adr/.mapping.json", JSON.stringify({ categories: { checkout } }, null, 2));
+    writeAdrFiles(dir, { categories: { checkout } });
+    write(dir, "docs/ontology/model.ttl", EXAMPLE);
+    commitAll(dir, "model");
+    const out = cli(dir, ["view", "--no-open"]);
+    const file = /NOT_OPENED (\S+) — opening was not requested/.exec(out.out)?.[1];
+    assert.ok(file, out.out);
+    const page = readFileSync(file, "utf8");
+    assert.ok(page.includes("docs/adr/checkout/0001-a.md"), "the current ADR is shown");
+    assert.ok(!page.includes("0002-later"), "the Backlog ADR is not shown");
+  });
+});
+
 test("first-model help is actionable in an empty project and distinguishes a missing draft", () => {
   withTmp((dir) => {
     for (const args of [

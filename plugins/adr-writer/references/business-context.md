@@ -11,7 +11,7 @@ plugin never reads the model.
 
 Check the upper level before the lower one, the same way code waits for its ADR.
 These paths query the target feature's business context before finalizing ADR
-content: a new ADR, an edit-in-place change, an `/adr-sync` body change, an
+content: a new ADR (except one saved as `Backlog`), an edit-in-place change, an `/adr-sync` body change, an
 `/adr-import` adoption, a PRD handoff, and a user-approved deprecation or
 supersede. A deprecation or supersede also shows, in its approval summary, the
 steps that lose their realizing feature.
@@ -27,7 +27,11 @@ They only move `realizes` links in `docs/adr/.mapping.json`:
   links and its empty record.
 
 Automatic lifecycle transitions — `/adr-impl` promoting to `Accepted`,
-`/adr-sync` returning an ADR to `Proposed` — never wait for a query.
+`/adr-sync` returning an ADR to `Proposed` — never wait for a query. Neither
+moves an ADR into or out of `Backlog`. The business model never reads a Backlog
+ADR: saving one neither queries the model nor adds a `realizes` link, and a model
+change never revises it. It becomes a development target when the user schedules
+it, so run this check then, before implementing.
 
 Run ontology-writer's query, the command its session directive names:
 

@@ -109,6 +109,21 @@ test("apply writes an approved draft and its index record, then lints the reposi
   });
 });
 
+test("apply saves a new ADR the user deferred as Backlog, like a Proposed one", () => {
+  withTmp((dir) => {
+    seed(dir);
+    const init = start(dir);
+    draftAdr(init, "Backlog");
+    const applied = run(dir, "apply", "--run", init.run, "--json");
+    assert.equal(applied.status, 0, applied.stderr);
+    const result = JSON.parse(applied.stdout);
+    assert.equal(result.lint.ok, true, result.lint.errors.join("\n"));
+    assert.match(readFileSync(path.join(dir, init.path), "utf8"), /## Status\n\nBacklog\n/);
+    const mapping = JSON.parse(readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8"));
+    assert.equal(mapping.categories.cart.adrs.find((r) => r.path === init.path)?.status, "Backlog");
+  });
+});
+
 test("apply writes nothing when a target moved under it or the draft breaks the save rules", () => {
   withTmp((dir) => {
     seed(dir);
@@ -119,7 +134,10 @@ test("apply writes nothing when a target moved under it or the draft breaks the 
     draftAdr(accepted, "Accepted (2026-07-03)");
     const notProposed = run(dir, "apply", "--run", accepted.run);
     assert.equal(notProposed.status, 1);
-    assert.match(notProposed.stderr, /a new ADR is saved as Proposed/);
+    assert.match(
+      notProposed.stderr,
+      /a new ADR is saved as Proposed, or as Backlog when the user asked to defer it/,
+    );
 
     const occupied = start(dir);
     draftAdr(occupied);

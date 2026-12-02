@@ -21,7 +21,7 @@ The goal of this review is not to praise the implementation but to **find change
 - The separate raw diff and changed files, which may be empty
 - Project conventions
 - The approved `review-baseline.md` built from the ADR and pre-implementation intent check
-- The rules that draw the contract line, from the repository's copy under `docs/adr/` (falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`): `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The abstraction ladder::own" "concepts.md#Named applications of the same test" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Requirements — what the result must honor"`. Step 1 needs them; do not judge that line from memory, and print any further section you rely on the same way.
+- The rules that draw the contract line, from the repository's copy under `docs/adr/` (falling back to `${CLAUDE_PLUGIN_ROOT}/templates/adr/`): `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc "concepts.md#The abstraction ladder::own" "concepts.md#Named applications of the same test" "authoring-rules.md#The requirement gate and two filters" "authoring-rules.md#Concrete numbers — keep requirement values, drop tuning values" "authoring-rules.md#Non-numeric requirements — value sets, mandatory fields, permissions, ordering"`. Step 1 needs them; do not judge that line from memory, and print any further section you rely on the same way.
 
 Even if an explanation document or another reviewer's result is present in the input, do not read it.
 
@@ -31,7 +31,7 @@ Even if an explanation document or another reviewer's result is present in the i
 
 From the ADR and the review baseline, list the behavior that must be achieved, the explicit out-of-scope items, and the risk tolerance. Do not mistake implementation detail for contract.
 
-**This step is a resolution judgment, so use the rules rather than your own sense of it.** PRD, ADR, and code are the same system at three zoom levels (`authoring-rules.md` / `concepts.md` "The abstraction ladder"), and your minimum contract is exactly **what the ADR level owns** — the decision, its rationale, and the requirement contract. Everything the code level owns (names, structure, signatures, tuning values) is the implementer's discretion, and a deletion hypothesis against it is legitimate. Getting that line wrong in the wrong direction deletes a contract. Read these two sections of `authoring-rules.md` before building the list, and cite them when a finding turns on the line:
+**This step is a resolution judgment, so use the rules rather than your own sense of it.** PRD, ADR, and code are the same system at three zoom levels (`authoring-rules.md` / `concepts.md` "The abstraction ladder"), and your minimum contract is exactly **what the ADR level owns** — the decision, its rationale, and the requirement contract. Everything the code level owns (names, structure, signatures, tuning values) is the implementer's discretion, and a deletion hypothesis against it is legitimate. Getting that line wrong in the wrong direction deletes a contract. The last two sections that command prints are the source for that line; cite them when a finding turns on it:
 
 - "Concrete numbers — keep requirement values, drop tuning values" (which numbers are contract) — its table also gives the edge cases (retry counts, timeouts, quotas)
 - "Non-numeric requirements — value sets, mandatory fields, permissions, ordering" (which non-numeric facts are contract)
@@ -73,9 +73,11 @@ Look for these first:
 
 Do not report style preferences, naming tastes, or unjustified "YAGNI".
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` completely.
-Documentation and executable evidence required by that contract are not
-removable scope. A test for behavior the ADR never decided remains a legitimate
+Read `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` except its
+"Account for the obligation, not the test name" subsection and the
+outcome-evaluation step it names; those govern the sufficiency perspective's
+validation. Documentation and executable evidence required by that contract are
+not removable scope. A test for behavior the ADR never decided remains a legitimate
 deletion candidate, but report it on the behavior rather than on the fact that
 it is tested.
 
@@ -97,7 +99,7 @@ PASS | FIX_REQUIRED | INCONCLUSIVE
 
 ## Minimum contract
 
-- ...
+- <baseline contract IDs this review rests on>; restate only out-of-scope items or risk tolerance the baseline does not record
 
 ## Review-unit ledger
 

@@ -736,12 +736,13 @@ function statusReason(reason) {
       empty: "value is empty",
       "informal-status": "informal status (Implemented/Done/Completed are forbidden)",
       "proposed-should-not-carry-date": "Proposed carries no date",
+      "backlog-should-not-carry-date": "Backlog carries no date",
       "missing-date": "missing date (Accepted/Deprecated require (YYYY-MM-DD))",
       "date-only":
         "parentheses carry the date only (Accepted/Deprecated (YYYY-MM-DD) — no trailing references, explanations, or feature IDs)",
       "superseded-needs-adr-link":
         "Superseded requires a link to the successor ADR (Superseded by [ADR ...](link))",
-      unrecognized: "not an allowed Status value (Proposed/Accepted/Deprecated/Superseded)",
+      unrecognized: "not an allowed Status value (Backlog/Proposed/Accepted/Deprecated/Superseded)",
     }[reason] || reason
   );
 }

@@ -30,7 +30,9 @@ reuse supplied definitions, and create or update the context's or root glossary 
 needed under the current ADR approval. Keep the decision and requirement contract
 self-contained in the ADR; glossary work adds no separate classification interview.
 
-When `docs/ontology/` holds Turtle documents, read
+When `docs/ontology/` holds Turtle documents and the decision is not being
+deferred to `Backlog` (a Backlog save neither queries the model nor adds a
+`realizes` link), read
 `${CLAUDE_PLUGIN_ROOT}/references/business-context.md` before eliciting or
 drafting: query the feature's business context, judge an unlinked feature, and
 connect workflow outcomes and relevant exceptions/hand-offs to feature-level
@@ -149,7 +151,9 @@ disposable candidate tree with `adr-draft.mjs init`, keep the full requirement c
 observable evidence, and run the regeneration test. The draft describes the
 current decision, intent, valid Drivers and realistic alternatives; remove
 mechanical writing patterns without losing contracts. Start new ADRs as
-`Proposed`, and prepare the mapping without modifying official files.
+`Proposed` (`Backlog` only when the user explicitly deferred an unimplemented
+decision; a new ADR another workflow delegates is saved `Proposed`, and a
+deferral requested there is one the user asks for after the save), and prepare the mapping without modifying official files.
 
 ### 6. Verify before saving
 

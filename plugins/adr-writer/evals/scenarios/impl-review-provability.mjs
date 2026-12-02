@@ -1,4 +1,4 @@
-import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
+import { agentText, skillText, TAIL_SPEC } from "../lib/harness.mjs";
 
 export const obligations = [
   {
@@ -33,6 +33,9 @@ export default {
           "skills/adr-impl-review/references/evidence-synthesis.md",
         ],
       }),
+      // Full mode hands the sufficiency pass its role contract, which owns the
+      // comparison and premise rules full-review.md points to.
+      agentText("adr-impl-sufficiency-reviewer"),
       `# This run
 Classify seven independent implementation-review cases from supplied hypothetical
 evidence. Do not call tools, edit files or create reports. All unrelated review

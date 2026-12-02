@@ -92,6 +92,8 @@ written `Proposed`.
 
 `subdomains` use the board's subdomain form. `links` are feature-to-step
 candidates: `{ "category", "step", "reason", "verdict", "evidence", "confirmed" }`.
+A `Backlog` ADR is neither a link's evidence nor its reason, and a feature whose
+non-retired ADRs are all `Backlog` gets no link candidate.
 `questions` use the web session's question form plus optional `stages` (step
 ids), `scope` and `scopeType` for the board. `notHeld` lists what the model does
 not hold (`{ "text", "source" }`) for the report's transfer section. For each

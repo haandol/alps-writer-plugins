@@ -28,7 +28,7 @@ precondition. Without them, skip it. Use its scoped retrieval route.
 
 Implements the specified ADR in code. Once implementation, tests, the verified refactor pass, and final implementation review pass, it automatically updates a `Proposed` target to `Accepted`; an existing `Accepted` target whose decision and requirement contract remain unchanged stays `Accepted` throughout. **If no ADR exists, apply the ADR admission gate first.** Write an ADR with `/adr-new <category>` only for a durable requirement or architectural decision; implement replaceable libraries, SDKs, frameworks, credential/auth wiring, and other code-level choices without creating one. If an ALPS Section 7 feature already exists, batch-convert with `/feature-to-adr`.
 
-> Status semantics: `Proposed` means "the ADR has been proposed but is not implemented", `Accepted` means "implementation complete". This command transitions only a `Proposed` target after completion.
+> Status semantics: `Proposed` means "the ADR has been proposed but is not implemented", `Accepted` means "implementation complete", `Backlog` means "recorded, not a development target yet". This command transitions only a `Proposed` target after completion; a `Backlog` target becomes `Proposed` only when the user schedules it (step 1).
 
 > **Language**: this skill and every other harness prompt are written in English, but talk to the user and write the ADR body in the language the user writes in (`authoring-rules.md` "Conventions"). Any user-facing phrasing below is a guide, not a literal string.
 
@@ -40,9 +40,11 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 
    Resolve the argument with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs --resolve <argument>`.
    For a missing/ambiguous
-   target, no selection, or a requested change to an `Accepted` decision, read
+   target, no selection, a `Backlog` target or deferral request, or a requested
+   change to an `Accepted` decision, read
    [target and change](references/target-and-change.md). It owns renamed-path
-   recovery, Proposed selection, decision identity and ADR-first changes.
+   recovery, Proposed selection, Backlog scheduling and deferral, decision
+   identity and ADR-first changes.
    Behavior-preserving work keeps an unchanged dated `Accepted` Status.
    Admitted contract changes require the owning ADR first; every Status change
    uses `adr-status-transition.mjs` with the exact ADR path and matching index.
@@ -53,7 +55,8 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
    Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-prerequisites.mjs <category>...` for every
    selected target and act on its result through [dependencies](references/dependencies.md).
    A dangling reference or cycle blocks implementation; a `Proposed` prerequisite
-   blocks downstream work until it is implemented and `Accepted`. Implement
+   blocks downstream work until it is implemented and `Accepted`, and a
+   Backlog-only prerequisite (exit 4) blocks it until the user schedules it. Implement
    multiple targets in the printed dependency order, never input order.
 
 3. **Build the plan**
@@ -120,7 +123,8 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 **Forbidden**:
 
 - Do not jump straight to planning/implementation without the dependency check (step 2) — even a single ADR must pass the prerequisite gate first.
-- Do not start with a downstream ADR while a prerequisite ADR is unimplemented (`Proposed`).
+- Do not start with a downstream ADR while a prerequisite ADR is unimplemented (`Proposed`, or only `Backlog`).
+- Do not move an ADR into or out of `Backlog` on your own; only the user defers or schedules a decision.
 - Do not implement multiple ADRs in input order — always implement in `dependsOn` topological order (prerequisites first).
 - Do not implement a new requirement or architectural decision that passes the ADR admission gate without an ADR. Replaceable implementation means are exempt.
 - Do not request routine implementation-plan approval when the exact approved ADR revision is unchanged. Publish the plan as a progress update and proceed.

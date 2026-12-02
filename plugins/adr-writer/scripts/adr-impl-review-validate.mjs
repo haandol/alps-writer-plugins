@@ -58,7 +58,7 @@ const PASS_ADVISORY_CATEGORIES = new Set(["Refactor"]);
 function usage(message) {
   if (message) process.stderr.write(`adr-impl-review-validate: ${message}\n`);
   process.stderr.write(
-    "Usage: bun adr-impl-review-validate.mjs <artifact-dir> | --contract-rows <adr-path>\n",
+    "Usage: bun adr-impl-review-validate.mjs <artifact-dir> | --contract-rows <adr-path> [--compact]\n",
   );
   process.exit(2);
 }
@@ -244,6 +244,27 @@ export function expectedContractRows(artifactDir, adrValue, errors) {
       adrBasis,
     })),
   ];
+}
+
+/** The longest label a compact contract row keeps of its requirement. */
+const COMPACT_LABEL_CHARS = 80;
+
+/**
+ * One line per contract row: its ID and the start of its requirement. Reviewers read
+ * the full ADR anyway, so the label only lets them recognise the row; an empty
+ * `adrBasis` is filled from the ADR by the materializer.
+ */
+export function compactContractRows(rows) {
+  return rows
+    .map(({ contractId, adrBasis }) => {
+      const requirement = adrBasis.split(" | ")[0].replace(/\s+/g, " ").trim();
+      const label =
+        requirement.length > COMPACT_LABEL_CHARS
+          ? `${requirement.slice(0, COMPACT_LABEL_CHARS - 1).trimEnd()}…`
+          : requirement;
+      return `${contractId}\t${label}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -1263,13 +1284,17 @@ function validateReport(report, data, errors) {
 function main() {
   const artifactDirArg = process.argv[2];
   if (artifactDirArg === "--contract-rows") {
-    if (process.argv.length !== 4) usage();
+    const compact = process.argv[4] === "--compact";
+    if (process.argv.length !== (compact ? 5 : 4)) usage();
     const errors = [];
     const rows = expectedContractRows(process.cwd(), process.argv[3], errors);
     if (errors.length) {
       process.stderr.write(errors.join("\n") + "\n");
       process.exitCode = 1;
-    } else process.stdout.write(JSON.stringify(rows, null, 2) + "\n");
+    } else
+      process.stdout.write(
+        (compact ? compactContractRows(rows) : JSON.stringify(rows, null, 2)) + "\n",
+      );
     return;
   }
   if (!artifactDirArg || process.argv.length !== 3) usage();

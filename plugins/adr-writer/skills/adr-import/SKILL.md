@@ -133,7 +133,12 @@ Every **new ADR starts Proposed**, even when the code and tests already exist.
 For changed existing decisions, use the exact-path Status transition helper when
 the lifecycle requires Proposed; keep unchanged Accepted decisions unchanged.
 Import never auto-promotes to Accepted or invokes implementation to obtain that
-status. The existing completion cycle owns implementation, tests and final review.
+status. Import never creates a `Backlog` ADR or moves one into or
+out of `Backlog`: imported decisions describe existing code, and an existing
+Backlog owner keeps its Status. When the user asks to defer an imported
+decision, explain after the save that a decision its code already implements
+stays a development target, and that deprecating or superseding it is the route
+if the decision is dropped. The existing completion cycle owns implementation, tests and final review.
 
 Keep the index's existing schema: category, human-readable feature name, ADR
 path/status/summary and real prerequisite categories. Use at most two category

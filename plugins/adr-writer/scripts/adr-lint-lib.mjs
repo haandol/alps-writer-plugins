@@ -180,10 +180,27 @@ export function dependsOnCycles(mapping) {
 // ── Implementation prerequisite gate (adr-impl references/dependencies.md) ──
 // The gate walks dependsOn hop by hop from the targets. A prerequisite category is
 // dangling when it has no index entry or not one ADR file on disk; it is complete
-// when none of its ADRs is Proposed and at least one is Accepted. A category that
-// holds only retired ADRs has no current decision, so the gate cannot call it
-// complete and asks for a repair instead of guessing. The walk reads each visited
+// when none of its ADRs is Proposed and at least one is Accepted. A Backlog ADR is
+// not a current contract, so it neither completes nor blocks a category that has
+// one; a category whose only current records are Backlog ADRs is a prerequisite the
+// user has not scheduled yet, which blocks downstream work without being a repair.
+// A category that holds only retired ADRs has no current decision, so the gate
+// cannot call it complete and asks for a repair instead of guessing. The walk reads each visited
 // ADR's body Status (the record the index mirrors) through `statusOf`.
+
+/**
+ * A category's completion state from the lifecycle states of its ADRs, or null when it
+ * holds none. A Proposed ADR leaves it unfinished; otherwise an Accepted one completes
+ * it; a category whose only current records are Backlog waits for the user to schedule
+ * one, and one with neither has no current decision. The prerequisite gate and the
+ * index's completion-order check both read a category through this one rule.
+ */
+function categoryCompletion(kinds) {
+  if (kinds.length === 0) return null;
+  if (kinds.includes("Proposed")) return "proposed";
+  if (kinds.includes("Accepted")) return "accepted";
+  return kinds.includes("Backlog") ? "backlog" : "no-current";
+}
 
 /**
  * @param {object|null} mapping the parsed ADR index, or null when there is none
@@ -191,7 +208,9 @@ export function dependsOnCycles(mapping) {
  * @param {{adrExists: (path: string) => boolean, statusOf: (path: string) => string|null}} io
  * @returns {{state: "ready"|"blocked"|"repair"|"skipped", targets: object[],
  *   categories: object, dangling: object[], cycles: string[][], mismatches: object[],
- *   noCurrent: string[], proposed: string[], order: string[], toImplement: string[]}}
+ *   noCurrent: string[], proposed: string[], backlog: string[], order: string[],
+ *   toImplement: string[]}} `backlog` lists the unscheduled prerequisites the user
+ *   must move to Proposed first; `toImplement` orders them with the Proposed ones.
  */
 export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
   const gate = {
@@ -203,6 +222,7 @@ export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
     mismatches: [],
     noCurrent: [],
     proposed: [],
+    backlog: [],
     order: [],
     toImplement: [],
   };
@@ -236,15 +256,7 @@ export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
         gate.mismatches.push({ category: key, path: record.path, body, index: record.status });
       adrs.push({ path: record.path, status: body ?? record.status ?? null });
     }
-    const kinds = adrs.map((adr) => statusKind(adr.status));
-    const status =
-      adrs.length === 0
-        ? null
-        : kinds.includes("Proposed")
-          ? "proposed"
-          : kinds.includes("Accepted")
-            ? "accepted"
-            : "no-current";
+    const status = categoryCompletion(adrs.map((adr) => statusKind(adr.status)));
     return { status, adrs };
   };
 
@@ -280,9 +292,12 @@ export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
     if (targetSet.has(key)) continue;
     const { status } = gate.categories[key];
     if (status === "proposed") gate.proposed.push(key);
+    else if (status === "backlog") gate.backlog.push(key);
     else if (status === "no-current") gate.noCurrent.push(key);
   }
-  gate.toImplement = gate.order.filter((key) => gate.categories[key].status === "proposed");
+  gate.toImplement = gate.order.filter((key) =>
+    ["proposed", "backlog"].includes(gate.categories[key].status),
+  );
   if (gate.targets.every((t) => t.declared === "no-entry")) gate.state = "skipped";
   if (
     gate.dangling.length ||
@@ -292,7 +307,7 @@ export function prerequisiteGate(mapping, targets, { adrExists, statusOf }) {
     gate.targets.some((t) => t.declared === "invalid")
   )
     gate.state = "repair";
-  else if (gate.proposed.length) gate.state = "blocked";
+  else if (gate.proposed.length || gate.backlog.length) gate.state = "blocked";
   return gate;
 }
 
@@ -334,7 +349,7 @@ export function prerequisiteGateLines(gate) {
     );
   for (const key of gate.noCurrent)
     lines.push(
-      `${code(key)} holds no Proposed or Accepted ADR, so the gate cannot tell whether it is satisfied; ask the user whether to remove the dependsOn link or record a current decision.`,
+      `${code(key)} holds no Proposed, Accepted or Backlog ADR, so the gate cannot tell whether it is satisfied; ask the user whether to remove the dependsOn link or record a current decision.`,
     );
   for (const key of gate.proposed) {
     const files = gate.categories[key].adrs
@@ -342,16 +357,37 @@ export function prerequisiteGateLines(gate) {
       .map((adr) => adr.path);
     lines.push(`${code(key)} is Proposed (${files.join(", ")}); implement it first.`);
   }
+  for (const key of gate.backlog) {
+    const files = gate.categories[key].adrs
+      .filter((adr) => statusKind(adr.status) === "Backlog")
+      .map((adr) => adr.path);
+    lines.push(
+      `${code(key)} holds only Backlog ADRs (${files.join(", ")}), so it is not a development target yet; ask the user whether to schedule it (move it to Proposed), then implement it first.`,
+    );
+  }
   if (gate.order.length > 1 && !gate.cycles.length)
     lines.push(`Implementation order: ${gate.order.map(code).join(" → ")}.`);
   return lines;
 }
 
 // ── Status lifecycle (concepts.md "Status") ──────────────────────────────
+/** The lifecycle states a valid Status value names, in lifecycle order. */
+export const STATUS_KINDS = Object.freeze([
+  "Backlog",
+  "Proposed",
+  "Accepted",
+  "Deprecated",
+  "Superseded",
+]);
+const STATUS_KIND_RE = new RegExp(`^(${STATUS_KINDS.join("|")})\\b`);
+
 // The transitions the cycle makes. Writing the same value again is not a
-// transition (a summary refresh); every other move is refused.
+// transition (a summary refresh); every other move is refused. Backlog holds a
+// confirmed decision that is not a development target: the user schedules it
+// (Proposed) or retires it, and only an unimplemented Proposed ADR is deferred to it.
 export const STATUS_TRANSITIONS = Object.freeze({
-  Proposed: Object.freeze(["Accepted", "Deprecated", "Superseded"]),
+  Backlog: Object.freeze(["Proposed", "Deprecated", "Superseded"]),
+  Proposed: Object.freeze(["Accepted", "Backlog", "Deprecated", "Superseded"]),
   Accepted: Object.freeze(["Proposed", "Deprecated", "Superseded"]),
   Deprecated: Object.freeze([]),
   Superseded: Object.freeze([]),
@@ -360,7 +396,7 @@ export const STATUS_TRANSITIONS = Object.freeze({
 /** The lifecycle state a valid Status value names, or null. */
 export function statusKind(statusValue) {
   const status = classifyStatus(statusValue);
-  return status.ok ? /^(Proposed|Accepted|Deprecated|Superseded)\b/.exec(status.value)[1] : null;
+  return status.ok ? STATUS_KIND_RE.exec(status.value)[1] : null;
 }
 
 /** Why moving from one Status value to another is not a lifecycle transition, or null. */
@@ -379,6 +415,10 @@ export function statusTransitionError(from, to) {
       : `the ADR is already ${current}; keep its recorded value "${from.trim()}"`;
   }
   if (STATUS_TRANSITIONS[current].includes(target)) return null;
+  if (current === "Backlog")
+    return "a Backlog ADR is not a development target; move it to Proposed when the user schedules it, then implement it and let /adr-impl promote it after its review";
+  if (current === "Accepted" && target === "Backlog")
+    return "an implemented decision cannot be deferred to Backlog; a changed decision returns to Proposed, and a dropped one is Deprecated or Superseded";
   return `a ${current} ADR is final; record the new decision with /adr-new instead of reviving it`;
 }
 
@@ -412,6 +452,7 @@ export function statusDateError(statusValue, today) {
 // The code-reality half of R1 ("does the described behavior exist in code?")
 // is LLM/adr-sync territory; only the closed vocabulary + date convention is
 // deterministic here. README "Status" + "Automatic transition rules":
+//   Backlog                                 (never dated; recorded, not a development target)
 //   Proposed                                (never dated)
 //   Accepted (YYYY-MM-DD)                    (parentheses hold ONLY the date)
 //   Deprecated (YYYY-MM-DD)                  (parentheses hold ONLY the date)
@@ -422,6 +463,7 @@ export function statusDateError(statusValue, today) {
 // on the matchers reject anything after the date, and the near-miss branch below
 // diagnoses it as "date-only" so the report says exactly what to strip.
 const STATUS_MATCHERS = [
+  /^Backlog$/,
   /^Proposed$/,
   /^Accepted \(\d{4}-\d{2}-\d{2}\)$/,
   /^Deprecated \(\d{4}-\d{2}-\d{2}\)$/,
@@ -445,6 +487,8 @@ export function classifyStatus(statusValue) {
     return { ok: false, reason: "informal-status", value: v };
   if (/^Proposed\s*\(/.test(v))
     return { ok: false, reason: "proposed-should-not-carry-date", value: v };
+  if (/^Backlog\s*\(/.test(v))
+    return { ok: false, reason: "backlog-should-not-carry-date", value: v };
   if (/^Accepted$/.test(v) || /^Deprecated$/.test(v))
     return { ok: false, reason: "missing-date", value: v };
   // Accepted/Deprecated with a parenthetical that is NOT exactly (YYYY-MM-DD):
@@ -884,17 +928,26 @@ export function validateMappingShape(mapping) {
           "dependson-empty-target",
           `category "${k}" depends on "${d}", which holds no ADR record; the prerequisite gate treats it as dangling — repair dependsOn or record the prerequisite decision (no placeholder ADR)`,
         );
-  // Completion order: an Accepted dependent above a Proposed prerequisite.
+  // Completion order: an Accepted dependent above a Proposed prerequisite, or above
+  // one whose only current records are Backlog ADRs (a decision nobody scheduled).
   const kinds = (key) =>
     (Array.isArray(cats[key]?.adrs) ? cats[key].adrs : []).map((r) => statusKind(r?.status));
   for (const [k, e] of Object.entries(cats)) {
     if (!kinds(k).includes("Accepted")) continue;
-    for (const d of dependsOnOf(e))
-      if (d !== k && cats[d] && kinds(d).includes("Proposed"))
+    for (const d of dependsOnOf(e)) {
+      if (d === k || !cats[d]) continue;
+      const completion = categoryCompletion(kinds(d));
+      if (completion === "proposed")
         warn(
           "dependson-status-inversion",
           `category "${k}" has Accepted ADRs but its prerequisite "${d}" is Proposed; implement "${d}" (/adr-impl ${d}) and recheck that "${k}" still holds`,
         );
+      else if (completion === "backlog")
+        warn(
+          "dependson-status-inversion",
+          `category "${k}" has Accepted ADRs but its prerequisite "${d}" holds only Backlog ADRs; schedule and implement "${d}" (/adr-impl ${d}) and recheck that "${k}" still holds`,
+        );
+    }
   }
   if (hasCycle(mapping)) {
     const cycles = dependsOnCycles(mapping).map((group) => group.join(" ↔ "));
