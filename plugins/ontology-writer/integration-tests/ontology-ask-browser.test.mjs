@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { before, after, test } from "node:test";
-import { launch } from "./browser.mjs";
+import { launch, rendered } from "./browser.mjs";
 import { questionSession, QUESTIONS } from "../tests/ontology-ask-helpers.mjs";
 import {
   allAnswers,
@@ -90,7 +90,7 @@ test("collected answers wait for submission, a sent answer shows the agent worki
     await saved(page, "Q1", "Sent · waiting for the agent");
     assert.deepEqual(deliveries().at(-1).questionIds, ["Q1"]);
     // Once a wait takes it, the screen shows the agent working and the answer delivered.
-    const taken = await waitForAnswers(s.run, { timeoutSeconds: 2, pollMs: 20 });
+    const taken = await waitForAnswers(s.run, { timeoutSeconds: 30, pollMs: 20 });
     assert.deepEqual(
       taken.answers.map((a) => a.questionId),
       ["Q1"],
@@ -458,10 +458,11 @@ test("the browser asks its author and receives a CLI reply without changing cand
     await choose(page, "Q1", "yes");
     await saved(page, "Q1", "Keep");
     const answers = allAnswers(s.run);
-    const waiting = waitForAnswers(s.run, { timeoutSeconds: 5, pollMs: 10 });
+    // A wait returns as soon as something is delivered; the limit only stops a hang.
+    const waiting = waitForAnswers(s.run, { timeoutSeconds: 30, pollMs: 10 });
     // The earlier immediate candidate delivery is consumed separately from the discussion.
     await waiting;
-    const discussionWait = waitForAnswers(s.run, { timeoutSeconds: 5, pollMs: 10 });
+    const discussionWait = waitForAnswers(s.run, { timeoutSeconds: 30, pollMs: 10 });
     await page.waitForSelector('.discussion-status[data-agent-available="true"]');
     await page.click("#q-Q1 .ask-about-question");
     assert.equal(await textOf(page, "#discussion-context"), "Q1");
@@ -693,7 +694,9 @@ test("closed questions fold to their answer while open answered ones stay editab
     await page.click("#q-Q1 .card-toggle");
     assert.equal(await folded("Q1"), false, "the reader can reopen a closed card");
     assert.equal(await page.$eval("#q-Q1 textarea", (t) => t.disabled), true, "it stays read-only");
-    await new Promise((resolve) => setTimeout(resolve, 1300));
+    // Let one periodic state refresh arrive and apply.
+    await page.waitForResponse((response) => response.url().endsWith("/api/state"));
+    await rendered(page);
     assert.equal(await folded("Q1"), false, "a refresh keeps the reader's choice");
     await page.click("#q-Q1 .card-toggle");
     assert.equal(await folded("Q1"), true);

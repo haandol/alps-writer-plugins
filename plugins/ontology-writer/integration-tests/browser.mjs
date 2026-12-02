@@ -55,3 +55,13 @@ export async function whilePageHidden(page, check) {
     await page.bringToFront();
   }
 }
+
+/**
+ * Resolve once the page has run its next rendering update. A change that resizes an
+ * observed element is answered there by its ResizeObserver, which can rebuild nodes a
+ * test is about to read, focus or click; the second frame starts after that update.
+ */
+export const rendered = (page) =>
+  page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );

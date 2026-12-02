@@ -181,8 +181,9 @@ test("branch, merge, returning and self connections point into their recorded de
     await offline(other, requests);
     await other.goto(pathToFileURL(file).href);
     await other.waitForSelector(".story-connections path:not(.story-signal)");
-    const paths = await other.$$eval(".story-connections path:not(.story-signal)", (paths) =>
-      paths.map((path) => {
+    // A resize redraws every path and arrow, so read them in one browser turn.
+    const paths = await other.evaluate(() =>
+      [...document.querySelectorAll(".story-connections path:not(.story-signal)")].map((path) => {
         const tip = path.getPointAtLength(path.getTotalLength());
         const prior = path.getPointAtLength(path.getTotalLength() - 0.5);
         const arrow = path.nextElementSibling.points;

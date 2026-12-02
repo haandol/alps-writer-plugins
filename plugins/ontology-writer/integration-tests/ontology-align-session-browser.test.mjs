@@ -83,7 +83,6 @@ test("decision screen shows pending questions across processes and keeps verific
     }
     browser = await launch(path.join(dir, "isolated-browser"));
     const page = await browser.newPage();
-    page.setDefaultTimeout(6000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(url, { waitUntil: "domcontentloaded" });

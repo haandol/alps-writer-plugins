@@ -575,6 +575,8 @@ test("automatic regression repeats a transient error but not a timeout or an ove
     const result = await main(["--live", "--suite", "routing", "--out", temp()], {
       cases: [routing],
       cache: null,
+      // A case missing from the base branch's history gets a confirming second run.
+      isNew: () => false,
       clientVersion: "stub",
       target: async () => {
         calls++;

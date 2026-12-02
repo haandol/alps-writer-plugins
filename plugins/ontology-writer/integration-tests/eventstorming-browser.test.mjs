@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { after, before, test } from "node:test";
 import { BOARD } from "../tests/eventstorming-fixture.mjs";
 import { eventBoardPage } from "../scripts/eventstorming-board.mjs";
-import { launch, offline } from "./view-pages.mjs";
+import { launch, offline, rendered } from "./view-pages.mjs";
 let browser, page, dir;
 const requests = [];
 before(async () => {
@@ -40,9 +40,8 @@ test("the EventStorming board renders entity transitions and only the declared c
   assert.equal(await page.$$eval("svg[data-mermaid],figure[data-mermaid]", (p) => p.length), 0);
   const before = await page.$eval(".event-board", (b) => b.scrollWidth);
   await page.setViewport({ width: 1300, height: 900 });
-  await page.waitForFunction(() =>
-    document.querySelector(".event-connections path")?.getAttribute("d"),
-  );
+  // The resize redraws the connectors in the next rendering update; judge the redrawn canvas.
+  await rendered(page);
   assert.ok(
     (await page.$eval(".event-board", (b) => b.scrollWidth)) <= before + 100,
     "connectors do not grow the canvas repeatedly",

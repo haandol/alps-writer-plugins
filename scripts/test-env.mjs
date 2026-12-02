@@ -11,6 +11,10 @@
 // - Live evaluations call real models and cost money, so they never run under the test
 //   runner: the eval invokers refuse a real model CLI or Bedrock client while
 //   ADR_EVAL_OFFLINE is set, and a test injects its target instead.
+// - A hook or script a test starts resolves its project from CLAUDE_PROJECT_DIR and
+//   its ADR index from ALPS_ADR_MAPPING. A test run inside a Claude Code session would
+//   otherwise inherit the session's own repository, so a test names both when it needs
+//   them and nothing else sees them.
 process.env.TZ ??= "UTC";
 process.env.BUN_OPTIONS = [process.env.BUN_OPTIONS, "--no-install"].filter(Boolean).join(" ");
 process.env.GIT_CONFIG_PARAMETERS = [
@@ -21,3 +25,5 @@ process.env.GIT_CONFIG_PARAMETERS = [
   .filter(Boolean)
   .join(" ");
 process.env.ADR_EVAL_OFFLINE = "1";
+delete process.env.CLAUDE_PROJECT_DIR;
+delete process.env.ALPS_ADR_MAPPING;

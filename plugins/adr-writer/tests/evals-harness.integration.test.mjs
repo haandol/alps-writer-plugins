@@ -237,15 +237,17 @@ test("custom agent commands receive stdin and retain their exit status, stderr a
 test("a timed-out custom pipeline cannot modify the fixture after the worker returns", async () => {
   const { runAgent } = await import("../evals/lib/harness.mjs");
   const cwd = scratch("timeout-tree-");
+  // The pipeline starts well inside the timeout even on a loaded machine, and the wait
+  // after the worker returns outlasts the sleep a surviving shell would finish.
   const result = await runAgent("", {
     cwd,
-    cmd: `sh -c 'trap "" TERM; touch started; sleep 0.6; touch completed' | cat`,
-    timeoutMs: 250,
+    cmd: `sh -c 'trap "" TERM; touch started; sleep 1.5; touch completed' | cat`,
+    timeoutMs: 1000,
   });
   assert.ok(existsSync(path.join(cwd, "started")));
   assert.equal(result.ok, false);
   assert.match(result.error, /timed out/);
-  await new Promise((resolve) => setTimeout(resolve, 650));
+  await new Promise((resolve) => setTimeout(resolve, 2000));
   assert.equal(existsSync(path.join(cwd, "completed")), false);
 });
 

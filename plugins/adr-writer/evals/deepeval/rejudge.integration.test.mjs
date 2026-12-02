@@ -58,7 +58,10 @@ test("rejudge uses GPT-6.1/default, reuses exact evidence, excludes prior grades
     );
     assert.equal(calls, 1);
     assert.equal(rerun.report.targetReexecuted, false);
-    assert.ok(rerun.report.runs[0].elapsedMs > 0);
+    // A stubbed judge can answer within the clock's millisecond resolution.
+    assert.ok(
+      Number.isInteger(rerun.report.runs[0].elapsedMs) && rerun.report.runs[0].elapsedMs >= 0,
+    );
     assert.equal(rerun.report.runs[0].verdict, "NOT_PROVEN");
     assert.equal(rerun.report.runs[0].previousVerdict, "PASS");
     assert.deepEqual(readFileSync(path.join(first.output, "results.json")), sourceBytes);

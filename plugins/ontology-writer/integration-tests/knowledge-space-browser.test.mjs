@@ -9,7 +9,7 @@ import { validateModel } from "../scripts/ontology-lib.mjs";
 import { renderView } from "../scripts/ontology-view.mjs";
 import { EXAMPLE } from "../tests/ontology-helpers.mjs";
 import { MAPPING } from "../tests/ontology-query-helpers.mjs";
-import { launch, offline, whilePageHidden } from "./browser.mjs";
+import { launch, offline, rendered, whilePageHidden } from "./browser.mjs";
 
 let browser, page, dir, files, baseline;
 const errors = [],
@@ -81,6 +81,34 @@ async function load(file = files.base, reduced = false) {
 const settled = () =>
   page.waitForFunction(() => document.getElementById("kw-space").dataset.transitioning === "false");
 const camera = () => page.$eval("#ks-world", (e) => e.style.transform);
+/**
+ * Run `check` with the page's animations at a quarter of their speed. A check that must
+ * see a transition mid-flight then has seconds, not an 850 ms window a loaded machine
+ * can miss; the transition still ends when its animation finishes.
+ */
+async function slowMotion(check) {
+  const cdp = await page.createCDPSession();
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.25 });
+  try {
+    await check();
+  } finally {
+    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await cdp.detach();
+  }
+}
+/** Wait until `selector`'s scroll position holds for two frames: a wheel scroll can be smooth. */
+const scrollSettled = (selector) =>
+  page.waitForFunction(
+    (selector) =>
+      new Promise((resolve) => {
+        const node = document.querySelector(selector);
+        const at = node.scrollTop;
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(node.scrollTop === at)));
+      }),
+    {},
+    selector,
+  );
 async function enter(id = "ordering") {
   await page.waitForFunction(
     (id) => {
@@ -97,6 +125,9 @@ async function enter(id = "ordering") {
     {},
     id,
   );
+  // Entering can resize the viewport, and the refit that follows rebuilds the scope's
+  // element nodes, dropping a focus set before it. Return after that refit.
+  await rendered(page);
 }
 const internalKeys = () =>
   page.$$eval("[data-space-element]", (nodes) => nodes.map((n) => n.dataset.spaceElement));
@@ -131,41 +162,43 @@ test("the 3D overview contains only authored BCs and collaborations, with intern
 
 test("choosing a spatial BC animates its camera and expanding plate, then draws exactly the current page", async () => {
   await load();
-  const before = await camera();
-  const width = await page.$eval(
-    '[data-space-island="ordering"] .ks-plate',
-    (e) => e.getBoundingClientRect().width,
-  );
-  await enter();
-  await page.waitForFunction(() =>
-    document
-      .getElementById("ks-world")
-      .getAnimations()
-      .some((a) => a.currentTime > 60),
-  );
-  const middle = await page.$eval("#ks-world", (e) => getComputedStyle(e).transform);
-  assert.ok(
-    await page.$eval(
-      '[data-space-island="ordering"] .ks-plate',
-      (e) => e.getAnimations().length > 0,
-    ),
-  );
-  assert.ok(await page.$eval(".ks-inside button", (e) => e.getAnimations().length > 0));
-  await settled();
-  assert.notEqual(await camera(), before);
-  assert.notEqual(await page.$eval("#ks-world", (e) => getComputedStyle(e).transform), middle);
-  assert.ok(
-    (await page.$eval(
+  await slowMotion(async () => {
+    const before = await camera();
+    const width = await page.$eval(
       '[data-space-island="ordering"] .ks-plate',
       (e) => e.getBoundingClientRect().width,
-    )) > width,
-  );
-  assert.deepEqual(await internalKeys(), await listKeys());
-  assert.equal(
-    await page.$eval('[data-space-island="payment"] .ks-inside', (e) => e.childElementCount),
-    0,
-  );
-  assert.equal(await page.$eval("#kw-space", (e) => e.dataset.depth), "1");
+    );
+    await enter();
+    await page.waitForFunction(() =>
+      document
+        .getElementById("ks-world")
+        .getAnimations()
+        .some((a) => a.currentTime > 60),
+    );
+    const middle = await page.$eval("#ks-world", (e) => getComputedStyle(e).transform);
+    assert.ok(
+      await page.$eval(
+        '[data-space-island="ordering"] .ks-plate',
+        (e) => e.getAnimations().length > 0,
+      ),
+    );
+    assert.ok(await page.$eval(".ks-inside button", (e) => e.getAnimations().length > 0));
+    await settled();
+    assert.notEqual(await camera(), before);
+    assert.notEqual(await page.$eval("#ks-world", (e) => getComputedStyle(e).transform), middle);
+    assert.ok(
+      (await page.$eval(
+        '[data-space-island="ordering"] .ks-plate',
+        (e) => e.getBoundingClientRect().width,
+      )) > width,
+    );
+    assert.deepEqual(await internalKeys(), await listKeys());
+    assert.equal(
+      await page.$eval('[data-space-island="payment"] .ks-inside', (e) => e.childElementCount),
+      0,
+    );
+    assert.equal(await page.$eval("#kw-space", (e) => e.dataset.depth), "1");
+  });
 });
 
 test("spatial detail selection and upward navigation restore both camera and scoped search", async () => {
@@ -256,6 +289,7 @@ test("returning from a spatial detail restores the BC reading pane's scroll posi
   await page.hover("#kw-bc-panel");
   await page.mouse.wheel({ deltaY: 360 });
   await page.waitForFunction(() => document.getElementById("kw-bc-panel").scrollTop > 100);
+  await scrollSettled("#kw-bc-panel");
   const before = await page.$eval("#kw-bc-panel", (e) => e.scrollTop);
   await page.focus('[data-space-element^="ordering.extra-"]');
   await page.keyboard.press("Enter");
@@ -333,12 +367,14 @@ test("reduced motion and turning transitions off settle effects without changing
   assert.equal(await page.$eval("#ks-world", (e) => e.getAnimations({ subtree: true }).length), 0);
   assert.equal(await page.$eval("#kw-space", (e) => e.dataset.scope), "ordering");
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
-  await page.click("#kw-home");
-  await page.waitForFunction(
-    () => document.getElementById("kw-space").dataset.transitioning === "true",
-  );
-  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
-  await settled();
+  await slowMotion(async () => {
+    await page.click("#kw-home");
+    await page.waitForFunction(
+      () => document.getElementById("kw-space").dataset.transitioning === "true",
+    );
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await settled();
+  });
   assert.equal(await page.$eval("#ks-world", (e) => e.getAnimations({ subtree: true }).length), 0);
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "no-preference" }]);
   await page.click("#ks-motion");
@@ -405,13 +441,11 @@ test("the first resize refits an existing camera even before the observer's init
     await page.setViewport({ width: 390, height: 844 });
     await page.waitForFunction(() => document.getElementById("ks-viewport").clientWidth === 390);
     await page.evaluate(() => window.__releaseKnowledgeResize());
-    await page.waitForFunction(
-      () =>
-        [...document.querySelectorAll("[data-space-context]")].every((node) => {
-          const r = node.getBoundingClientRect();
-          return r.x >= 0 && r.right <= 390;
-        }),
-      { timeout: 3000 },
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("[data-space-context]")].every((node) => {
+        const r = node.getBoundingClientRect();
+        return r.x >= 0 && r.right <= 390;
+      }),
     );
     assert.equal(await page.$eval("#kw-space", (e) => e.dataset.scope), "contexts");
   } finally {
