@@ -40,7 +40,7 @@ import {
 } from "./model-change.mjs";
 
 import { caseRepeats, DEFAULT_JOBS, runPool } from "../lib/run-pool.mjs";
-import { AGENT_TIMEOUT_CAP_MS } from "../lib/limits.mjs";
+import { caseTimeoutMs } from "../lib/limits.mjs";
 export { runPool } from "../lib/run-pool.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -473,11 +473,7 @@ export async function runCase(item, variant, repeat, directory, options) {
         cwd: root,
         config,
         model: options.model,
-        // A case may name a longer agent timeout, never beyond the skills runner's cap.
-        timeoutMs: Math.min(
-          Math.max(options.timeout * 1000, item.agentTimeoutMs ?? 0),
-          Math.max(options.timeout * 1000, AGENT_TIMEOUT_CAP_MS),
-        ),
+        timeoutMs: caseTimeoutMs(options, item),
       });
       result.replies.push(response.text);
       result.calls.push({ stage: "target", ...response, text: undefined, structured: undefined });

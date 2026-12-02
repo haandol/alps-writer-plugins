@@ -33,7 +33,13 @@ import {
   initialFixtureChecks,
 } from "../regression/run.mjs";
 import { invokeClaude } from "../regression/claude.mjs";
-import { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS, requestTimeoutMs } from "../lib/limits.mjs";
+import {
+  AGENT_TIMEOUT_CAP_MS,
+  caseTimeoutMs,
+  DEFAULT_EFFORT,
+  EFFORTS,
+  requestTimeoutMs,
+} from "../lib/limits.mjs";
 import {
   confined,
   createWorkspace,
@@ -60,14 +66,7 @@ import {
 
 /** The automatic policy's repeat ceiling after a failed, erroneous or unscored run. */
 export const AUTO_MAX_RUNS = 3;
-export { AGENT_TIMEOUT_CAP_MS, DEFAULT_EFFORT, EFFORTS };
-/** A case may ask for less time than the run default, or more up to the cap. */
-export function caseTimeoutMs(options, item) {
-  return Math.min(
-    Math.max(options.timeout * 1000, item.agentTimeoutMs ?? 0),
-    Math.max(options.timeout * 1000, AGENT_TIMEOUT_CAP_MS),
-  );
-}
+export { AGENT_TIMEOUT_CAP_MS, caseTimeoutMs, DEFAULT_EFFORT, EFFORTS };
 /** Errors that recur under the same limits: repeating them spends again for nothing. */
 export const SETTLED_ERROR = /agent timed out|exceeds context budget/;
 
@@ -123,7 +122,8 @@ local checks remain independent gates. Routing is scored deterministically.
 --jobs bounds concurrent independent repeats (default up to 4; use 1 for serial).
 --effort low|medium|high|xhigh|max fixes the target effort (default medium); it is recorded.
 --timeout <seconds> bounds each target request (default and per-case maximum 120;
-an Opus target gets 2.5x).
+an Opus target gets 2.5x, and so does the client's default model when no --model
+names the target).
 --model chooses the Claude target; --judge-model/profile/region/provider choose
 the existing DeepEval judge (Bedrock defaults). No provider fallback.
 --target-profile <AWS-profile> --target-region <region> with --model selects
