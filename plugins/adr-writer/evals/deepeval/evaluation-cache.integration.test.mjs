@@ -478,21 +478,27 @@ test("a scenario cannot raise the target limit beyond the request cap", async ()
   try {
     const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
     const limits = [];
+    const routine = ["--model", "sonnet"];
     for (const [out, extra] of [
-      ["a", []],
-      ["b", ["--timeout", "300"]],
+      ["a", routine],
+      ["b", [...routine, "--timeout", "300"]],
+      ["c", []],
     ])
       await main(["--live", "--runs", "1", ...extra, "--out", path.join(root, out)], {
         cases: [{ ...item, agentTimeoutMs: 600_000 }],
         cache: null,
-        target: async ({ timeoutMs }) => {
-          limits.push(timeoutMs);
+        target: async ({ timeoutMs, model }) => {
+          limits.push([model ?? null, timeoutMs]);
           return { text: response, models: ["target-stub"] };
         },
         judge: async () => judgeReply(item, true),
       });
-    // The cap holds by default; an explicit longer run timeout stays the user's choice.
-    assert.deepEqual(limits, [120_000, 300_000]);
+    // A named routine model keeps the cap; an unnamed target may be the client's default Opus.
+    assert.deepEqual(limits, [
+      ["sonnet", 120_000],
+      ["sonnet", 300_000],
+      [null, 300_000],
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
