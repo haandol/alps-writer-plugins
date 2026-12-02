@@ -191,6 +191,7 @@ export async function main(args, injected = {}) {
   // DeepEval's optional local stores and settings remain inside this new output
   // directory, never the user's existing ~/.deepeval or repository settings.
   const previousCwd = process.cwd();
+  const previousHome = process.env.DEEPEVAL_HOME;
   process.chdir(output);
   process.env.DEEPEVAL_HOME = path.join(output, ".deepeval-local");
   try {
@@ -302,6 +303,8 @@ export async function main(args, injected = {}) {
     });
   } finally {
     process.chdir(previousCwd);
+    if (previousHome === undefined) delete process.env.DEEPEVAL_HOME;
+    else process.env.DEEPEVAL_HOME = previousHome;
   }
   process.stdout.write(`DeepEval HTML: ${path.join(output, "index.html")}\n`);
   return options.live && !report.runs.some((r) => ["PASS", "NOT_PROVEN"].includes(r.verdict))

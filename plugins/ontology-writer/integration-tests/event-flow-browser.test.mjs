@@ -47,7 +47,11 @@ test("subtle story signals follow only recorded event reactions while facts, pat
   const offsets = await page.$$eval(".story-signal", (es) =>
     es.map((p) => p.style.strokeDashoffset),
   );
-  await sleep(180);
+  await page.waitForFunction(
+    (n) => document.querySelector(".event-timeline").timeline.flow().frames > n + 2,
+    {},
+    first.frames,
+  );
   const next = await flow();
   assert.ok(next.frames > first.frames && next.elapsed > first.elapsed);
   for (const p of first.paths) {

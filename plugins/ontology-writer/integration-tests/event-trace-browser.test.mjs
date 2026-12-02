@@ -68,10 +68,18 @@ test("main trace lines reach destination events or explicit action checkpoints, 
   assert.equal(await page.$$eval(".story-trace-label", (e) => e.length), routes.length);
 });
 
+// A resize or view change redraws every route path, so a path $eval found can be
+// detached before its callback runs. Route paths are found and read in one browser
+// turn instead; labels, the inspector and the timeline host are never replaced.
+const shortcutOpacity = () =>
+  page.evaluate(() =>
+    Number(getComputedStyle(document.querySelector(".story-route-skip")).opacity),
+  );
+
 async function inspectRoute(from, to) {
-  const index = await page.$eval(
+  const index = await page.evaluate(
+    (selector) => document.querySelector(selector).dataset.storyTrace,
     `.story-route[data-from*="${from}"][data-to*="${to}"]`,
-    (e) => e.dataset.storyTrace,
   );
   await page.focus(`.story-trace-label[data-story-trace="${index}"]`);
   await page.keyboard.press("Enter");
@@ -80,13 +88,10 @@ async function inspectRoute(from, to) {
 
 test("a trace exposes the real policy/action/event chain, and a sequence or missing event never becomes a causal execution claim", async () => {
   const original = await page.$eval("#view-data", (e) => e.textContent);
-  const normalShortcut = await page.$eval(".story-route-skip", (e) =>
-    Number(getComputedStyle(e).opacity),
-  );
+  const normalShortcut = await shortcutOpacity();
   const chosen = await inspectRoute("capture-payment", "confirm-order");
   assert.ok(
-    (await page.$eval(".story-route-skip", (e) => Number(getComputedStyle(e).opacity))) <
-      normalShortcut,
+    (await shortcutOpacity()) < normalShortcut,
     "the unrelated order shortcut is visibly dimmed, not only marked with a class",
   );
   let text = await page.$eval(".story-inspector-body", (e) => e.innerText);
@@ -111,13 +116,14 @@ test("a trace exposes the real policy/action/event chain, and a sequence or miss
   assert.equal(await page.$eval(".event-timeline", (e) => e.timeline.selectedRoute()), null);
   assert.equal(await page.$eval(".story-inspector", (e) => e.hidden), true);
 
-  const point = await page.$eval(`.story-route[data-story-trace="${chosen}"]`, (path) => {
+  const point = await page.evaluate((trace) => {
+    const path = document.querySelector(`.story-route[data-story-trace="${trace}"]`);
     const host = path.closest(".event-timeline"),
       world = host.querySelector(".story-world").getBoundingClientRect();
     const p = path.getPointAtLength(path.getTotalLength() / 2),
       zoom = host.timeline.camera().zoom;
     return { x: world.left + p.x * zoom, y: world.top + p.y * zoom };
-  });
+  }, chosen);
   await page.mouse.click(point.x, point.y);
   assert.equal(
     await page.$eval(".event-timeline", (e) => e.timeline.selectedRoute()),

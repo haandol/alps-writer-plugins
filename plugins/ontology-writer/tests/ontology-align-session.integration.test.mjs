@@ -88,11 +88,12 @@ test("the live alignment session delivers selected scopes and shows only the age
     );
     assert.deepEqual(JSON.parse(first.messages[0].text), scope);
 
-    const waiting = Bun.spawn([process.execPath, script, "wait", run, "--timeout", "4"], {
+    // Generous budgets: both end as soon as the agent is listening and the reply arrives.
+    const waiting = Bun.spawn([process.execPath, script, "wait", run, "--timeout", "60"], {
       stdout: "pipe",
       stderr: "pipe",
     });
-    const until = Date.now() + 2500;
+    const until = Date.now() + 30_000;
     while (!(await state()).discussion.available && Date.now() < until) await Bun.sleep(10);
     assert.equal((await state()).discussion.available, true);
     const whole = { messageId: "whole", process: "shipping", criteria: [] };

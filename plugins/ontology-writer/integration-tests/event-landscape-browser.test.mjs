@@ -242,12 +242,20 @@ test("a visible signal changes actual pixels with a readable tail, while pause s
     await p.waitForFunction(
       () => document.querySelector(".event-timeline").timeline.flow().frames > 2,
     );
-    const clip = await p.$eval(".story-signal", (e) => {
-      const b = e.getBoundingClientRect();
+    // A resize redraws the signal paths, so measure the one attached in a single turn.
+    const clip = await p.evaluate(() => {
+      const b = document.querySelector(".story-signal").getBoundingClientRect();
       return { x: Math.ceil(b.x), y: Math.floor(b.y - 6), width: Math.floor(b.width), height: 12 };
     });
+    const start = await p.$eval(".event-timeline", (e) => e.timeline.flow().elapsed);
     const before = await p.screenshot({ clip });
-    await sleep(650);
+    // The signal's position follows its own clock, so wait 650 ms of that clock however
+    // few frames a loaded machine draws.
+    await p.waitForFunction(
+      (t) => document.querySelector(".event-timeline").timeline.flow().elapsed >= t + 650,
+      {},
+      start,
+    );
     const moving = await pixelChange(p, before, await p.screenshot({ clip }));
     assert.ok(
       moving.changed >= 10 && moving.maxDelta >= 10,

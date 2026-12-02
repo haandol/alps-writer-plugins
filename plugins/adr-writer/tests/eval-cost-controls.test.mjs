@@ -15,7 +15,8 @@ test("judge tokens are totalled and priced only from an explicit rate", () => {
     },
     { calls: [judgeCall({ inputTokens: 8, outputTokens: 100, cacheReadInputTokens: 1_000 })] },
   ];
-  const unpriced = judgeUsage(runs, undefined);
+  // null, not undefined: undefined falls back to ADR_EVAL_JUDGE_PRICE from the environment.
+  const unpriced = judgeUsage(runs, null);
   assert.deepEqual(unpriced, {
     calls: 2,
     input: 10,

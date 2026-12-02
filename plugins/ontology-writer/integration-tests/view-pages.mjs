@@ -10,7 +10,7 @@ import { renderView } from "../scripts/ontology-view.mjs";
 import { manyProcesses } from "../tests/ontology-view-helpers.mjs";
 
 import { offline } from "./browser.mjs";
-export { launch, offline } from "./browser.mjs";
+export { launch, offline, rendered } from "./browser.mjs";
 
 const EXAMPLE = readFileSync(new URL("../templates/ontology/example.ttl", import.meta.url), "utf8");
 // A model with no hand-offs between processes, so no lights move in its city.

@@ -81,7 +81,6 @@ after(async () => {
 async function withPage(run, { at = url, width = 1440, reduced = false, beforeLoad = null } = {}) {
   const page = await browser.newPage();
   try {
-    page.setDefaultTimeout(10000);
     page.on("pageerror", (error) => issues.push(error.message));
     await offline(page, requests);
     await page.setViewport({ width, height: 1040 });
@@ -116,8 +115,14 @@ async function assertFitsViewport(page) {
   });
   assert.ok(fits, "the page and its reading area fit without horizontal scrolling");
 }
+/** Wait until no animation runs: a node mid-entrance is not where its click point is computed. */
+const stillness = (page) =>
+  page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== "running"),
+  );
 async function pick(page, id, { keyboard = false } = {}) {
   const selector = `[data-layer-node=${JSON.stringify(id)}]`;
+  await stillness(page);
   await page.focus(selector);
   if (keyboard) await page.keyboard.press("Enter");
   else await page.click(selector);
@@ -549,9 +554,7 @@ const flowPixels = (page) =>
   });
 async function clickRoof(page, id) {
   await page.$eval("#layer-viewport", (node) => node.scrollIntoView({ block: "center" }));
-  await page.waitForFunction(() =>
-    document.getAnimations().every((animation) => animation.playState !== "running"),
-  );
+  await stillness(page);
   const point = await page.evaluate((id) => {
     const roof = window.ontologyLayered.city().drawn.find((node) => node.id === id).roof;
     const rect = document.getElementById("layer-city").getBoundingClientRect();
