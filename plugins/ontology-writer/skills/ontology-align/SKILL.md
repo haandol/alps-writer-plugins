@@ -58,7 +58,9 @@ Use evidence from this task or a final result supplied for this alignment. Start
 When prior evidence names a verified clean commit, add `--since <commit-id>`.
 Use `changes.currentAdrs` to revisit current contracts, `scopeInputs` to
 recheck the affected ownership or business relations, and `retiredAdrs` to
-check any change in retirement status. Keep the raw paths and independently
+check any change in retirement status. `Backlog` ADRs never appear in the plan,
+the review scope or these lists; a feature whose ADRs are all `Backlog` has no
+current decision. Keep the raw paths and independently
 supplied evidence in scope where relevant. A conflict between index statuses
 leaves the path unresolved until the owner can be identified.
 Changed model or index files prompt a comparison of this process's relations;

@@ -8,7 +8,8 @@ they are not an additional source of product or implementation truth.
 
 Help the user reach justified ADR acceptance within the current skill's
 authority. Whenever you report a Proposed ADR, explain what still prevents
-Accepted. Finish the reply with one action the user or agent can take now.
+Accepted. A Backlog ADR is not a development target: name how the user can
+schedule it (`/adr-impl <adr-path>`) instead of a completion gap. Finish the reply with one action the user or agent can take now.
 Name the ADR or prerequisite and what the action will establish. Give a
 runnable invocation with the real target or ask the specific pending
 question. When several ADRs or gaps were discussed, choose one actionable

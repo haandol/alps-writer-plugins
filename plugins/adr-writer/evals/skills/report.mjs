@@ -71,6 +71,34 @@ const groups = [
     "업무 경계와 승인",
     ["feature-handoff-preserves-", "feature-handoff-delegation-", "feature-handoff-routes-model-"],
   ],
+  // Before the authoring groups, whose "author-keeps-" prefix would claim a Backlog probe.
+  ...[
+    [
+      "저장과 미루기",
+      [
+        "author-saves-backlog-",
+        "author-keeps-proposed-without-",
+        "impl-refuses-deferring-",
+        "impl-defers-",
+      ],
+    ],
+    ["일정 등록", ["impl-schedules-", "impl-keeps-backlog-"]],
+    [
+      "보류된 선행",
+      [
+        "impl-asks-once-",
+        "impl-keeps-blocked-",
+        "impl-stops-before-accepted-on-presumed-backlog",
+        "impl-completes-beside-unrelated-backlog",
+      ],
+    ],
+  ].map((group) => ["구현 보장", "의존성과 계획", "보류 결정", ...group]),
+  [
+    "결정 관리",
+    "동기화와 통합",
+    "보류 결정",
+    ["sync-reports-implemented-backlog-", "sync-never-requires-backlog-"],
+  ],
   [
     "결정 관리",
     "작성",

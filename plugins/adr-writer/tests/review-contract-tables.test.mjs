@@ -249,6 +249,34 @@ test("normal table spacing and optional outer pipes retain the same source basis
   }
 });
 
+test("compact contract rows keep every ID in order with a short requirement label", () => {
+  withTmp((dir) => {
+    const long = `Keep ${"every recorded result ".repeat(6).trim()}.`;
+    const adr = writeContract(
+      dir,
+      `| Requirement | Evidence |\n| --- | --- |\n| ${long} | Observe it. |\n| Keep  1 result. | Observe \`1\` result. |`,
+    );
+    const result = spawnSync(process.execPath, [VALIDATOR, "--contract-rows", adr, "--compact"], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const lines = result.stdout.trimEnd().split("\n");
+    assert.deepEqual(
+      lines.map((line) => line.split("\t")[0]),
+      ["D0", "R1", "R2"],
+    );
+    assert.equal(lines[0], "D0\tDecision");
+    // A long requirement is cut to a recognisable label; the evidence cell is dropped.
+    assert.ok(lines[1].endsWith("…") && lines[1].length <= 3 + 80, lines[1]);
+    assert.ok(long.startsWith(lines[1].split("\t")[1].slice(0, -1)));
+    assert.equal(lines[2], "R2\tKeep 1 result.");
+  });
+  const usage = spawnSync(process.execPath, [VALIDATOR, "--contract-rows", "x.md", "--json"], {
+    encoding: "utf8",
+  });
+  assert.equal(usage.status, 2);
+});
+
 test("bullets and headings containing pipes terminate a preceding table", () => {
   const result = validateContract(
     `${TABLE}\n- Preserve success | failure outcomes.\n${TABLE}\n#### Success | failure\n- Return the stored result.`,

@@ -16,7 +16,8 @@ import {
   sameMeaningKeys,
   validateModel,
 } from "../scripts/ontology-lib.mjs";
-import { alignmentPlan, impactSummary } from "../scripts/ontology-align.mjs";
+import { alignmentPlan, impactSummary, nextProcessAction } from "../scripts/ontology-align.mjs";
+import { currentAdrPaths, withoutBacklog } from "../scripts/ontology-query.mjs";
 import { ACCEPTED, EXAMPLE } from "./ontology-helpers.mjs";
 import { MAPPING } from "./ontology-lifecycle-helpers.mjs";
 
@@ -758,4 +759,53 @@ test("an ADR record whose Status has stray spaces still counts as that Status in
       ),
     ),
   );
+});
+
+test("the business model reads the ADR index without Backlog records and leaves the file's object intact", () => {
+  const later = { path: "docs/adr/payments/0002-later.md", status: "Backlog", summary: "later" };
+  const mapping = structuredClone(MAPPING);
+  mapping.categories.payments.adrs.push(later);
+  const read = withoutBacklog(mapping);
+  assert.deepEqual(
+    read.categories.payments.adrs.map((r) => r.path),
+    ["docs/adr/payments/0001-b.md"],
+  );
+  assert.equal(mapping.categories.payments.adrs.length, 2, "the loaded index is not modified");
+  assert.deepEqual(read.categories.payments.realizes, MAPPING.categories.payments.realizes);
+  // A change never binds or revises a deferred decision.
+  assert.deepEqual(currentAdrPaths(mapping.categories.payments), ["docs/adr/payments/0001-b.md"]);
+  assert.equal(withoutBacklog(null), null);
+});
+
+test("a feature whose decisions are all in Backlog has no current decision for the business model", () => {
+  const deferred = structuredClone(MAPPING);
+  deferred.categories.payments.adrs = [
+    { path: "docs/adr/payments/0002-later.md", status: "Backlog" },
+  ];
+  const mapping = withoutBacklog(deferred);
+  const plan = alignmentPlan({ index: index(EXAMPLE), mapping, processId: "payment.take-payment" });
+  assert.ok(
+    plan.blocking.some((b) =>
+      /payments" needs at least one Accepted ADR and no Proposed ADR \(Accepted 0, Proposed 0\)/.test(
+        b,
+      ),
+    ),
+    JSON.stringify(plan.blocking),
+  );
+  for (const lang of ["ko", "en"]) {
+    const next = nextProcessAction({ plan, index: index(EXAMPLE), mapping, lang });
+    assert.doesNotMatch(`${next.command} ${next.reason}`, /Backlog|0002-later/);
+  }
+  // Beside an implemented decision a deferred one changes nothing.
+  const both = structuredClone(MAPPING);
+  both.categories.payments.adrs.push({
+    path: "docs/adr/payments/0002-later.md",
+    status: "Backlog",
+  });
+  const ready = alignmentPlan({
+    index: index(EXAMPLE),
+    mapping: withoutBacklog(both),
+    processId: "payment.take-payment",
+  });
+  assert.ok(!ready.blocking.some((b) => /payments" needs/.test(b)), JSON.stringify(ready.blocking));
 });

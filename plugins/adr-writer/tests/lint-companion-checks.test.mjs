@@ -90,18 +90,63 @@ test("the index reports an empty prerequisite category and an Accepted dependent
     categories: {
       checkout: {
         adrs: [record("checkout", "Accepted (2026-07-01)")],
-        dependsOn: ["cart", "pricing"],
+        dependsOn: ["cart", "pricing", "ledger"],
       },
       cart: { adrs: [record("cart", "Proposed")], dependsOn: [] },
       pricing: { adrs: [], dependsOn: [] },
+      // An implemented decision does not finish a category that still holds a Proposed one.
+      ledger: {
+        adrs: [
+          record("ledger", "Accepted (2026-06-01)"),
+          { ...record("ledger", "Proposed"), path: "docs/adr/ledger/0002-ledger.md" },
+        ],
+        dependsOn: [],
+      },
     },
   });
   const codes = (code) => issues.filter((i) => i.code === code);
   assert.equal(codes("dependson-empty-target").length, 1);
   assert.match(codes("dependson-empty-target")[0].msg, /depends on "pricing"/);
-  assert.equal(codes("dependson-status-inversion").length, 1);
+  assert.equal(codes("dependson-status-inversion").length, 2);
   assert.match(codes("dependson-status-inversion")[0].msg, /prerequisite "cart" is Proposed/);
+  assert.match(codes("dependson-status-inversion")[1].msg, /prerequisite "ledger" is Proposed/);
   assert.ok(
     issues.filter((i) => i.level === "error").every((i) => !i.code.startsWith("dependson-")),
   );
+});
+
+test("the index reports an Accepted dependent of a Backlog-only prerequisite, not of a scheduled one", () => {
+  const record = (key, status, n = 1) => ({
+    path: `docs/adr/${key}/000${n}-${key}.md`,
+    status,
+    summary: key,
+  });
+  const issues = validateMappingShape({
+    categories: {
+      checkout: {
+        adrs: [record("checkout", "Accepted (2026-07-01)")],
+        dependsOn: ["cart", "tax", "payment"],
+      },
+      // Only deferred decisions: nothing implemented the prerequisite.
+      cart: { adrs: [record("cart", "Backlog")], dependsOn: [] },
+      // A deferred decision beside an implemented one does not undo the implementation.
+      tax: {
+        adrs: [record("tax", "Accepted (2026-06-01)"), record("tax", "Backlog", 2)],
+        dependsOn: [],
+      },
+      // A scheduled decision beside a deferred one is reported as the unfinished work it is.
+      payment: {
+        adrs: [record("payment", "Proposed"), record("payment", "Backlog", 2)],
+        dependsOn: [],
+      },
+    },
+  });
+  const inversions = issues.filter((i) => i.code === "dependson-status-inversion");
+  assert.equal(inversions.length, 2, JSON.stringify(inversions));
+  assert.match(
+    inversions[0].msg,
+    /prerequisite "cart" holds only Backlog ADRs; schedule and implement "cart"/,
+  );
+  assert.match(inversions[1].msg, /prerequisite "payment" is Proposed; implement "payment"/);
+  assert.ok(inversions.every((i) => i.level === "warn"));
 });

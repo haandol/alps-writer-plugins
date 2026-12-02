@@ -26,11 +26,17 @@ and write nothing. A change that affects no ADR continues without it.
   unrevised only when its current contract already holds the changed business
   meaning — for example a new link to a step its feature already implements, with
   the hand-off compliance contracts already there — and record that reason; it
-  keeps its content and Status.
+  keeps its content and Status. `affectedAdrs` never lists a `Backlog` ADR: a
+  deferred decision is not a work target until the user schedules it, so a change
+  neither binds nor revises it. A feature whose non-retired ADRs are all
+  `Backlog` has no current decision: report it as such, revise no ADR of it and
+  create no new ADR for the question its Backlog ADR owns. That ADR is compared
+  with the changed business context when the user schedules it.
 - **Unrealized system steps.** For every system step without a realizing feature,
   new ones included, apply the ADR admission gate and the decision identity check
   and present an existing-ADR update or a new ADR candidate, or the reason there
-  is none.
+  is none. When a `Backlog` ADR owns the step's question, that is the reason:
+  name it and leave it to the user's scheduling.
 - **New realizing ADR.** Prepare the exact Proposed ADR body in a disposable
   `<run>/adr-drafts/` directory with the same category and filename as its
   destination under the ADR root (for example, `adr-drafts/dispatch/0001-release.md`).
@@ -40,7 +46,9 @@ and write nothing. A change that affects no ADR continues without it.
   exact text and reports `newAdrs`. The approved save publishes the model,
   links and new ADRs in one change unit and refuses to replace an existing ADR.
   Present this single save in the approval summary. Existing revisions use
-  the edit-in-place path below.
+  the edit-in-place path below. A new ADR is saved `Proposed` even when the
+  user asks to defer it; after the save, tell them they can request the
+  deferral now.
 - **Index links.** Prepare the `.mapping.json` change: every `linkChanges`
   entry — a link to a removed step or to a step of a retiring process — removed
   or moved, links of new realizing features added.

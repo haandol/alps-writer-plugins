@@ -275,6 +275,11 @@ When the judgment is ambiguous, apply [the requirement gate and two filters](./a
 ```mermaid
 stateDiagram-v2
     [*] --> Proposed: /adr-new
+    [*] --> Backlog: /adr-new, user deferred it
+    Backlog --> Proposed: user schedules it
+    Proposed --> Backlog: user defers it (unimplemented)
+    Backlog --> Deprecated: dropped
+    Backlog --> Superseded: replaced
     Proposed --> Accepted: /adr-impl (implementation + tests + final review PASS)
     Proposed --> Deprecated: dropped before implementation
     Proposed --> Superseded: replaced before implementation
@@ -289,6 +294,7 @@ stateDiagram-v2
 
 | Status     | Meaning                                                                                                                                                      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backlog    | Recorded and approved but **not a development target yet**, so not a current contract (see Backlog below)                                                    |
 | Proposed   | The ADR has been proposed to the system. Even when the decision itself is agreed, **the code implementation or its completion review is not finished**       |
 | Accepted   | **The code implementation is complete.** The behavior exists, required tests pass, and the final necessity/sufficiency implementation review returned `PASS` |
 | Deprecated | No longer valid. Retired with no replacement ADR                                                                                                             |
@@ -298,13 +304,23 @@ stateDiagram-v2
 
 Status is **not a value a human asks about and changes by hand, but one the cycle updates automatically.**
 
-- When a new ADR is created by `/adr-new` (or `/feature-to-adr`, which delegates to it), it is always saved as `Proposed`. Never ask the user "shall I make it Accepted?"
+- When a new ADR is created by `/adr-new` (or `/feature-to-adr`, which delegates to it), it is saved as `Proposed`. Never ask the user "shall I make it Accepted?" Only `/adr-new` saves one as `Backlog`, when the user explicitly defers it.
 - When `/adr-impl` completes implementation, required tests, verified refactoring, and the final `/adr-impl-review` with `PASS`, that command updates the ADR's Status to `Accepted` automatically. It does not separately confirm the promotion.
 - `/adr-sync` catches invalid completion claims by comparing the code with the ADR: if an `Accepted` behavior or its tests are absent, it reverts to `Proposed`. It does **not** promote a `Proposed` ADR merely because code and tests exist, because the final review result is not persisted in the ADR or mapping; it routes that case to `/adr-impl` to complete the review gate.
 - **When a requirement change actually changes the decision of an already-`Accepted` ADR** (even an in-place edit, if the decision's direction changed — for the judgment call see [`authoring-rules.md` "Changing an ADR — edit-in-place vs supersede"](./authoring-rules.md#changing-an-adr--edit-in-place-vs-supersede)), revert Status to `Proposed` until the new decision is reflected in code, tests, and the final implementation review. `/adr-impl` then auto-promotes `Proposed → Accepted` again. For a supersede, rather than reverting, mark the old ADR `Superseded` and start the new ADR as `Proposed`. Removing or correcting stale implementation detail does not change the admitted decision, so keep `Accepted`.
-- Record the date with the transition: `Accepted (YYYY-MM-DD)`, `Deprecated (YYYY-MM-DD)`. **The parentheses hold the date only** — just the single date, as in `Accepted (2026-07-09)`, with no trailing references, feature IDs, or implementation notes (`Accepted (2026-07-09) — implements F1` and `Accepted (2026-07-09, ref)` are both forbidden — `adr-structure-lint` catches them as `date-only`). `Superseded` is marked with the successor link instead of a date (`Superseded by [ADR XXXX](link)`). `Proposed` carries no date — the authoring date lives in the `Date:` at the top of the body (the time of writing, separate from the Status transition date), and the date on the Status line is recorded only on a transition.
-- A `Proposed` decision dropped or replaced before it is implemented moves straight to `Deprecated` or `Superseded`; it does not pass through `Accepted`. `Deprecated` and `Superseded` are final.
+- Record the date with the transition: `Accepted (YYYY-MM-DD)`, `Deprecated (YYYY-MM-DD)`. **The parentheses hold the date only** — just the single date, as in `Accepted (2026-07-09)`, with no trailing references, feature IDs, or implementation notes (`Accepted (2026-07-09) — implements F1` and `Accepted (2026-07-09, ref)` are both forbidden — `adr-structure-lint` catches them as `date-only`). `Superseded` is marked with the successor link instead of a date (`Superseded by [ADR XXXX](link)`). `Proposed` and `Backlog` carry no date — the authoring date lives in the `Date:` at the top of the body (the time of writing, separate from the Status transition date), and the date on the Status line is recorded only on a transition.
+- A `Proposed` or `Backlog` decision dropped or replaced before it is implemented moves straight to `Deprecated` or `Superseded`; it does not pass through `Accepted`. `Deprecated` and `Superseded` are final.
 - Never use informal statuses such as `Implemented`, `Done`, or `Completed`.
+
+### Backlog — recorded but not scheduled
+
+`Backlog` keeps a decision the user has settled but not scheduled, so its rationale and contract stay findable in ADR search and lists (shown with their Status) without becoming a development target. Every move into or out of it starts from an explicit user request or an approved retirement: implementation completion, `/adr-sync`'s Status corrections, `/adr-import`, `/adr-rollup` and ontology change propagation never move an ADR into or out of `Backlog`.
+
+- **Saving.** A Backlog ADR passes the same admission gate, decision identity check, authoring rules, structure checks and approval as any new ADR. It answers only a question no current ADR owns: a deferred change to an existing ADR's decision is not a Backlog ADR — it updates the owner when it is developed. A decision whose contract the repository already implements, even in part, is not saved as `Backlog`.
+- **Deferring.** `Proposed → Backlog` happens only on the user's request, through `adr-status-transition.mjs <adr> Backlog`. It is refused, writing nothing, for an ADR that was ever `Accepted` (its committed history shows the state; the refusal names the commit), in a shallow clone (fetch the full history first) or when the history cannot be read. Outside version control only the implementation check applies. An ADR whose contract is partly implemented is not deferred either: finish the implementation or remove it, then ask again. `Accepted → Backlog` and `Backlog → Accepted` are never allowed.
+- **Scheduling.** `Backlog → Proposed` happens when the user makes the decision a development target: naming the Backlog ADR to `/adr-impl`, or naming a category whose current ADRs are all Backlog (which schedules each of them). Naming a category that also holds a `Proposed` or `Accepted` ADR leaves its Backlog ADRs where they are and names them in the result. Before promoting, compare the ADR with the current index and repository — an ADR that came to own the same question, a vanished prerequisite category, an assumption that no longer holds, and the business context where a model exists. A needed revision goes through the ordinary ADR change approval first; if the user rejects it, the ADR stays `Backlog` and nothing is implemented.
+- **Gate.** In the prerequisite gate a Backlog ADR neither completes nor blocks a category that has a current decision: a category is complete with at least one `Accepted` and no `Proposed` ADR. A prerequisite category whose current ADRs are all Backlog blocks downstream work and its `Accepted` promotion; that is not an index repair — the resolution is to ask the user once whether to schedule it, never to promote it unasked. An `Accepted` category over a Backlog-only prerequisite is reported like one over a `Proposed` prerequisite. A development-target ADR whose contract or Relied-on boundary presumes a Backlog decision is not complete until that decision is `Accepted`; implementation stops before promotion and names it.
+- **Not a current contract.** Code is never required to implement a Backlog contract. The business model never reads one: no ontology query, view, change propagation or alignment review shows, binds, revises or counts it, and saving one adds no `realizes` link. A new ADR another workflow delegates is saved `Proposed` and deferred afterwards. Code that already implements one is reported, with its Status left unchanged, so the user can schedule it and run the completion review.
 
 ### Where evolution history lives — decision-log.md
 
@@ -319,4 +335,4 @@ An ADR body is **a requirements and architecture document describing the current
 
 **Three layers preserve different things**: the ADR body = current state / `decision-log.md` = the timeline of major changes / Git = the verbatim diff. The log is a **convention file** rather than an ADR, so it is not registered in `.mapping.json` and the deterministic harness does not check it — for the recording criteria and format see [`authoring-rules.md` "Decision log (decision-log.md)"](./authoring-rules.md#decision-log-decision-logmd), and for the directory and non-indexing policy see [`structure.md`](./structure.md#decision-log-decision-logmd--a-convention-file-not-registered-in-the-mapping).
 
-<!-- adr-writer:rules-version 0.18.11 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.18.12 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

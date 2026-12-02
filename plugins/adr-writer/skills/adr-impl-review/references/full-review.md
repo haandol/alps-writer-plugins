@@ -14,6 +14,8 @@ Create `review-baseline.md` from:
 - the pre-implementation approval summary supplied by `/adr-impl`, when available
 - a regeneration checklist marking where each contract is stated in the ADR
 - the implementation-independent observable evidence recorded for each contract row
+- the targeted test results already observed on the reviewed tree, one entry per test file with its command, pass/fail counts and the files it exercises, so each perspective can cite or reuse them instead of rerunning a suite whose log does not name its files
+- the business context checked for the feature, so the perspectives do not query the model again
 
 Reconcile the row list with the entire ADR, including Purpose and guarantees in
 prose. Associate each independent clause with its parent contract; keep the
@@ -47,29 +49,32 @@ Apply the `adr-impl-necessity-reviewer` role contract.
 
 - The question: "is each review unit strictly necessary to achieve the ADR's goal?"
 - Success condition: finding changes that can be removed or shrunk, with evidence.
-- Forbidden: style preferences, a taste for future extensibility, unjustified "make it simpler". Also forbidden is filing **code that enforces a requirement the ADR records** (cap checks, counters, expiry handling, and likewise transition guards, permission checks, duplicate prevention, required-field validation) as unnecessary — whether it is a number, a value set, or a permission, that is contract.
-- The core attempt: when a change scope exists, test each changed unit. For a
-  standalone existing-implementation review with no meaningful change scope,
-  test each ADR-related implementation unit. In both cases ask, "does the ADR
-  and the approved review baseline still hold if this is deleted?"
+- Forbidden: style preferences, a taste for future extensibility, unjustified "make it simpler", and filing **code that enforces a requirement the ADR records** — a number, a value set, a transition guard, a permission or a required field — as unnecessary.
+- The core attempt: when a change scope exists, test each changed unit; for a
+  standalone existing-implementation review, test each ADR-related
+  implementation unit. Ask, "does the ADR and the approved review baseline still
+  hold if this is deleted?"
 
 ### 3.2 The sufficiency review and tests
 
-Apply the `adr-impl-sufficiency-reviewer` role contract.
+Apply the `adr-impl-sufficiency-reviewer` role contract. It owns the
+value-by-value and item-by-item requirement comparisons, the enum split, the
+hidden-premise inspection and the gap-resolution order; do not restate them in
+the handoff.
 
 - The question: "is there a counterexample that makes this implementation fail?"
 - Success condition: accounting for every row of the ADR decision ledger, and reproducing omissions, boundaries, errors, races, and partial failures.
-- **Compare requirement values value by value** — put each limit, quota, cycle, retention period, cap, and target the ADR records as its own ledger row and compare it directly against the number in the code. "There is limit logic" is not an accounting. A value mismatch or an unenforced value is a `Spec violation`. For a self-imposed value absent from the ADR, apply the admission gate: admitted requirement or boundary choices become `Undecided behavior`; replaceable choices go into Notable implementation choices; an unknown becomes `Unverified risk` only when it could affect safety or the ADR contract.
-- **Compare non-numeric requirements item by item too** — allowed value sets, transition rules, mandatory fields, permissions, visibility, ordering, uniqueness, and units are each ledger rows as well. An added or removed set member, a forbidden transition becoming allowed, and mandatory → optional are all `Spec violation`. **Split enums** — a differing identifier name is `Impl-fact mismatch` (correct the ADR), while a differing allowed set or transition rule is `Spec violation` (correct the code).
-- **Inspect hidden implementation premises** — for every material choice and every contract-critical call path, ask which externally checkable fact must hold for the implementation to preserve the ADR contract and safety. Verify provider guarantees, caller authentication, input provenance, ordering, uniqueness, trust boundaries, and platform behavior from code, tests, configuration, or an authoritative external contract. If a premise is not verified and its falsehood could break a contract row or safety property, emit `Unverified risk`, mark the affected coverage row `UNVERIFIED`, and do not return `PASS`. Do not reconstruct the implementer's private reasoning.
-- **Complete every Hill's evidence before synthesis** — apply
-  `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/review-hiking.md`. Independent Hills may run in parallel or batches;
-  missing status, evidence, or test results prevent `PASS` regardless of order.
-- **Resolve apparent requirement gaps before escalating** — connect a logical consequence to its explicit parent contract, recognize an established project/domain default as implementation discretion, and escalate only when several valid product behaviors remain or the missing rule affects money, permissions, legal/compliance behavior, retention, irreversible data, a public contract, or durable fallback. For an escalation, produce the complete Decision request instead of a bare ambiguity note.
+- **Complete every Hill's evidence before synthesis** — apply "Build the route"
+  steps 7–8 and "Preserve review boundaries" of
+  `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/review-hiking.md`;
+  the visual plan belongs to the report stage. Independent Hills may run in
+  parallel or batches; missing status, evidence, or test results prevent `PASS`
+  regardless of order.
 - Before checking documentation and tests, read
   `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` completely and
   apply its completion and review classifications. Run the related targeted
-  tests and any already-configured verification tooling it permits.
+  tests and any already-configured verification tooling it permits, reusing a
+  baseline test entry under the role's reuse rule.
 - Create temporary reproduction files only in the artifact directory, and never change repository files.
 
 Choose the orchestration from current capability, risk, context size, latency,

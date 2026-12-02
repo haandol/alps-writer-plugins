@@ -49,7 +49,7 @@ Record completed cleanup as `[Naming] docs/adr/f1/0001-f1-x.md → docs/adr/iden
 Follow Related links of each corrected ADR and check:
 
 - Conflicting thresholds, error codes, or flow rules.
-- An `Accepted` dependent whose authoritative `.mapping.json` prerequisite is still `Proposed`.
+- An `Accepted` dependent whose authoritative `.mapping.json` prerequisite is still `Proposed`, or holds only `Backlog` ADRs (the resolution is scheduling and implementing the prerequisite, not removing the link).
 - A Related link or Decision that implies a missing `dependsOn`. Do not add an ambiguous edge automatically; record `[dependsOn missing] <category> — Related implies prerequisite <X> but it is absent from dependsOn`.
 - A superseding ADR that fails to cover all decisions from the superseded ADR.
 - Stale cross-references after category migration.

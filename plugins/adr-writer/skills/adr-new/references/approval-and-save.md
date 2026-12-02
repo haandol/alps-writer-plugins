@@ -40,7 +40,7 @@ technical layer.
 **Prerequisites**: <dependency ADRs, or none>
 **Verification**: <harness: pass | n warnings> · R1-R20 checked · independent read: <used|not needed>
 
-Does this current-state decision, any decision-changing assumptions, complete contract, rationale, risks, and complete regeneration checklist match your intent? If approved, save the full ADR as `Proposed`, follow the recommended document review, then continue to implementation (`/adr-impl`) when requested. This is the routine intent/spec-fitness confirmation; later reviews do not ask the same questions again unless the ADR changes or a genuine contract ambiguity is discovered.
+Does this current-state decision, any decision-changing assumptions, complete contract, rationale, risks, and complete regeneration checklist match your intent? If approved, save the full ADR as `Proposed` (or `Backlog`, when the user deferred it — then name the Status here and say that implementation waits until they schedule it with `/adr-impl <adr-path>`), follow the recommended document review, then continue to implementation (`/adr-impl`) when requested. This is the routine intent/spec-fitness confirmation; later reviews do not ask the same questions again unless the ADR changes or a genuine contract ambiguity is discovered.
 ```
 
 > Show the context/subdomain information on the category line only when step 2 item 6 was asked and answered — otherwise print the category key alone.
@@ -52,8 +52,8 @@ approval already covering the same candidate decision, contract, and scope;
 validation alone does not require another confirmation.
 
 Apply the approved draft with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-draft.mjs apply --run <run>`. It writes nothing when
-a target changed or became occupied since `init`, a new ADR's Status is not
-`Proposed`, an ADR lacks its matching index record, or the current index changed the
+a target changed or became occupied since `init`, a new ADR's Status is neither
+`Proposed` nor `Backlog`, an ADR lacks its matching index record, or the current index changed the
 same field or record the draft changed. Otherwise it merges the index record by
 record into the current one — unrelated and intervening records stay as they are —
 writes the ADRs and approved supporting documents together or not at all, never

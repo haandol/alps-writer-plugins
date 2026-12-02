@@ -10,9 +10,10 @@
 //         Lists what the draft adds or changes and runs the structure lint inside it.
 //   apply --run DIR [--json]
 //         After the user approved the draft: refuses targets that changed or became
-//         occupied since init, a new ADR whose Status is not Proposed, and conflicting
-//         index edits; merges the index record by record into the current index;
-//         writes every file or none; then runs the structure lint on the repository.
+//         occupied since init, a new ADR whose Status is neither Proposed nor Backlog,
+//         and conflicting index edits; merges the index record by record into the
+//         current index; writes every file or none; then runs the structure lint on
+//         the repository.
 //
 // The run directory is a disposable task checkpoint, not an approval record: apply
 // runs only after the conversation's approval. Exit codes: 0 done, 1 refused or the
@@ -336,9 +337,10 @@ export function applyDraft({ run: runArg }) {
       );
     if (rel.startsWith(state.adrDir + "/") && isAdrFile(path.basename(rel))) {
       const status = bodyStatus(text).value;
-      if (added.includes(rel) && status !== "Proposed")
+      // A new decision is a development target unless the user deferred it to Backlog.
+      if (added.includes(rel) && status !== "Proposed" && status !== "Backlog")
         problems.push(
-          `${rel} is a new ADR whose Status is "${status ?? ""}"; a new ADR is saved as Proposed`,
+          `${rel} is a new ADR whose Status is "${status ?? ""}"; a new ADR is saved as Proposed, or as Backlog when the user asked to defer it`,
         );
       if (added.includes(rel) && !checkFilename(path.basename(rel)).ok)
         problems.push(`${rel} is not a canonical NNNN-kebab-title filename`);

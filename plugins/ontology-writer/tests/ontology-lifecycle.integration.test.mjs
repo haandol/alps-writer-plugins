@@ -634,7 +634,10 @@ test("the dates a save records are ISO calendar dates whatever locale data the r
       "us-dates.mjs",
       'Date.prototype.toLocaleDateString = () => "11/1/2026";\n',
     );
-    const env = { ...process.env, BUN_OPTIONS: `${process.env.BUN_OPTIONS} --preload ${preload}` };
+    const env = {
+      ...process.env,
+      BUN_OPTIONS: `${process.env.BUN_OPTIONS ?? ""} --preload ${preload}`,
+    };
     cpSync(path.join(dir, "docs/ontology"), path.join(dir, "draft"), { recursive: true });
     write(
       dir,
@@ -650,5 +653,132 @@ test("the dates a save records are ISO calendar dates whatever locale data the r
     assert.equal(saved.code, 0, saved.out);
     const log = readFileSync(path.join(dir, "docs/ontology/change-log.md"), "utf8");
     assert.match(log, /^- \d{4}-\d{2}-\d{2} — reworded$/m, log);
+  });
+});
+
+test("Backlog ADRs are invisible to the business-context query and the alignment review", () => {
+  withTmp((dir) => {
+    initRepo(dir);
+    const later = "docs/adr/payments/0002-later.md";
+    const mapping = structuredClone(MAPPING);
+    mapping.categories.payments.adrs.push({ path: later, status: "Backlog" });
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
+    writeAdrFiles(dir, mapping);
+    write(dir, "docs/ontology/model.ttl", EXAMPLE);
+    commitAll(dir);
+    const base = git(dir, ["rev-parse", "HEAD"]).trim();
+
+    const query = cli(dir, ["query", "--category", "payments", "--json"]);
+    assert.equal(query.code, 0, query.out);
+    assert.ok(!query.out.includes(later), query.out);
+    assert.ok(query.out.includes(MAPPING.categories.payments.adrs[0].path), query.out);
+
+    const args = ["align", "--process", "payment.take-payment", "--review-adrs", "--json"];
+    const beside = JSON.parse(cli(dir, args).out);
+    assert.ok(
+      !beside.reviewAdrs.some((adr) => adr.path === later),
+      JSON.stringify(beside.reviewAdrs),
+    );
+    assert.ok(
+      !beside.unresolved.some((u) => /payments/.test(u)),
+      JSON.stringify(beside.unresolved),
+    );
+    // Editing a deferred decision is not a change of the business model's inputs.
+    write(dir, later, "# Later\n\n## Status\n\nBacklog\n\nEdited.\n");
+    const since = JSON.parse(cli(dir, [...args, "--since", base]).out).changes;
+    assert.deepEqual(
+      [since.status, since.paths, since.currentAdrs, since.retiredAdrs, since.scopeInputs],
+      ["unchanged", [], [], [], []],
+      JSON.stringify(since),
+    );
+    const sinceText = cli(dir, ["align", "--process", "payment.take-payment", "--since", base]);
+    assert.ok(!sinceText.out.includes(later), sinceText.out);
+
+    mapping.categories.payments.adrs = [{ path: later, status: "Backlog" }];
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
+    for (const extra of [[], ["--since", base]]) {
+      const only = cli(dir, [...args, ...extra]);
+      assert.equal(only.code, 1, extra.join(" "));
+      assert.ok(!only.out.includes(later), only.out);
+    }
+  });
+});
+
+test("a change unit neither binds nor revises a Backlog ADR, and an index draft never moves one into or out of Backlog", () => {
+  withTmp((dir) => {
+    initRepo(dir);
+    const later = "docs/adr/payments/0002-later.md";
+    const mapping = structuredClone(MAPPING);
+    mapping.categories.payments.adrs.push({ path: later, status: "Backlog", summary: "s" });
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
+    writeAdrFiles(dir, mapping);
+    write(dir, "docs/ontology/model.ttl", ACCEPTED);
+    commitAll(dir, "accepted model");
+    const laterBody = readFileSync(path.join(dir, later), "utf8");
+    const indexText = () => readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8");
+    const savedIndex = indexText();
+    cpSync(path.join(dir, "docs/ontology"), path.join(dir, "draft"), { recursive: true });
+    write(
+      dir,
+      "draft/model.ttl",
+      ACCEPTED.replace(
+        '"The money for an order was collected."',
+        '"The money for an order was collected and settled."',
+      ),
+    );
+
+    // Each move is refused by the summary and by the save, and nothing is written.
+    const moves = [
+      [later, "Proposed"],
+      [MAPPING.categories.payments.adrs[0].path, "Backlog"],
+    ];
+    for (const [moved, status] of moves) {
+      const draftIndex = structuredClone(mapping);
+      draftIndex.categories.payments.adrs.find((r) => r.path === moved).status = status;
+      write(dir, "mapping.next.json", JSON.stringify(draftIndex, null, 2));
+      const summary = cli(dir, ["impact", "--draft", "draft", "--mapping", "mapping.next.json"]);
+      assert.equal(summary.code, 1, summary.out);
+      assert.match(summary.out, /\[ontology-adr-backlog-move\]/);
+      assert.ok(summary.out.includes(moved), summary.out);
+      const { baseHash } = JSON.parse(cli(dir, ["impact", "--draft", "draft", "--json"]).out);
+      const save = cli(dir, [
+        "apply",
+        "--draft",
+        "draft",
+        "--base-hash",
+        baseHash,
+        "--mapping",
+        "mapping.next.json",
+        "--log",
+        "settled",
+      ]);
+      assert.equal(save.code, 1, save.out);
+      assert.match(save.out, /\[ontology-adr-backlog-move\][\s\S]*nothing was written/);
+      assert.equal(indexText(), savedIndex, `${moved} → ${status}`);
+      assert.equal(readFileSync(path.join(dir, "docs/ontology/model.ttl"), "utf8"), ACCEPTED);
+    }
+
+    // A change to the feature that holds the Backlog ADR binds only its current ADR,
+    // and the save leaves the Backlog ADR's body and Status as they were.
+    const impact = JSON.parse(cli(dir, ["impact", "--draft", "draft", "--json"]).out);
+    assert.ok(
+      impact.affectedAdrs.includes(MAPPING.categories.payments.adrs[0].path),
+      JSON.stringify(impact.affectedAdrs),
+    );
+    assert.ok(!impact.affectedAdrs.includes(later), JSON.stringify(impact.affectedAdrs));
+    const applied = cli(dir, [
+      "apply",
+      "--draft",
+      "draft",
+      "--base-hash",
+      impact.baseHash,
+      "--log",
+      "`payment.payment-completed` now means collected and settled",
+    ]);
+    assert.equal(applied.code, 0, applied.out);
+    assert.ok(!applied.out.includes(later), applied.out);
+    assert.equal(readFileSync(path.join(dir, later), "utf8"), laterBody);
+    const record = JSON.parse(indexText()).categories.payments.adrs.find((r) => r.path === later);
+    assert.equal(record.status, "Backlog");
   });
 });

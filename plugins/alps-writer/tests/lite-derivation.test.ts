@@ -9,7 +9,9 @@ import { COMPLETE_LITE_SUBSECTIONS, saveCompleteFull, saveCompleteLite } from ".
 const temporaryDirectories: string[] = [];
 
 function temporaryDirectory(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lite-derivation-test-"));
+  // The service compares resolved real paths, so the fixture lives at its real path: on
+  // macOS the temp directory /var/... is a link to /private/var/....
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lite-derivation-test-")));
   temporaryDirectories.push(dir);
   return dir;
 }

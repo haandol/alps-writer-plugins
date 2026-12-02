@@ -53,7 +53,7 @@ rule-document diffs. Such a script:
 
 - prints one line per finding with what resolves it, and exits with a code the
   prose branches on (for example `adr-prerequisites.mjs`: 0 ready, 3 blocked,
-  1 repair, 2 usage);
+  4 waiting for the user to schedule a Backlog prerequisite, 1 repair, 2 usage);
 - refuses an illegal write itself, so a skipped prose step still cannot complete
   out of order (`adr-status-transition.mjs` re-runs the prerequisite gate before
   `Accepted`);

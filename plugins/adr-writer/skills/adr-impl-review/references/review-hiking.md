@@ -52,7 +52,8 @@ reviewable vertical capability.
 
 ## Plan the visual explanation
 
-Read [visualization](visualization.md) after fixing the Hills. Identify the reader's
+The main session plans the visuals for the report; the review perspectives skip
+this section. Read [visualization](visualization.md) after fixing the Hills. Identify the reader's
 structural and interaction questions before selecting a diagram. Give each Hill
 `diagramIds`, or a concrete local `diagramOmissionReason` for prose delivery,
 user exclusions, or evidence/format limits. Figure presence never gates delivery.

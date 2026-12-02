@@ -346,6 +346,18 @@
         }
       ],
       "dependsOn": ["alps-authoring/document-selection"]
+    },
+    "adr-authoring/decision-backlog": {
+      "feature": "Decision backlog",
+      "realizes": [],
+      "dependsOn": ["adr-authoring/current-state", "delivery/development-flow"],
+      "adrs": [
+        {
+          "path": "docs/adr/adr-authoring/decision-backlog/0001-keep-unscheduled-decisions-in-backlog.md",
+          "status": "Accepted (2026-12-02)",
+          "summary": "사용자가 미뤄 둔 결정은 Backlog로 보관해 검색과 목록에만 남기고 업무 모델과 구현 후보·선행·실현 판정에서 빼며, 사용자가 개발 대상으로 정하면 현재 저장소·업무 맥락과 대조한 뒤 Proposed로 올린다"
+        }
+      ]
     }
   }
 }

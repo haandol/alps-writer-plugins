@@ -13,6 +13,7 @@ import {
   classifyStatus,
   isAdrFile,
   parseHeadings,
+  STATUS_KINDS,
   statusKind,
   validateMappingShape,
 } from "./adr-lint-lib.mjs";
@@ -290,8 +291,6 @@ export function renderAdrSearch(result) {
   return lines.join("\n") + "\n";
 }
 
-const STATUSES = ["Proposed", "Accepted", "Deprecated", "Superseded"];
-
 /** Every decision document file under the root, in sorted order, for a project without a usable index. */
 function walkAdrFiles(dir, found = []) {
   let entries = [];
@@ -316,8 +315,8 @@ function walkAdrFiles(dir, found = []) {
 export function listAdrs(input) {
   const options = { root: process.cwd(), adrDir: "docs/adr", category: null, ...input };
   options.root = path.resolve(options.root);
-  if (options.status !== undefined && !STATUSES.includes(options.status))
-    throw new SearchInputError("--status must be one of " + STATUSES.join(", "));
+  if (options.status !== undefined && !STATUS_KINDS.includes(options.status))
+    throw new SearchInputError("--status must be one of " + STATUS_KINDS.join(", "));
   const corpus = readCorpus(options);
   let documents = corpus.documents;
   let indexed = true;
@@ -480,7 +479,9 @@ export function renderAdrResolve(result) {
 
 const USAGE =
   "Usage: bun adr-search.mjs --query TEXT [--category KEY] [--root DIR] [--adr-dir DIR] [--limit N] [--offset N] [--json]\n" +
-  "       bun adr-search.mjs --list [--status Proposed|Accepted|Deprecated|Superseded] [--category KEY] [--root DIR] [--adr-dir DIR] [--json]\n" +
+  "       bun adr-search.mjs --list [--status " +
+  STATUS_KINDS.join("|") +
+  "] [--category KEY] [--root DIR] [--adr-dir DIR] [--json]\n" +
   "       bun adr-search.mjs --resolve PATH_OR_KEY [--root DIR] [--adr-dir DIR] [--json]";
 function main(args) {
   const options = {},

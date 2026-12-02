@@ -153,6 +153,26 @@ test("an ADR file of a realizing feature that the index does not list is an unin
   });
 });
 
+test("a Backlog ADR of a realizing feature is neither unindexed nor checked against its index record", () => {
+  withTmp((dir) => {
+    fixture(dir, { realizes: ["ordering.confirm-order"] });
+    const later = "docs/adr/ordering/0002-hold-unpaid-orders.md";
+    // The body still says Proposed: checked as a realizing ADR, that would be a mismatch.
+    write(dir, later, ADR("Hold unpaid orders").replace("# ADR 0001:", "# ADR 0002:"));
+    const index = path.join(dir, "docs/adr/.mapping.json");
+    const mapping = JSON.parse(readFileSync(index, "utf8"));
+    mapping.categories.ordering.adrs.push({
+      path: later,
+      status: "Backlog",
+      summary: "unpaid orders are held",
+    });
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
+    const report = validated(dir);
+    assert.equal(report.code, 0, JSON.stringify(report.errors));
+    assert.deepEqual(ontologyFindings(report), []);
+  });
+});
+
 test("an ADR file of a realizing feature that another category records is unindexed for the feature", () => {
   withTmp((dir) => {
     fixture(dir, { realizes: ["ordering.confirm-order"] });

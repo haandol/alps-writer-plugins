@@ -2,6 +2,7 @@
 
 Newest first. One line per major business change or process retirement, with its reason.
 
+- 2026-12-02 — architecture-decision: 핵심 로직에 사용자가 미룬 결정의 보관과 일정 등록 추가 — 미뤄 둔 결정이 구현 대상과 업무 모델에서 빠진다는 책임을 BC 수준에서 드러내기 위해
 - 2026-12-01 — reporting: 독자 프로필 없이 요청에서 다른 독자를 지정하지 않으면 가장 쉬운 기본 눈높이로 설명 — 사용자가 프로필보다 항상 가장 쉬운 설명을 택함
 - 2026-11-26 — business-change: 승인·거절 분기 관찰 기준 2건과 revise-contract의 change-approval 공동 실현 추가 — 두 분기를 지나는 기준이 없어 정렬 검토가 분기 실행 없이 통과할 수 있었다.
 - 2026-11-23 — reporting: HTML이 아닌 전달의 퀴즈 생략 — CLI의 Markdown·텍스트에서는 문제와 답이 함께 보여 자가 확인 의미가 없다

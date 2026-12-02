@@ -78,9 +78,51 @@ export function untrustedRealization(findings) {
   };
 }
 
-/** Whether an ADR index record is a current decision: a Deprecated or Superseded one is not. */
+/**
+ * Whether an ADR index record is a deferred decision. A Backlog ADR is not a work
+ * target until the user schedules it (moves it to Proposed), so the business model
+ * never reads one: no change binds or revises it, and no realization, review or view
+ * shows or counts it.
+ */
+export const backlogRecord = (rec) => String(rec?.status ?? "").trim() === "Backlog";
+
+/**
+ * The ADR index as the business model reads it: every Backlog record left out. The
+ * result is for reading only; a command that writes the index uses the file itself.
+ */
+export function withoutBacklog(mapping) {
+  const categories = mapping?.categories;
+  if (!categories || typeof categories !== "object" || Array.isArray(categories)) return mapping;
+  return {
+    ...mapping,
+    categories: Object.fromEntries(
+      Object.entries(categories).map(([key, entry]) => [
+        key,
+        Array.isArray(entry?.adrs)
+          ? { ...entry, adrs: entry.adrs.filter((rec) => !backlogRecord(rec)) }
+          : entry,
+      ]),
+    ),
+  };
+}
+
+/** The paths of the index's Backlog records, which the business model leaves out. */
+export function backlogPaths(mapping) {
+  const categories = mapping?.categories;
+  if (!categories || typeof categories !== "object") return [];
+  return Object.values(categories).flatMap((entry) =>
+    (Array.isArray(entry?.adrs) ? entry.adrs : [])
+      .filter((rec) => backlogRecord(rec) && typeof rec.path === "string")
+      .map((rec) => rec.path),
+  );
+}
+
+/**
+ * Whether an ADR index record is a current decision: a Deprecated or Superseded one is
+ * not, and neither is a Backlog one, which is not a work target yet.
+ */
 export const currentRecord = (rec) =>
-  !/^(Deprecated|Superseded)\b/.test(String(rec?.status ?? "").trim());
+  !/^(Deprecated|Superseded)\b/.test(String(rec?.status ?? "").trim()) && !backlogRecord(rec);
 
 /** The ADR files of a feature's current decisions, from its index entry. */
 export const currentAdrPaths = (entry) =>

@@ -158,7 +158,10 @@ import { renderLayeredView } from "./ontology-layered-view.mjs";
 import { readAdrDocument } from "./ontology-layered-data.mjs";
 import { validateEventBoard } from "./eventstorming-board.mjs";
 import {
+  backlogPaths,
+  backlogRecord,
   currentAdrPaths,
+  withoutBacklog,
   queryContext,
   realizersByStep,
   renderContext,
@@ -386,11 +389,16 @@ function loadMapping(adrDir, selectedFile = null) {
 /** Model and index findings of the working tree, the unreadable-index finding included. */
 function levelFindings(opts) {
   const mappingFile = (opts.command === "view" ? opts.mappingFile : null) ?? opts.indexFile;
-  const { mapping, finding } = loadMapping(opts.adrDir, mappingFile);
+  // The business model reads only work targets and implemented decisions: Backlog
+  // records stay out of every query, view and review built on this reading. The
+  // index checks still see them, so a deferred ADR file is not taken for unindexed.
+  const loaded = loadMapping(opts.adrDir, mappingFile);
+  const { finding } = loaded;
+  const mapping = withoutBacklog(loaded.mapping);
   const level = ontologyFindings({
     ontologyDir: opts.ontologyDir,
     adrRoot: opts.adrDir,
-    mapping,
+    mapping: loaded.mapping,
     mappingPath: rel(mappingFile ?? mappingPathOf(opts)),
     rel,
     reviewScopeOnly: opts.command === "align" && opts.reviewAdrs,
@@ -398,7 +406,12 @@ function levelFindings(opts) {
       ? { readAdr: (file) => readAdrDocument({ path: file }, { adrRoot: opts.adrDir }).body }
       : {}),
   });
-  return { ...level, mapping, findings: finding ? [finding, ...level.findings] : level.findings };
+  return {
+    ...level,
+    mapping,
+    deferredAdrs: backlogPaths(loaded.mapping),
+    findings: finding ? [finding, ...level.findings] : level.findings,
+  };
 }
 
 function validate(opts) {
@@ -804,6 +817,31 @@ function baseHash(
 }
 
 /** Categories whose `realizes` links the index draft changes, and their ADR files. */
+/**
+ * The index records an index draft moves into or out of Backlog. Deferring and
+ * scheduling a decision are the user's, through the status transition, so a change
+ * unit never makes either move.
+ */
+function backlogMoves(current, draft) {
+  if (!draft) return [];
+  const records = (m) =>
+    new Map(
+      Object.values(m?.categories ?? {}).flatMap((e) =>
+        Array.isArray(e?.adrs)
+          ? e.adrs.filter((r) => typeof r?.path === "string").map((r) => [path.resolve(r.path), r])
+          : [],
+      ),
+    );
+  const before = records(current);
+  return [...records(draft)]
+    .filter(([at, r]) => before.has(at) && backlogRecord(before.get(at)) !== backlogRecord(r))
+    .map(([, r]) => r.path)
+    .sort();
+}
+
+const backlogMoveFinding = (paths) =>
+  `[ontology-adr-backlog-move] ${paths.join(", ")}: an index draft never moves an ADR into or out of Backlog; only the user defers or schedules a decision, with adr-status-transition.mjs`;
+
 function relinked(current, draft) {
   if (!draft) return { categories: [], adrs: [] };
   const links = (m, k) => {
@@ -1028,6 +1066,9 @@ function impact(opts) {
     return fail(
       `${shapes.map((f) => `[${f.code}] ${f.where}: ${f.msg}`).join("; ")}; fix the ADR index before a change approval`,
     );
+  const moved = backlogMoves(mapping, draftIndex);
+  if (moved.length)
+    return fail(`${backlogMoveFinding(moved)}; keep each record's Status in the draft`);
   const relink = relinked(mapping, draftIndex);
   let newAdrs;
   try {
@@ -1334,6 +1375,9 @@ function apply(opts) {
         ...shape.map((i) => `[map-${i.code}] ${i.msg}`),
         "nothing was written: the index draft is invalid",
       ]);
+    const moved = backlogMoves(currentMapping, mapping);
+    if (moved.length)
+      return refuse([backlogMoveFinding(moved), "nothing was written: the index draft is invalid"]);
   }
   let glossaryText = null;
   if (opts.glossaryFile) {
@@ -2337,9 +2381,25 @@ function processReviewScope(level, plan, opts) {
   if (opts.since !== undefined) {
     const changes = reviewChanges(opts.since, inputs);
     scope.changes = changes;
+    // Git paths are rooted at the repository; selected paths can be relative to a subproject.
+    const gitPath = (file) => path.posix.join(changes.prefix ?? "", rel(file));
+    // A Backlog ADR file is registered but not a work target: never a review input, so
+    // its edits neither appear in the comparison nor make it changed or unverified.
+    const deferredPaths = new Set((level.deferredAdrs ?? []).map((p) => gitPath(path.resolve(p))));
+    if (deferredPaths.size) {
+      const kept = (list) => list.filter((p) => !deferredPaths.has(p));
+      if (changes.paths) changes.paths = kept(changes.paths);
+      if (changes.unverifiedPaths) {
+        changes.unverifiedPaths = kept(changes.unverifiedPaths);
+        if (!changes.unverifiedPaths.length) {
+          delete changes.unverifiedPaths;
+          delete changes.reason;
+          changes.status = changes.paths.length ? "changed" : "unchanged";
+        }
+      } else if (changes.status === "changed" && !changes.paths.length)
+        changes.status = "unchanged";
+    }
     if (changes.status !== "unverified") {
-      // Git paths are rooted at the repository; selected paths can be relative to a subproject.
-      const gitPath = (file) => path.posix.join(changes.prefix ?? "", rel(file));
       const current = new Set(reviewAdrs.map((adr) => gitPath(adr.path)));
       const retiredPaths = new Set([...retired].map(gitPath));
       const modelDir = gitPath(opts.ontologyDir);

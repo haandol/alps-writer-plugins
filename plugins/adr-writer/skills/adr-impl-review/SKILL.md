@@ -121,14 +121,15 @@ change-focused necessity pass. It is never the ceiling of the implementation rev
 
 Independently build the **complete implementation scope** for the selected ADR:
 
-1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path>` once and pass its ordered `D0`/`R1..Rn` rows to every perspective as the ledger skeleton.
+1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path> --compact` once and pass its ordered `D0`/`R1..Rn` IDs and labels to every perspective as the ledger skeleton; each perspective reads the rows themselves in the full ADR.
 2. Extract domain terms, behaviors, states, boundaries, providers, and failure
    results from each row.
 3. Search the repository from those terms, open the actual code, and trace
    direct and indirect callers and callees. Check differently named symbols,
    configuration, generated code, and surviving older paths where relevant.
-4. Find every related ideal and edge-case test. Read its setup, actual assertions,
-   mocks and execution result against the obligation, not just its name. Cross-check
+4. Find every related ideal and edge-case test by the behavior it exercises, not
+   just its name, and map it to its rows; the sufficiency perspective reads its
+   setup, actual assertions, mocks and results against each obligation. Cross-check
    each contract row from decision to implementation and back to every relevant
    entry point. Include independent clauses and derived obligations in compound
    rows; search the rest of the ADR for guarantees the mechanical row list misses.

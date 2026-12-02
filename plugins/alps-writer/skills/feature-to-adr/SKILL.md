@@ -288,7 +288,9 @@ Do not copy user stories or acceptance criteria as prose into the ADR. Absorb
 their motivation and independently reviewable obligations at ADR resolution.
 
 The `/adr-new` path owns drafting, verification, mapping registration, user
-approval, and the initial `Proposed` Status.
+approval, and the initial `Proposed` Status. A handed-off ADR is saved `Proposed`
+even when the user asks to defer it; after the save, tell the user that it was
+saved `Proposed` and that they can request the deferral to `Backlog` now.
 
 A Feature's ownership transfer commits only after all of its ADR owners are
 approved and saved, every contract item has an owner, every

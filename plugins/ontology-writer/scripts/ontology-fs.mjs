@@ -41,6 +41,7 @@ import {
   validateModel,
   compareCodePoints,
 } from "./ontology-lib.mjs";
+import { backlogRecord } from "./ontology-query.mjs";
 
 import { findModelDocuments, hasModel } from "./model-documents.mjs";
 export { findModelDocuments, hasModel };
@@ -215,7 +216,12 @@ export function adrRecordFindings({
   for (const [key, entry] of Object.entries(categories)) {
     if (!Array.isArray(entry?.realizes) || !entry.realizes.length || !inScope(key)) continue;
     const folder = folderOf(key);
-    const { files, problems } = recordedAdrFiles(key, entry, { at, folder, join });
+    // A Backlog ADR is not a work target: the gates neither count nor check its record,
+    // but its file is still a registered file of the feature's folder.
+    const live = Array.isArray(entry?.adrs)
+      ? { ...entry, adrs: entry.adrs.filter((r) => !backlogRecord(r)) }
+      : entry;
+    const { files, problems } = recordedAdrFiles(key, live, { at, folder, join });
     for (const { where, why } of problems)
       findings.push({
         level: "error",
@@ -1331,7 +1337,8 @@ export function readModelHistory(ontologyDir, { cwd = process.cwd(), mappingPath
     for (const k of linkedKeys) {
       wanted.add(folderOf(k));
       for (const r of Array.isArray(categories[k].adrs) ? categories[k].adrs : [])
-        if (typeof r?.path === "string") wanted.add(name(r.path));
+        // A Backlog ADR is not a work target, so its edits are not business-model history.
+        if (typeof r?.path === "string" && !backlogRecord(r)) wanted.add(name(r.path));
     }
     const locations = [...wanted].filter((w) => !w.startsWith("\0"));
     const ends = resolveInTrees(

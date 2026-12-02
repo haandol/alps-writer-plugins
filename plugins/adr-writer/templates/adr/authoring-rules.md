@@ -55,6 +55,8 @@ The admission gate answers **whether an ADR should exist**. It does not answer *
 3. If one existing ADR can be rewritten as a single current-state record, update that ADR in place. Keep its path and number. Refresh its body and mapping summary, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
 4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable.
 
+A `Backlog` ADR owns its question too: a request that answers the same question reuses it — scheduling it for implementation, or revising it through the ordinary change approval — instead of creating another ADR. A deferred change to a question an existing current ADR owns is not saved as a Backlog ADR; it updates that owner when it is developed.
+
 A provider replacement is normally an evolution of the provider-boundary decision, not a new decision identity. Keeping the model while changing Amazon Bedrock to the OpenAI API updates the existing model/provider ADR. Returning from the OpenAI API to Amazon Bedrock updates the same ADR again; reversal does not create a fresh identity. The same rule applies when Decision Drivers change or the adopted alternative is replaced.
 
 **Do not create a new ADR and immediately supersede or deprecate the old one merely to preserve history.** The current body owns the present decision, `decision-log.md` owns major transitions, and Git owns the verbatim diff.
@@ -225,7 +227,7 @@ Changing a requirement value or rule **changes a system behavior requirement.** 
 2. Record the transition as one line in the category's `decision-log.md` — a requirement value or rule change is major at minimum ([logging criteria](#what-to-log--minor-vs-major)).
 3. **Bring the code to that value in the same change unit.**
 
-A **change unit** is what reaches the shared branch together: one merged pull request, or one push when the team works without them. Every snapshot of the shared branch must show each ADR with code that follows it, so a reader of that snapshot alone can trust the pair. A new ADR whose code has not landed stays `Proposed`, and its Status tells the reader the code does not follow it yet. An edit to an implemented contract, of a value or any other rule, lands together with the code that follows it and never alone on the shared branch: the edit replaces the contract the code still follows, which would leave that code undocumented. When the edit needs review before implementation, review it on its branch.
+A **change unit** is what reaches the shared branch together: one merged pull request, or one push when the team works without them. Every snapshot of the shared branch must show each ADR with code that follows it, so a reader of that snapshot alone can trust the pair. A new ADR whose code has not landed stays `Proposed` — or `Backlog` when the user deferred the decision and no code implements it — and its Status tells the reader the code does not follow it yet. An edit to an implemented contract, of a value or any other rule, lands together with the code that follows it and never alone on the shared branch: the edit replaces the contract the code still follows, which would leave that code undocumented. When the edit needs review before implementation, review it on its branch.
 
 **Never change the code first and reconcile the ADR later.** That lets a code change redefine the requirement after the fact, inverting the PRD → ADR → code direction ([stability gradient](./concepts.md#dependencies-run-one-way-references-are-written-in-neither-direction)). This holds even when the edit looks like "one constant" — the order is set by **whether it is a contract**, not by the size of the change.
 
@@ -568,7 +570,7 @@ Prefer a diagram whenever it is clearer than prose.
 
 For the PR reviewer or the author before merge.
 
-- [ ] **Status is a valid value** (`Proposed`/`Accepted`/`Deprecated`/`Superseded by [...]`)
+- [ ] **Status is a valid value** (`Backlog`/`Proposed`/`Accepted`/`Deprecated`/`Superseded by [...]`); a new ADR is `Proposed` unless the user explicitly deferred it to `Backlog`
 - [ ] **The one-line decision summary** is updated in the matching `.mapping.json` `adrs[]` record
 - [ ] **Regeneration test** — imagining all code deleted and only this ADR left, could requirement-honoring code be rebuilt? Is any contract missing (limits, cycles, permissions, required validation, state transitions)?
 - [ ] **Reviewable contract rows** — each requirement row states one obligation, so implementation review can assign it one coverage status without hiding partial completion
@@ -599,4 +601,4 @@ For the PR reviewer or the author before merge.
 - [ ] **One ADR = one decision** holds (no split signals)
 - [ ] **`.mapping.json`** has the matching category entry including the new ADR
 
-<!-- adr-writer:rules-version 0.18.11 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.18.12 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

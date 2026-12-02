@@ -12,8 +12,10 @@
 //   bun adr-prerequisites.mjs <category>... [--root DIR] [--adr-dir DIR | --index FILE] [--json]
 //
 // Exit codes: 0 the targets may be implemented (or no index / dependsOn could be checked,
-// which the output says), 3 a prerequisite is still Proposed, 1 the index needs repair
-// (dangling, cycle, status mismatch, or a prerequisite with no current ADR), 2 usage.
+// which the output says), 3 a prerequisite is still Proposed, 4 a prerequisite holds only
+// Backlog ADRs, so the user must schedule it before it is implemented (Proposed ones may
+// be listed too), 1 the index needs repair (dangling, cycle, status mismatch, or a
+// prerequisite with no current ADR), 2 usage.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { bodyStatus, prerequisiteGate, prerequisiteGateLines } from "./adr-lint-lib.mjs";
@@ -93,11 +95,15 @@ function main() {
       lines.unshift("Every prerequisite is Accepted.");
     if (gate.state === "blocked")
       lines.push(
-        `The downstream ADR stays blocked until its prerequisites are Accepted; implement in this order: ${gate.toImplement.join(" → ")}.`,
+        gate.backlog.length
+          ? `The downstream ADR stays blocked until its prerequisites are Accepted; once the user schedules ${gate.backlog.join(", ")}, implement in this order: ${gate.toImplement.join(" → ")}.`
+          : `The downstream ADR stays blocked until its prerequisites are Accepted; implement in this order: ${gate.toImplement.join(" → ")}.`,
       );
     for (const line of lines) console.log(line);
   }
-  process.exit(gate.state === "blocked" ? 3 : gate.state === "repair" ? 1 : 0);
+  process.exit(
+    gate.state === "blocked" ? (gate.backlog.length ? 4 : 3) : gate.state === "repair" ? 1 : 0,
+  );
 }
 
 main();
