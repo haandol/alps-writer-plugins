@@ -43,6 +43,30 @@ connect its scenarios to approved ADR rows and tests, and name what the change
 cannot establish. Only ADR rows judge completion and Status, so an open business
 path is a separate question, not a precondition.
 
+**Workspace and commits.** Leave the user's default branch and in-progress work
+untouched, and leave a history that survives interruption. In a git repository,
+before this command's first write (ADR, index, code or tests):
+
+- On the default branch, create a new branch from the current commit in its own
+  worktree and make every change there; when the host can move the session into
+  a worktree, do so, so later tools run inside it. Prepare it as the repository
+  documents (for example, install dependencies) before running tests.
+- On any other branch or worktree, continue there. An explicit user request to
+  work in place wins.
+- If the default branch's tree has uncommitted changes, list them and ask once
+  whether to bring them into the new worktree or leave them and start from the
+  current commit. Until answered, do not move, discard or commit them.
+
+Commit locally after each verified logical unit — the ADR revision, each Hill or
+independently verified change inside it once its targeted tests pass, a refactor
+pass, the Status transition — in the repository's message convention; do not
+start the next unit with verified work uncommitted. When a commit hook fails,
+fix the cause and make a new commit; never bypass hooks or rewrite commits.
+Push, pull requests, merges and branch or worktree removal happen only on the
+user's request. These commits are not the change unit: the ADR and its code
+still reach the shared branch together. Outside git, or when a worktree or
+commit is impossible, say why and how to fix it, and continue in place.
+
 ## Procedure
 
 First print the rules this command acts on, from the repository root:
