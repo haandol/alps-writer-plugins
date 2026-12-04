@@ -1,117 +1,99 @@
 # Rollup candidate contract
 
-Step numbers refer to the [parent workflow](../SKILL.md). Read this module only
-when that workflow selects it.
+Step numbers refer to the [parent workflow](../SKILL.md). This module produces,
+outside the repository, a survivor draft carrying the chain's complete current
+contract and rationale, plus a verified account of how the code matches it.
 
 ### 3. Establish the adopted contract and inspect repository evidence
 
 For each group:
 
-1. Account for **every original ADR body** in the chain using current or valid reusable evidence, so no decision, alternative or diagram is missed.
+1. Account for **every original ADR body** in the chain, so no decision,
+   alternative or diagram is missed.
 2. Establish which changes were adopted and what they replaced from the chain,
-   existing decision log, verified history, and available user decisions. Never
-   select a contract merely because its date or number is highest, its value is
-   stricter, or the code already implements it. A difference is a transition to
-   harvest only when adoption and replacement scope are established.
+   the existing decision log, verified history and user decisions. A higher date
+   or number, a stricter value, or code already implementing it does not by
+   itself make a contract current.
 3. Use Decision keywords to locate the source, tests, IaC or local configuration
-   needed to verify the selected contracts and implementation state. Follow
-   connected behavior when a contract requires it, without inventorying unrelated
-   features or reconstructing the whole application. Code reveals enforcement
-   and drift; it does not decide which requirement or rationale is authoritative.
-   Keep verification repository-local and report live state as unverified rather
-   than querying deployed systems. Apply Evidence selection and reuse across
-   this step and step 5.
+   that verify the selected contracts, following connected behavior a contract
+   requires. Code reveals enforcement and drift, not which requirement or
+   rationale is authoritative. Verification is repository-local; live state is
+   reported as unverified.
 
-Keep **adoption** separate from **completion**. `Proposed` can describe an adopted
-but unfinished target or an unadopted proposal. Established adoption permits a
-target in the candidate; step 4 rule 0 determines its Status. Unapproved or
-uncertain proposals stay out of the current contract; hold that decision and
-present the exact choice under step 5 while preparing independent ones. Carry a
-row pending on an upper-level business change over as pending with the change it
-awaits; a rollup never resolves or drops it.
-
-Revive gray-zone decisions and requirements from original evidence. Apply the
-requirement gate before the code-readthrough test; do not carry ordinary
-implementation facts upward merely because code can verify them.
+Keep **adoption** separate from **completion**: `Proposed` can describe an
+adopted but unfinished target or an unadopted proposal. An adopted target
+belongs in the candidate, with Status set by rule 0; an unapproved or uncertain
+proposal stays out of the current contract and becomes a step 5 question. A row
+pending on an upper-level business change carries over as pending with the
+change it awaits — a rollup neither resolves nor drops it. Revive gray-zone
+decisions and requirements from original evidence; the requirement gate runs
+before the code-readthrough test, so ordinary implementation facts do not move
+upward merely because code can verify them.
 
 ### 4. Prepare the consolidated ADR (current state only)
 
-Take the chain's **lowest-numbered ADR as the survivor** and draft its consolidated
-content outside the repository. Record the intended overwrite path in the plan;
-apply it only after step 10 approval. Never touch other groups or categories.
-
-**The survivor is the chain's lowest-numbered ADR.** Its path is a storage
-choice, not a rule for selecting the authoritative contract. For an established
-full replacement from `0001` to `0003`, preserve the adopted current contract in
-`0001` and plan removal of `0003` only after residual ownership and history checks.
-Keep existing numbers and gaps unless the user requests renumbering (step 7).
+**The survivor is the chain's lowest-numbered ADR** — a storage choice, not a
+rule for which contract is authoritative. For an established full replacement
+from `0001` to `0003`, `0001` receives the adopted current contract and `0003` is
+planned for removal after residual-ownership and history checks. Draft outside
+the repository and record the intended overwrite path; numbers and gaps stay
+unless the user requests renumbering (step 7).
 
 Before drafting, print the authoring rules with `rule-sections.mjs --toc --set author`,
 `--set author-draft` and `--set author-write` in one step
 (add `--skip "<doc>#<heading>"` for each section this session already printed and
-still holds, such as the rules printed at the start of the run). Draft the survivor in the printed
-`README.md` "ADR template", with these rollup overrides:
+still holds). Draft in the printed `README.md` "ADR template", with these
+rollup overrides:
 
-- `Date:` is today; Status follows rule 0 below (preserve verified completion).
-- Purpose and Decision state the current state only: no evolution narration such
-  as "originally it did X, then changed to Y" and no chronological listing. The
-  history goes to `decision-log.md` (steps 6–9).
-- The Requirement contract carries every still-applicable row of the chain under
-  rule 4-a, grouped as the template groups them; omit empty groups.
-- Decision Drivers keep the actual pressures that discriminate between options,
-  with no count quota. Alternatives keep realistic rejected options with their
-  reasons. One credible rejected alternative, or evidence that constraints leave no other valid path, is sufficient. Never invent an option for its count.
-- Related lists only currently valid ADRs and documents, keeping links to other
+- `Date:` is today; Status follows rule 0.
+- Purpose and Decision state the current state only; evolution narration goes to
+  `decision-log.md` (steps 6–9).
+- The Requirement contract carries every still-applicable row under rule 4-a,
+  grouped as the template groups them; omit empty groups.
+- Related lists currently valid ADRs and documents, including other
   logical-decision ADRs in the same category.
 
 **Rules**:
 
-0. **Status preserves verified completion rather than re-inferring it**: keep the consolidation target `Accepted` only when every decision included in it came from already-`Accepted` ADRs and still exists in the current code and tests (a historical Superseded marker alone does not erase verified completion). If any included decision was `Proposed`, lacks implementation, or needs a new completion judgment, leave the consolidated ADR as `Proposed` and let `/adr-impl` run the tests and final implementation review before promotion — do not ask the user to hand-set Status.
-1. **Seamless merge**: describe the current decision directly without rollup labels. Never mark `(Roll-up)` in a filename, title, or README link. **Never create an Evolution History section in the ADR body** — the body describes only the current state. The rationale behind the major transitions the chain carried is not discarded: it is harvested into `decision-log.md` in step 9, and Git preserves the individual diffs.
-2. **Describe the final state directly**: "consists of ~" rather than "added ~", and "이벤트 이름은 `CURRENT_EVENT`다" rather than "`LEGACY_EVENT`와 `CURRENT_EVENT`를 혼용하지 않고 `CURRENT_EVENT`만 사용한다." Remove replaced identifiers, previous values, and migration steps from the body and mapping summary when they add no current contract. A rule still governing an existing population or operation is current even if a later rule governs new ones; keep both with their conditions in the survivor. Keep rejected choices in Alternatives, harvest major old → new transitions into `decision-log.md`, and preserve current prohibitions that passed the requirement gate.
-3. **Preserve actual Drivers and realistic alternatives**: the consolidated ADR follows the ordinary authoring rules (the printed `authoring-rules.md` sections) exactly. Keep the current Purpose, all still-valid drivers, and the current adoption rationale together in the survivor, including reasons established before the latest revision. Harvesting history must never leave the current choice explained only in `decision-log.md`. Revive the real alternatives that lived somewhere in the chain. One credible rejected alternative, or the evidenced constraint leaving no other valid path, suffices; missing rationale is a finding, not permission to invent another option.
+0. **Status preserves verified completion rather than re-inferring it**: keep the consolidation target `Accepted` only when every decision included in it came from already-`Accepted` ADRs and still exists in the current code and tests (a historical Superseded marker alone does not erase verified completion). If any included decision was `Proposed`, lacks implementation, or needs a new completion judgment, the consolidated ADR stays `Proposed` and `/adr-impl` runs the tests and final implementation review before promotion; the user is not asked to hand-set Status.
+1. **Seamless merge**: describe the current decision directly — no `(Roll-up)` mark in a filename, title or README link, and no Evolution History section in the body. The transitions' rationale goes to `decision-log.md` in step 9.
+2. **Describe the final state directly**: "consists of ~" rather than "added ~"; "the event name is `CURRENT_EVENT`" rather than "use only `CURRENT_EVENT`, not `LEGACY_EVENT`." Drop replaced identifiers, previous values and migration steps that add no current contract. A rule still governing an existing population or operation stays current beside a later rule for new ones, each with its conditions.
+3. **Preserve actual Drivers and realistic alternatives**: follow the printed `authoring-rules.md` sections. The survivor keeps the current Purpose, all still-valid drivers and the current adoption rationale, including reasons established before the latest revision, so the choice is explained in the ADR and not only in the log. Revive the real alternatives from the chain; one credible rejected alternative, or evidence that constraints leave no other path, is enough, and missing rationale is a finding, not permission to invent one.
 4. **Keep the important decisions**: state transitions, behavioral rules, entity relationships, integration mechanisms, business logic.
-   4-a. **Carry the requirement contract over without loss**: preserve every current **requirement value** (limits, quotas, cycles, retention, caps, targets), **non-numeric requirement** (allowed value sets, transition rules, mandatory fields, ordering, uniqueness, units — `authoring-rules.md` "Non-numeric requirements"), permission rule, and required validation condition from the chain. Keep each value with its applicable population, operation, time window and unit; preserve defaults, exceptions and conversion rules needed to determine the observable outcome. Carry over every still-current observable evidence row and relied-on boundary (the relied-on element, its meaning, values and failure assumptions) under the survivor's Requirement contract. For an adopted replacement, change only the obligation and scope it replaces and harvest that transition; rows it did not replace stay in the survivor. Unresolved conflicts or residual ownership stay out of destructive changesets. Verify the draft with the [regeneration test](../../../templates/adr/authoring-rules.md): with the code deleted, can requirement-honoring code be rebuilt for **every still-applicable scope**, including ones the latest change did not replace?
-5. **Preserve Mermaid diagrams**: consolidate or amend the currently valid ones
-   and keep them. Preserving an existing ADR diagram does not require a new
-   global map or a diagram in every rollup report. Apply the candidate-local
-   reporting rule under Questions and continuation.
-6. **Exclude implementation detail**: apply the "What to exclude from an ADR" table in `authoring-rules.md` (plus its "exception when it is a requirement" column) and the "code-readthrough test" in `concepts.md` — if items that are obvious from the code and **also not requirements** (function responsibilities, field types, env var names, pseudocode, implementation tuning values, and so on) were mixed into the old ADRs, remove them from the consolidated ADR. **Items that passed the requirement gate are not removal targets** (see 4-a above).
-   - Apply the ADR admission gate to the consolidated core subject too. If the chain only records a replaceable library, SDK, framework, credential/auth adapter, or module structure, do not preserve it as a polished ADR; report it as a retirement candidate.
+   4-a. **Carry the requirement contract over without loss**: preserve every current **requirement value** (limits, quotas, cycles, retention, caps, targets), **non-numeric requirement** (allowed value sets, transition rules, mandatory fields, ordering, uniqueness, units — `authoring-rules.md` "Non-numeric requirements"), permission rule, and required validation condition from the chain, each with its population, operation, time window and unit, plus the defaults, exceptions and conversion rules that determine the observable outcome. Carry over every still-current observable evidence row and relied-on boundary. An adopted replacement changes only the obligation and scope it replaces; unresolved conflicts or residual ownership stay out of destructive changesets. Check the draft with the [regeneration test](../../../templates/adr/authoring-rules.md): with the code deleted, can requirement-honoring code be rebuilt for **every still-applicable scope**, including ones the latest change did not replace?
+5. **Preserve Mermaid diagrams**: consolidate or amend the currently valid ones.
+6. **Exclude implementation detail**: apply the "What to exclude from an ADR" table in `authoring-rules.md` (with its "exception when it is a requirement" column) and the "code-readthrough test" in `concepts.md`, removing items obvious from code that are **also not requirements**; items that passed the requirement gate stay (4-a). Apply the ADR admission gate to the core subject too: a chain that only records a replaceable library, SDK, framework, credential/auth adapter or module structure is reported as a retirement candidate.
 7. **Keep the error-handling strategy**: architecture-level handling such as graceful degradation and fallback stays.
 
-Before overwriting or deleting chain members, retain the original source passages needed for the step 9 harvest. The rewritten survivor is not evidence of what the earlier policy was.
+Before overwriting or deleting chain members, retain the original source passages needed for the step 9 harvest — the rewritten survivor is not evidence of the earlier policy.
 
 ### 5. Code alignment verification (performed by this skill directly)
 
-Finish alignment here using Evidence selection and reuse, without a separate
-`adr-sync` call or fresh full-repository discovery pass.
+Finish alignment here with the parent's evidence reuse rather than a separate
+`adr-sync` call.
 
-1. Extract the verifiable claims from the consolidated ADR — Status, entity names, fields, state values, API method+path, error codes, enum/type values, cross-system integration mechanisms, the error-handling strategy, and features explicitly used or unused.
-2. Match each claim to valid implementation evidence and check results. Obtain additional evidence only for changed, uncovered or mismatching claims, using suitable local tools.
-3. **On a mismatch, preserve ownership**:
-   - **Known adopted target awaiting implementation** — preserve that target as
-     `Proposed`, report the remaining implementation/review work, and do not ask
-     the user to decide the same contract again.
+1. Extract the verifiable claims (Status, entities, fields, state and enum values, API method+path, error codes, integration mechanisms, error handling, features explicitly used or unused) and match each to valid evidence, gathering more only for changed, uncovered or mismatching claims.
+2. **On a mismatch, preserve ownership**:
+   - **Known adopted target awaiting implementation** — keep it `Proposed` and
+     report the remaining work; the contract is already decided.
    - **Unresolved requirement or gray-zone conflict** — numeric limits, allowed
      sets, transitions, permissions, required fields, ordering, units, public
      compatibility, key design, fallback and adoption rationale remain the ADR's
-     authority. Never correct them toward code. Record `[Code re-alignment needed]`
-     and collect a ruling: intended change (ADR first) or implementation violation.
-     When code is newer, recommend its behavior as a candidate while intent stays
-     unconfirmed; established adopted decisions need no repeated question.
+     authority and are not corrected toward code. Record `[Code re-alignment needed]`
+     and collect a ruling: intended change (ADR first) or implementation
+     violation. When code is newer, recommend its behavior as the candidate.
    - **Non-requirement implementation fact** — remove stale internal identifiers,
-     libraries, SDKs, auth wiring and module layouts instead of synchronizing them.
-     Status preserves verified completion under step 4 rule 0; code presence alone
-     does not promote an unfinished or unreviewed target.
-4. **Verification scope**: architecture-level decisions plus the requirement
-   contract, including **non-numeric requirements**. Tuning values and file paths
+     libraries, SDKs, auth wiring and module layouts rather than synchronizing
+     them; code presence alone does not promote a target (rule 0).
+3. **Verification scope**: architecture-level decisions plus the requirement
+   contract, including **non-numeric requirements**; tuning values and file paths
    that fail the requirement gate stay at code level. For authority details use
    `adr-sync`'s `references/reconciliation-boundary.md`.
 
-**One report with one identified request per unresolved choice.** Include both original claims and
-sources, applicable conditions, the recommended resolution and why, the exact
-contract change, and its history impact. Hold only the affected decision and
-continue independent preparation. Generic approval of file consolidation does
-not silently settle a contract conflict. Equivalent wording and non-requirement
-identifier cleanup need no new contract decision.
+**One report with one identified request per unresolved choice.** Each request
+writes out both original claims and their sources, the applicable conditions,
+the recommended resolution and why, the realistic alternative, the exact
+contract change and its history impact — not just those headings. Only the
+affected decision is held. Generic approval of file consolidation does not
+settle a contract conflict; equivalent wording and non-requirement cleanup need
+no new decision.

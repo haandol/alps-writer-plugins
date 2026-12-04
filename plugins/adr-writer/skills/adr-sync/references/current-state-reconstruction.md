@@ -5,74 +5,59 @@ contains evolution narration, replaced identifiers or values, migration steps,
 comparison carriers, embedded changelog/history text, or duplicated descriptions
 from different points in time.
 
-Reconstruct the ADR and its `.mapping.json` summary into direct current-state
-assertions. A reader must not derive the result from replaced terms or
-intermediate steps. Apply `authoring-rules.md` "Final-state wording".
-
-Keep the current Purpose and all currently applicable Decision Drivers beside
-the choice and its adoption rationale. Before harvesting a historical reason,
-check whether it still explains the current choice. If so, preserve that reason
-in the body as a current statement and record its role in the transition in the
-log. Reasons established before the latest revision remain in the body while
-valid; do not require the reader to reconstruct them from `decision-log.md`.
+The goal is an ADR and `.mapping.json` summary of direct current-state assertions,
+so a reader never derives the result from replaced terms or intermediate steps
+(`authoring-rules.md` "Final-state wording"). This is compression, not information
+loss: adoption rationale, alternatives, domain rules, state transitions, fallback
+and the complete requirement contract all survive.
 
 ## Evolution phrasing
 
-Convert chronological narration such as "it was X at first, then changed to Y",
-"added Z in v2", "changed to B compared with the previous A", "as of 2024-…",
-or "the deprecated …" into an assertion that states only what currently holds.
+Rewrite chronological narration — "it was X at first, then changed to Y", "added Z
+in v2", "changed to B compared with the previous A", "as of 2024-…", "the
+deprecated …" — as what holds now. Before deleting an old stage, classify it:
 
-Before deleting an old stage, classify the transition:
-
-- A major transition replaces the adopted alternative, inverts a Decision
-  Driver, changes a requirement value, core algorithm, architecture, or
-  behavior. Harvest one line into the category's `decision-log.md`, newest
-  first. If the log is absent, create it from `decision-log.template.md`. Link
-  only the current ADR; put no old ADR number in the prose.
-- A minor evolution rephrases the boundary or corrects an implementation fact.
-  Delete it without logging; Git preserves the diff.
+- **Major** — it replaces the adopted alternative, inverts a Decision Driver, or
+  changes a requirement value, core algorithm, architecture or behavior. Harvest one
+  line into the category's `decision-log.md`, newest first (create it from
+  `decision-log.template.md` if absent), linking only the current ADR and keeping
+  old ADR numbers out of the prose.
+- **Minor** — it rephrases the boundary or corrects an implementation fact. Delete
+  it; Git keeps the diff.
 
 ## Comparison carriers
 
-Rewrite contrastive transition prose as the final result:
+State the final result instead of the contrast:
 
 - "`LEGACY_EVENT`와 `CURRENT_EVENT`를 혼용하지 않고 `CURRENT_EVENT`만
   사용한다" becomes "이벤트 이름은 `CURRENT_EVENT`다."
 - "타임아웃을 10초에서 30초로 변경한다" becomes "타임아웃은 30초다."
 
-Remove "instead of", "rather than", "no longer", "without mixing", "기존 …
-대신", and similar carriers when the earlier term adds no current contract.
-Alternatives may retain rejected choices, and `decision-log.md` may retain a
-major old → new transition.
-
-## Preserve current prohibitions
-
-Do not strip negative wording that still constrains rebuilt code. "PII never
-leaves the region" and "a cancelled order never moves to shipping" are current
-requirements, not transition narration.
+Drop "instead of", "rather than", "no longer", "without mixing", "기존 … 대신" and
+similar carriers when the earlier term adds no current contract. Alternatives may
+keep rejected choices, and `decision-log.md` a major old → new transition.
+Negative wording that still constrains rebuilt code is a current requirement, not
+narration: "PII never leaves the region" and "a cancelled order never moves to
+shipping" stay.
 
 ## Consolidation
 
-- Remove Changelog, History, Revision, and Update paragraphs or sub-headings
-  embedded in the ADR body. Supersede/replace information stays as one line in
-  Status and Related.
-- Merge duplicated or contradictory descriptions into one statement based on
-  the authoritative reconciliation branch.
-- Rearrange the body into the standard order from `README.md`: Status, Purpose,
+- Remove Changelog, History, Revision and Update paragraphs or sub-headings from
+  the body; supersede/replace information stays as one line in Status and Related.
+- Merge duplicated or contradictory descriptions into one statement following
+  `references/reconciliation-boundary.md` and the shared
+  `references/decision-reconciliation.md`; newer implementation alone cannot
+  approve a contract change.
+- Arrange the body in the standard order from `README.md`: Status, Purpose,
   Decision Drivers, Decision, alternatives, Consequences, Related.
-- Preserve adoption rationale, alternatives, domain rules, state transitions,
-  fallback, and the complete requirement contract. This is compression, not
-  information loss.
 
-Read the reconstructed body without the log: does Purpose explain the present
-problem, do the Drivers explain what discriminates the choice, and does Decision
-state what was chosen and why? Restore any supported current rationale that
-cleanup left only in the log. Do not invent a missing driver or infer a historical
-reason from the implementation; report the missing evidence when sources do not
-establish it.
+## Rationale stays in the body
 
-When a gray-zone decision or requirement contradicts repository evidence, inspect
-the semantic change history using `references/reconciliation-boundary.md` and the
-shared `references/decision-reconciliation.md`. Restore known later decisions
-within scope; keep only unresolved intent or chronology for the question report.
-Newer implementation alone cannot approve a contract change.
+Keep the current Purpose and every applicable Decision Driver beside the choice and
+its adoption rationale. A historical reason that still explains the current choice
+stays in the body as a current statement, even when the log records its role in the
+transition. Then read the body without the log: does Purpose explain the present
+problem, do the Drivers discriminate the choice, and does Decision say what was
+chosen and why? Restore supported rationale left only in the log; when sources do
+not establish a reason, report the gap rather than inventing a driver or inferring
+a motive from the implementation.

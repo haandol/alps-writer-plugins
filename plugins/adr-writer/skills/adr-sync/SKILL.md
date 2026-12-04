@@ -6,128 +6,136 @@ argument-hint: "[category?] [--quick]"
 
 # adr-sync
 
-Reconcile evidence, contract and recorded Status. Route an outstanding implementation or verification gap to its owner; synchronization alone cannot establish implementation acceptance. Follow the [acceptance and next-action guidance](../../references/non-invasive-harness.md#acceptance-and-the-next-action).
+The user wants each ADR in `docs/adr/` to describe the code that ships today.
+Sync is done when every ADR in scope states its admitted decision and requirement
+contract as one final-state document, code-level detail has left it,
+`docs/adr/.mapping.json` agrees with the bodies, and remaining intent questions
+sit in one report. Sync may edit ADR bodies, `decision-log.md` files and the index,
+and corrects Status. It cannot establish implementation acceptance, so route an
+open implementation or verification gap as in the
+[acceptance and next-action guidance](../../references/non-invasive-harness.md#acceptance-and-the-next-action).
 
-> **Reports**: Before human-facing reports, apply [report-writer](../report-writer/SKILL.md).
+For how ADRs are written, `/adr-review` is cheaper: it applies R1-R20 without
+opening code and only reports. Write to the user and in ADR bodies in the user's
+language (`authoring-rules.md` "Conventions"). Before human-facing reports, apply
+[report-writer](../report-writer/SKILL.md).
 
-## Quick entry
+## Boundaries
 
-When a prior check identifies the verified commit and covered scope, compare
-that revision to the current ADR, code, tests and relevant configuration with
-`bun "${CLAUDE_PLUGIN_ROOT}/scripts/review-changes.mjs" <commit-id> <path>...`.
-Include the owning directories where new files can introduce a path. Git dates
-and an empty diff alone do not establish coverage: reuse prior findings only
-when the reviewed inputs were clean, the scope is complete and the intent and
-external inputs still match. A changed file calls for checking the affected
-contract before proposing an edit. With no usable baseline, review that scope
-normally. Apply this evidence rule to deep verification as well.
+These hold in every mode: crossing one changes meaning the user owns or touches
+systems outside the repository.
 
-For `--quick`, read the selected category's index summaries first. Locate their
-local code, tests, IaC or configuration using the summary and category terms.
-Use the glossary or the relevant scope-finding section of `structure.md` only
-when needed. Check the summary against this evidence and report In Sync, Drift
-Suspected or Unverified. If the index or evidence cannot locate the owner, keep
-the scope unverified. Check index paths for stale naming as described in Pass 1.
-Return the quick result without loading deep authoring rules, drafting edits or
-moving files. An explicit deep audit follows the remaining workflow.
+- **Source of truth.** Code is authoritative for Status and code-level facts, which
+  usually leave the ADR rather than being mirrored. Admitted gray-zone decisions
+  and requirements, numeric or non-numeric, are the ADR's authority. A contract
+  difference is a decision, not drift: never rewrite an admitted decision or
+  contract to match code. The
+  [reconciliation boundary](references/reconciliation-boundary.md) owns the split.
+- **Approval.** Changing a decision or contract, adding a requirement found only in
+  code, moving files and editing source outside `docs/adr/` wait for the user.
+- **Status.** Every Status correction goes through
+  `${CLAUDE_PLUGIN_ROOT}/scripts/adr-status-transition.mjs` with the exact ADR path.
+  Never promote `Proposed` merely because code and tests exist: `Accepted` also
+  requires a passing `/adr-impl-review`, so route that case to `/adr-impl <category>`.
+- **Live environments.** Evidence is the repository: source, tests, IaC, manifests
+  and local configuration. Never access live infrastructure, provider APIs,
+  consoles, remote state, clusters, databases or SaaS administration, even
+  read-only or with existing credentials; a claim only they could settle is
+  `[Runtime state unverified]`. For infrastructure, deployment, cloud or IaC scope,
+  read the [local evidence boundary](references/local-evidence-boundary.md) first.
+- **Backlog.** A `Backlog` ADR is not a current contract, and sync never moves an
+  ADR into or out of `Backlog`.
+- **Questions.** Open intent, conflicts and change approvals go into one report per
+  `${CLAUDE_PLUGIN_ROOT}/references/decision-questions.md`; "ask" or "confirm"
+  below means add to that batch. After answers, apply the confirmed scope and
+  continue, preserving the caller's read-only/quick modes and destructive approval
+  boundaries.
 
-Consult the context glossary, then the root glossary, for meanings needed in
-the comparison. Report conflicts on read-only paths. If a definition change is authorized,
-or ADR content relies on a business term where `docs/ontology/` holds Turtle documents, follow
-`${CLAUDE_PLUGIN_ROOT}/references/glossary.md` under the existing approval.
-
-When `docs/ontology/` holds Turtle documents, read
-`${CLAUDE_PLUGIN_ROOT}/references/business-context.md` before changing an ADR
-body or realigning categories. Report a missing compliance contract as an
-alignment issue instead of adding it; returning an ADR to `Proposed` does not
-query. Without them, skip it.
-
-Use deep mode for a full claim-by-claim repository comparison. Quick mode checks the indexed Key Decision summary.
-
-## Modes
+## Modes and entry
 
 | Flag      | Mode  | When to use                                                          |
 | --------- | ----- | -------------------------------------------------------------------- |
 | (default) | Deep  | Periodic audits, after a large refactor, onboarding cleanup          |
 | `--quick` | Quick | Regression check after a small code change, token-budget constraints |
 
-If the argument is a category, target only that category (`/adr-sync auth`).
+A category argument narrows the target (`/adr-sync auth`). Quick mode is Pass 1
+alone: it loads no deep authoring rules, drafts no edits and moves no files.
 
-> **If the question is only about how the ADRs are written, use `/adr-review` instead.** This command's job is ADR ↔ code consistency, so it greps the codebase for every ADR — expensive, and pointless when the code does not exist yet. `/adr-review` sweeps the same ADRs against the authoring rules (R1-R20: abstraction level, requirement preservation, alternatives, prose style) without opening the code, and reports rather than edits.
+**Reusing a prior check.** When an earlier check names its verified commit and
+scope, compare it with the current ADR, code, tests and configuration using
+`bun "${CLAUDE_PLUGIN_ROOT}/scripts/review-changes.mjs" <commit-id> <path>...`,
+including owning directories where new files could appear. Prior findings carry
+over only when the reviewed inputs were clean, the scope complete, and intent and
+external inputs unchanged; an empty diff or commit dates alone prove nothing.
+Recheck the affected contract for any changed file. This applies in both modes.
 
-> **Language**: this skill and every other harness prompt are written in English, but talk to the user and write the ADR body in the language the user writes in (`authoring-rules.md` "Conventions"). Any user-facing phrasing below is a guide, not a literal string.
-
-## Questions and continuation
-
-When intent, conflicts or concrete change approval remain unresolved, read
-`${CLAUDE_PLUGIN_ROOT}/references/decision-questions.md`. Prepare independent
-work first, collect questions by feature in one report, and reuse already
-confirmed answers. All instructions below to ask or confirm use that batch;
-they do not require interrupting once per ADR. After answers, apply the
-confirmed scope and continue validation automatically. Preserve the caller's
-read-only/quick modes and destructive approval boundaries.
+**Meanings.** Use the context glossary, then the root glossary, and report term
+conflicts on read-only paths. For an authorized definition change, or a business
+term where `docs/ontology/` holds Turtle documents, follow
+`${CLAUDE_PLUGIN_ROOT}/references/glossary.md` under the existing approval. With
+Turtle documents present, read `${CLAUDE_PLUGIN_ROOT}/references/business-context.md`
+before changing an ADR body or realigning categories; report a missing compliance
+contract as an alignment issue rather than adding it. Returning an ADR to
+`Proposed` does not wait for that query.
 
 ## Workflow
 
-### 1. Load the index and mapping for deep verification
+### 1. Load the index and find the code
 
-Read the deep-mode source rules in [deep verification](references/deep-verification.md). Reuse unchanged inputs throughout this run.
+Read `docs/adr/.mapping.json`, the single ADR index (categories → `adrs[]` with
+path, status and summary, plus `dependsOn`; no code paths or PRD reference). If it
+is absent or empty, infer categories from the `docs/adr/<category>/` directories
+rather than asking the user for code globs.
 
-- Read `docs/adr/.mapping.json` (the single ADR index — categories → adrs[] with path, status, summary, plus `dependsOn`). The mapping stores neither ADR↔code paths nor a PRD reference — locate the code an ADR governs by **reading the ADR's Decision body and searching the repo each time** (see "Finding the related code" below).
-- Enumerate every ADR file on disk: **only `NNNN-*.md` (ADR files that start with a number)** under `docs/adr/<category>/`. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs --documents-only --json` once: its `documents` array is that recursive list, and its `index-orphan-mapping` (on disk, absent from adrs[]) and `mapping-dangling-adr` (adrs[] path with no file) findings are the two-way disk↔mapping drift — report them rather than re-deriving it. **`decision-log.md` is a convention file, not an ADR, so exclude it from this enumeration** — it is not registered in the mapping (`structure.md` "Decision log") and must never be reported as orphan drift. (The deterministic harness likewise does not enumerate this file as an ADR, since it does not start with `NNNN-`.)
+Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs --documents-only --json`
+once. Its `documents` array lists the numbered `NNNN-*.md` ADRs, and its
+`index-orphan-mapping` and `mapping-dangling-adr` findings are the two-way
+disk ↔ mapping drift to report. `decision-log.md` is a convention file
+(`structure.md` "Decision log"), not an ADR, so it is never orphan drift.
 
-#### Finding the related code
+**Finding the related code.** Narrow each ADR's implementation scope with
+`structure.md` "Finding the related code": domain keywords from the Decision,
+Mermaid and title, then `Glob`/`Grep`, then a cross-check against the Decision.
+Reuse a found scope for the whole run and keep it out of the mapping.
 
-Verifying an ADR and judging its Status requires looking at the repository implementation it governs. Code evidence includes source, tests, IaC, deployment manifests, and repository-local configuration. Since the mapping holds no code paths, narrow the scope for each ADR with the three steps in `structure.md` "Finding the related code" (extract domain keywords from the Decision/Mermaid/title → narrow with `Glob`/`Grep` → cross-check against the ADR's Decision). **Reuse a scope once found for the duration of this sync run** (Pass 1 → Pass 2); never persist it in the mapping.
+### 2. Pass 1 — quick drift detection
 
-#### Evidence boundary — repository and local execution only
+Check each ADR's index summary against its scope (the glossary or `structure.md`
+scope-finding help when needed) and mark **In Sync**, **Drift Suspected** or
+**Unverified**; an owner the evidence cannot locate stays Unverified. `In Sync`
+means ADR ↔ repository implementation only.
 
-`/adr-sync` verifies the repository implementation, **not deployed runtime state**. Never access live infrastructure, provider APIs or consoles, remote state, clusters, databases, SaaS administration, or deployment platforms — including read-only calls and even when credentials already exist. Do not log in, discover credentials, refresh remote state, deploy, or apply changes. Run a local command only when it is known not to authenticate or contact a remote service.
+If index paths show stale `fN` naming, read
+[repository hygiene](references/repository-hygiene.md) and apply its "Canonical
+stale Feature-ID naming" detection and proposal. Quick mode ends here.
 
-When an ADR or scope involves infrastructure, deployment, cloud, clusters, remote services, or IaC, read `references/local-evidence-boundary.md` completely before verification. If a claim can only be established from a live environment, report `[Runtime state unverified]`; do not classify it as ADR drift, claim `In Sync` for the deployed environment, or use it to change Status. Route live-state assurance to a separate explicitly authorized operational audit.
+### 3. Pass 2 — deep verification (deep mode)
 
-#### When the mapping file is absent
+Follow [deep verification](references/deep-verification.md). It owns structural
+checks, per-ADR claim comparison, the ADR admission gate, the requirement gate and
+regeneration test, current-state reconstruction, rationale preservation and
+reconciliation.
 
-If `docs/adr/.mapping.json` does not exist yet or is empty, infer category candidates from the `docs/adr/<category>/` directory names on disk and proceed. Narrow the per-category code scope with "Finding the related code" above, once per ADR — never ask the user for a code glob just to create a mapping.
+### 4. Report and resume
 
-### 2. Pass 1 — quick drift detection (the quick-mode entry point)
-
-For each ADR, extract the adrs[] summary from `.mapping.json` (the one-line Key Decision) and grep the scope narrowed by "Finding the related code". Mark the repository result **In Sync**, **Drift Suspected**, or **Unverified**. `In Sync` means ADR ↔ repository implementation only.
-
-Quick mode performs only this step plus the index-based **detection and proposal** of stale `fN` naming from the adrs[] paths in `.mapping.json`; it skips Pass 2 and any actual file moves.
-
-If those paths reveal stale `fN` naming, read `references/repository-hygiene.md` completely and apply only its "Canonical stale Feature-ID naming" detection and proposal rules. Do not read that reference or perform repository-hygiene checks when no candidate exists.
-
-### 3. Pass 2 — deep verification (deep mode only)
-
-Read [deep verification](references/deep-verification.md) only for deep mode.
-It owns structural checks, per-ADR claim comparison, the requirement gate,
-current-state reconstruction, rationale preservation and reconciliation.
-Apply the ADR admission gate and regeneration test. Requirement values and
-non-numeric requirements remain ADR-authoritative; code presence alone never
-promotes `Proposed`. Only repository-local evidence is allowed. Unknown intent
-and contract changes remain in the consolidated question report; quick mode
-skips this module and all actual moves.
-
-### 7. Report and resume
-
-Apply `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` and
-[result presentation](references/report.md) for the complete result fields and
-evidence boundary.
-For the chat summary:
-Lead with At a glance, then the semantic diff of each changed Decision and Requirement contract.
-New ADR needed findings must pass the ADR admission gate.
-`Unchanged` means that axis was inspected and still matches.
-`Unverified` means the available evidence could not establish it. When user input is needed, follow
-`references/decision-questions.md` from the plugin root: present one report,
-apply confirmed answers, then continue rather than ending at the question list.
+Present the result with [result presentation](references/report.md) and
+`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md`; the chat summary leads
+with At a glance and each changed ADR's semantic diff. When user input is needed,
+present the one decision report, apply the answers and continue rather than
+ending at the question list.
 
 ## Notes
 
-- An ADR records **why this decision was made.** A small bug fix or style change is not a reason to update an ADR.
-- Numbers increase sequentially within a category. A number vacated by a split stays as a gap (never renumber). Sync does not rearrange numbers — closing gaps is exclusive to `adr-rollup`. The "Canonical stale Feature-ID naming" path in `references/repository-hygiene.md` removes an `fN-` prefix or re-keys a folder while preserving `NNNN`; it is not a renumber.
-- Feature-ID naming detection may run under `--quick` from the mapping paths alone. Quick mode only detects and proposes; in either mode, an actual move requires user confirmation under `references/repository-hygiene.md`.
-- Apply the **ADR admission gate before suggesting `[New ADR needed?]`**. A library, SDK, framework, credential/auth adapter, or module-structure choice that preserves the same contracts and boundaries is ordinary implementation discretion, not missing architecture.
-- `/adr-sync` never expands into a live infrastructure audit. IaC and repository-local configuration are code evidence; cloud APIs, consoles, clusters, remote state, databases, and SaaS administration are outside scope even when access is read-only.
-- After admission, apply the **decision identity check before suggesting a new ADR**. Search the mapping summaries and plausible ADR bodies for the same architectural question and owned boundary. If one current-state record can hold the intended result, route the change to that existing ADR; provider/alternative changes and reversals are edit-in-place, not new identities. Suggest a new ADR only when no owner exists or the topic truly forks.
-- What the code is the source of truth for is **limited to Status and code-level facts** — code-level facts are usually removed from the ADR rather than mirrored there. By contrast, **admitted gray-zone decisions (adoption rationale, domain rules, state transitions, fallback) and requirements (whether numeric, a value set, a mandatory field, or a permission) are the ADR's authority.** Enums split — **names and representation belong to the code, the allowed set and transition rules to the ADR.** When the code contradicts such a decision, do not overwrite the ADR to match it; branch into "decision change vs violation" (see "Scope of the source of truth" under step 3 item 6 above).
+- An ADR records why a decision was made; a small bug fix or style change leaves
+  it alone.
+- Numbers increase within a category, and a number vacated by a split stays a gap;
+  closing gaps belongs to `adr-rollup`. Removing an `fN-` prefix or re-keying a
+  folder under "Canonical stale Feature-ID naming" keeps `NNNN`, so it is not a
+  renumber.
+- Before suggesting `[New ADR needed?]`, apply the ADR admission gate: a library,
+  SDK, framework, credential/auth adapter or module-structure choice that keeps the
+  same contracts and boundaries is implementation discretion. Then apply the
+  decision identity check: if an existing ADR answers the same architectural
+  question for the same boundary, the change is edit-in-place there, including
+  provider changes and reversals. A new ADR fits only when no owner exists or the
+  topic truly forks.
