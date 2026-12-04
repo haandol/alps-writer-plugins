@@ -95,6 +95,11 @@ test("a pending row is reported as pending wherever the regeneration check runs"
   for (const entry of [REVIEWER, ADR_NEW, ADR_SYNC, ADR_ROLLUP])
     has(guidance(entry), "upper-level business change");
   has(guidance(REVIEWER), "pending, never FIX_REQUIRED");
+  // The completion check counts only approved rows, so a pending row keeps the ADR Proposed.
+  has(
+    guidance("references/completion-check.md"),
+    "report it as pending, do not implement or count it",
+  );
 });
 
 test("glossary edits wait for approval and conflicts for the user", () => {

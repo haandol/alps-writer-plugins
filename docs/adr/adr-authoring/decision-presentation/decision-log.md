@@ -4,6 +4,13 @@ This document is the **major decision-change history** of the adr-authoring/deci
 category. Each ADR body describes only the current state, while the timeline of "what
 changed and why" accumulates here, newest first. Git preserves the individual diffs.
 
+## 2026-12-04 — 계약을 주제별 정책으로 압축하고 판정 주체를 완료 확인으로 맞춤
+
+- **Current ADR**: [present-decision-digest-and-semantic-diff](./0001-present-decision-digest-and-semantic-diff.md)
+- **Change type**: wording and structure; one alignment change
+- **What**: 필수 보장·금지·실패 보장으로 흩어진 계약 항목 136개 → 주제별로 짝지은 같은 의미의 78개. 계약 행을 판정하는 주체는 구현 리뷰 → 완료 확인.
+- **Why**: 같은 규칙이 Decision 서술과 세 그룹에 반복되어 ADR을 읽는 비용이 컸고, 기본 완료 판정은 변경한 계약 행의 완료 확인이 맡는다.
+
 ## 2026-11-26 — 외부에서 확인할 수 있는 결정 가정은 승인 전에 원자료로 확인
 
 - **Current ADR**: [present-decision-digest-and-semantic-diff](./0001-present-decision-digest-and-semantic-diff.md)
