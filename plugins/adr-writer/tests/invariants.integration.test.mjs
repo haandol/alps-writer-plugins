@@ -89,6 +89,25 @@ test("ADR_REF token in code is caught", () => {
   });
 });
 
+test("bare numbered ADR IDs in code are caught, other numbers are not", () => {
+  for (const line of ["// ADR-0001 owns this limit", "// see ADR 0001", "const ADR_0001 = 1;"])
+    withTmp((dir) => {
+      seedCanonicalRepo(dir);
+      fs.appendFileSync(path.join(dir, "src/features/login/index.ts"), `${line}\n`);
+      const { code, stdout } = runInvariants(dir, ["--code-only"]);
+      assert.equal(code, 1, line);
+      assert.match(stdout, /0001/);
+    });
+  withTmp((dir) => {
+    seedCanonicalRepo(dir);
+    fs.appendFileSync(
+      path.join(dir, "src/features/login/index.ts"),
+      "const PADR = 10001; // ADR12345 build\n",
+    );
+    assert.equal(runInvariants(dir, ["--code-only"]).code, 0);
+  });
+});
+
 test("seeded rule docs' ALPS mentions do NOT trip check (b)", () => {
   withTmp((dir) => {
     seedCanonicalRepo(dir);

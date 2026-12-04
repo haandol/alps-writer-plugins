@@ -183,7 +183,8 @@ its documentation, inline-comment, test, and finding classifications.
   verified-test coverage against the full obligation inventory separately.
 - Reuse an observed test run when the relevant implementation, assertions,
   fixtures, configuration and execution environment still match the reviewed
-  tree. Check the command, output and covered behavior, including failures or
+  tree; an unchanged `review-changes.mjs --fingerprint` of the paths it
+  exercised shows the match. Check the command, output and covered behavior, including failures or
   skips. Honor required fresh runs and sample counts. Run missing, stale or
   disputed checks and newly identified counterexamples.
   Apply the same rule to the checks selected by `implementation-evidence.md`.

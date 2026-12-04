@@ -20,3 +20,4 @@ plugins/alps-writer/skills/
 plugins/ontology-writer/skills/
 plugins/ontology-writer/references/change-unit.md
 plugins/ontology-writer/tests/
+scripts/readme-screenshots.mjs

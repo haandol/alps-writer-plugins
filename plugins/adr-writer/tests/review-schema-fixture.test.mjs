@@ -691,3 +691,17 @@ test("direct delivery refuses invalid evidence and preserves selected rich inter
     assert.equal(existsSync(output), false);
   });
 });
+
+test("PASS needs an executed test on every row even without the metrics block", () => {
+  withTmp((dir) => {
+    const data = compactFixture(dir);
+    assert.equal(data.verdict, "PASS");
+    delete data.metrics;
+    data.contractCoverage[1].tests = "NOT RUN — the suite needs a database";
+    write(dir, "findings.json", JSON.stringify(data));
+    assert.equal(materialize(dir).status, 0);
+    const result = validate(dir);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /PASS requires an executed test for R1/);
+  });
+});

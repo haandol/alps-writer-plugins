@@ -66,6 +66,14 @@ import {
   statusKind,
 } from "./adr-lint-lib.mjs";
 
+/**
+ * Whether the Decision keeps its requirement rows under `### Requirement contract`,
+ * the only heading the implementation review extracts one row at a time.
+ */
+function hasRequirementContract(headings) {
+  return headings.heads.some((h) => h.level === 3 && /^Requirement contract$/i.test(h.text.trim()));
+}
+
 // The ALPS-only citation forms adr-invariants.sh (b) rejects in ADR bodies.
 const PRD_CITATION =
   /\.alps\.xml|ALPS Section|ALPS.*Section [0-9]+\.[0-9]|Section [0-9]+\.[0-9].*ALPS|F-[A-Z]+-[0-9]/;
@@ -396,6 +404,16 @@ function main() {
       rep.warn("alternatives-missing", where, "no alternatives section (recommended)");
     if (!secs.hasDrivers)
       rep.warn("drivers-missing", where, "no Decision Drivers section (recommended)");
+    if (
+      !secs.missingHard.includes("Decision") &&
+      !["Deprecated", "Superseded"].includes(statusKind(status.value)) &&
+      !hasRequirementContract(headings)
+    )
+      rep.warn(
+        "requirement-contract-missing",
+        where,
+        "no `### Requirement contract` heading under Decision: the implementation review extracts requirement rows only from it, so rows under another heading are reviewed as one Decision row and the whole ADR is re-derived; move them under that heading",
+      );
 
     // R13: Decision Drivers count 3-5
     const dr = countDrivers(headings);

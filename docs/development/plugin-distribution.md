@@ -43,6 +43,9 @@ can render the final shared-report HTML directly from validated native artifacts
 After an evidence-backed repair, rerun the affected tests and confirm each
 repaired finding against its reproduction; rerun the whole review only when a
 repair reaches beyond its finding or a confirmation fails.
+Test results travel between implementation, review and repair with a
+working-tree fingerprint (`review-changes.mjs --fingerprint`), so a step reruns
+only what changed.
 
 ### Deterministic steps and guidance loading
 
