@@ -1,17 +1,18 @@
 # Detailed sufficiency handoff
 
-Use for full review or an explicitly detailed presentation. Use the shared contract rows and evidence classifications from the sufficiency role.
+The sufficiency result synthesis consumes in full review or a requested detailed
+presentation, organized by Hill, using the sufficiency role's contract rows and
+evidence classifications.
 
-For each Hill (expand the zooms only when supplied or required by full mode):
+For each Hill (expanding zooms only when supplied or required by full mode):
 
 1. Restate its one review question.
-2. Verify the Container responsibility, interactions, and outcome; then verify
-   every Component's detailed implementation, verification result, and focused
-   Code evidence.
-3. Select the relevant counterexample that could break the vertical result.
+2. Verify the Container responsibility, interactions and outcome, then every
+   Component's implementation, verification result and focused Code evidence.
+3. Select the counterexample that could break the vertical result.
 4. Execute the linked targeted tests or a non-destructive reproduction within
-   `${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md`; read it completely before the first execution.
-5. Account for every contract id assigned to the Hill before the final verdict.
+   `${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md`, read before the first execution.
+5. Account for every contract id assigned to the Hill before the verdict.
 
 ```
 ## ADR Impl Review: <ADR path>
@@ -47,29 +48,26 @@ PASS | FIX_REQUIRED | INCONCLUSIVE | BLOCK
 
 ### Notable implementation choices
 
-Check material choices for unstated details against the recorded Purpose as well
-as the explicit contract. A conventional or well-tested choice can still defeat
-the user's intended outcome. Explain that mismatch with an observable effect;
-do not demand approval merely because several suitable implementations exist.
-Intent cannot justify a new protected policy or expanded scope. If the purpose
-does not resolve a material product choice, report the actual ambiguity.
+Judge choices against the recorded Purpose too: a conventional choice can still
+defeat the intended outcome, shown by an observable effect. Intent cannot justify
+a new protected policy; report a product choice the purpose leaves open as
+ambiguity.
 
 | Selected value or behavior | Code evidence | Why it fits the ADR intent | Why it matters |
 | -------------------------- | ------------- | -------------------------- | -------------- |
 
-Include only choices that remain below ADR resolution after applying the admission gate. Write `none found` when no material implementation choice exists.
+Include only choices below ADR resolution after the admission gate. Write `none found` when no material implementation choice exists.
 
 ### Contract coverage
 
 | Requirement | Status | ADR basis | How the implementation meets it | Evidence | Tests |
 | ----------- | ------ | --------- | ------------------------------- | -------- | ----- |
 
-Use exactly `PROVEN`, `VIOLATED`, `UNVERIFIED`, or `CONTRADICTED`. Include every independent decision-ledger row. PASS requires every row to be `PROVEN`.
+Use exactly `PROVEN`, `VIOLATED`, `UNVERIFIED`, or `CONTRADICTED`, one row per independent decision-ledger row. PASS requires every row to be `PROVEN`.
 
-Preserve parent IDs when a source row contains several clauses. Show each
-clause's proof obligation, enforcing path, actual test assertions/results and
-related edge coverage within the parent's evidence. Reconcile obligations from
-the rest of the ADR with the ledger; source-row counts alone are insufficient.
+Keep parent IDs for compound source rows, with each clause's proof obligation,
+enforcing path, test assertions/results and edge coverage in the parent's
+evidence. Reconcile obligations from the rest of the ADR with the ledger.
 
 ### Review Hiking
 
@@ -92,9 +90,9 @@ the rest of the ADR with the ledger; source-row counts alone are insufficient.
 - Decision request: <gap; recommendation + basis; 2-3 alternatives; impact; exact ADR wording; omit if none>
 ```
 
-Verdict criteria:
+Verdicts follow [evidence synthesis](evidence-synthesis.md), with these sufficiency splits:
 
-- `PASS`: **every contract-coverage row is `PROVEN`**, the required targeted tests ran and passed, and there is no evidence-backed must-fix. This is not proof of sufficiency — it is a finding that no counterexample was found.
-- `FIX_REQUIRED`: at least one item needs follow-up. The verdict is single but the character splits three ways, distinguished in Findings — **code fixes** (`[Spec violation]`, `[Undecided behavior]`, `[Best practice]` with weight `now`), **ADR corrections** (`[Impl-fact mismatch]` → sync), and **human decisions** (`[Decision changed in code]`, `[Undecided behavior]`). If only `[Best practice]` items with weight `next-cycle` remain and there is no other must-fix, treat them as advisory and return PASS (so minor convention violations do not inflate the verdict).
-- `INCONCLUSIVE`: an important decision row or failure path could not be accounted for or executed because of environment constraints. Never convert unverified into PASS.
-- `BLOCK`: the vertical slice the ADR specified is fragmented by layer in the code so the decision cannot be traced (re-categorization or restructuring needed), the category itself is an anti-pattern, or a `[Decision changed in code]` **forks the decision topic itself** (the old and new decisions must coexist as separate "current state" records) so the code cannot be justified without a new superseding ADR — notify the main session of the needed restructuring. By contrast, a merely reversed decision direction (replacing the adopted alternative, inverting a driver, where the old decision is no longer valid) is not a BLOCK — it is absorbed by editing the ADR body in place to current state and logging one line in the decision log when major (see `authoring-rules.md` "Changing an ADR — edit-in-place vs supersede").
+- `PASS`: **every contract-coverage row is `PROVEN`**, the required targeted tests ran and passed, and no evidence-backed must-fix remains — a finding that no counterexample was found, not proof of sufficiency. Leftover `next-cycle` `[Best practice]` items alone are advisory and keep PASS.
+- `FIX_REQUIRED` items are **code fixes** (`[Spec violation]`, `[Undecided behavior]`, `[Best practice]` weighted `now`), **ADR corrections** (`[Impl-fact mismatch]` → sync) or **human decisions** (`[Decision changed in code]`, `[Undecided behavior]`).
+- `INCONCLUSIVE`: an important row or failure path could not be accounted for or executed in this environment.
+- `BLOCK`: the ADR's vertical slice is fragmented by layer beyond tracing, the category is an anti-pattern, or a `[Decision changed in code]` **forks the decision topic itself** so old and new decisions must coexist and need a superseding ADR; tell the main session which restructuring is needed. A merely reversed direction is an in-place ADR edit with one decision-log line when major (`authoring-rules.md` "Changing an ADR — edit-in-place vs supersede").

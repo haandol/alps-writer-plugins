@@ -1,46 +1,107 @@
 # Implementation planning and baseline
 
-Step numbers refer to the [parent workflow](../SKILL.md). Read this module only
-when that workflow selects it.
+Step numbers refer to the [parent workflow](../SKILL.md). The plan turns the
+approved ADR into vertical work units with known evidence, resolves what the
+ADR leaves open without inventing policy, and — only when this cycle changes the
+ADR — obtains the one baseline approval for that revision.
 
 3. **Build the plan**
-   - Before changing code, apply `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md`'s
-     obligation accounting. Reconcile the whole ADR's recorded intent, independent
-     requirements and derived obligations with condition/input, observable outcome
-     and pass/fail criteria. Select existing or needed assertions and relevant
-     counterexamples for every obligation, including clauses in compound rows.
-     Keep this mapping ephemeral; unresolved product criteria follow the existing
-     ADR decision route, while an unchanged approved criterion needs no new approval.
-   - Read and apply `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md` before selecting validation evidence or improving a metric. It owns case/metric rules, execution readiness, required-versus-monitoring judgments, actual user-entry evidence and cause-specific repair. Apply it throughout implementation, tests and the completion check.
-   - Read `${CLAUDE_PLUGIN_ROOT}/references/requirement-delegation.md` when resolving unspecified or delegated details. Use the ADR's Purpose, scope, priorities, and explicit contract to bound autonomous judgment. This context is needed because a locally reasonable default can still pursue a different outcome from the user's intent.
-   - Extract the vertical slice from the ADR's Decision / Mermaid diagram (UI → API → data). One ADR covers the whole slice of one feature (a leaf — a feature sub-folder or a single-feature context), so scope the implementation plan as a unit that changes the UI/API/Data layers **together** within that same feature.
-   - Read `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl/references/implementation-hiking.md` completely. Partition the plan into one or more vertical Implementation Hills by user flow, logical capability, or evidence-grounded bounded context. Each Hill states preconditions and surrounding context, core design and contracts, implementation across every necessary layer, and targeted verification. Never use technical layers, files, modules, or planning/coding/testing phases as Hill boundaries.
-   - If the category is set up as an anti-pattern category (`frontend/`, `backend/`, `api/`, `identity/api`, etc. — in any segment, context or feature; see `structure.md` "Anti-pattern categories") so that vertical slice extraction is impossible, stop the implementation and recommend re-aligning the categories with `/adr-sync`.
-   - `Glob`/`Grep` on keywords from the ADR's Decision to find and read the relevant existing code and identify the gaps (code locations are not in the mapping, so read the ADR and search directly — `structure.md` "Finding the related code"). Check whether the UI/API/Data code of the same feature is gathered in one place.
-   - **Resolve gaps before asking questions.** For every behavior, value, failure path, or premise the ADR does not state clearly, use this order:
-     1. derive obligations logically required by the explicit ADR contract and safety boundary
-     2. reuse established project conventions and sibling behavior when they serve the recorded intent and scope
-     3. use authoritative protocol, platform, regulatory, or domain rules available to the project
-     4. choose a purpose-aligned, reversible, low-risk default only when it remains below ADR resolution
-   - Treat a logical consequence of an explicit contract as a **derived obligation**, not a new product decision. For example, tenant isolation implies that caller-controlled input cannot establish authenticated tenant identity by itself. Implement and test the derived obligation, name its parent contract and basis in the progress update, and do not ask the user to restate it.
-   - Auto-resolve a domain default when the recorded intent and contract support a reversible, low-risk choice within authorized scope. Neighboring code is evidence, not authority to contradict that purpose. Several suitable implementation options do not require approval. Do not use intent to set new user-visible product policy, money, permission, legal/compliance behavior, retention, irreversible data semantics, a public contract, or a durable external fallback. Record a material choice's intent, basis, and observable consequence as implementation evidence.
-   - When materially different product outcomes remain after applying intent and the contract, or a protected choice is unresolved, do not invent a requirement. Collect those items into one concise **Decision request** instead of interrupting for every detail. For each item include: the missing decision, the recommended option and domain basis, two or three realistic alternatives, user/data/security/operational impact, and the exact ADR contract wording that would be added or changed. Ask once, then update the ADR revision before implementation. Continue independent work; missing implementation detail alone is not a blocker.
-   - Before presenting the plan, read `${CLAUDE_PLUGIN_ROOT}/references/comprehension-load.md` and show its advisory score. At `8/10` or higher, offer a useful non-blocking split direction and keep the approved implementation moving. A score alone never requires an answer or changes Status.
-   - Wait only for a user-requested split review or a material contract, ownership or publishing choice. Keep independent authorized work moving. Splitting implementation work within the same approved contract is model discretion.
-   - When the user requests ADR splitting, offer up to three independent decisions only where those boundaries exist. Keep one inherently difficult decision in one ADR. Never split by technical layer.
-   - If a Feature or ADR split is inappropriate but the user still wants lower review load, offer a **Stacked PR delivery fallback** for the implementation steps. Keep one inherently difficult decision in one ADR. Order the PR layers by dependency, give each layer one review question and the tests that verify that layer, and make the full Stack implement the same approved ADR contract.
-   - Do not automatically propose or create a Stack because the comprehension score is high. Do not write or persist the Stack plan, branch relationships, or review state in the ADR, `.mapping.json`, Status, or a registry. They are ephemeral delivery information.
-   - Create or publish the PR Stack only when the user explicitly asks for publishing and the current environment exposes the required GitHub Stack capability. Detect capability at execution time rather than embedding provider commands in this skill. If it is unavailable, keep the dependency-ordered implementation steps without forcing a GitHub workflow.
-   - When the user chooses Stacked PR delivery, implement each cumulative branch in dependency order and verify its review question before moving upward. Individual layers do not complete or promote the ADR; keep it `Proposed` until the complete Stack passes the final tests and the step 6 completion check.
-   - Present the plan as a non-blocking progress update: scope, implementation units, tests, `Comprehension load: <N>/10`, derived obligations, purpose-aligned defaults and material premises. An unchanged approved revision needs no new plan approval at any score. Keep an unchanged dated `Accepted` Status throughout behavior-preserving work.
-   - Ask for judgment only for a new or changed contract, contradictory premises, an unverified material contract/safety premise, a destructive/broad change outside scope, or an explicitly requested split review. Pause dependent work and continue independent authorized work.
-   - When this cycle changes an existing ADR, lead the required baseline approval with a **semantic diff** grouped by `Decision`, `Requirement contract`, `Decision Drivers`, and `Consequences`, and show a changed intent in `Purpose` as a semantic change too. Preserve exact requirement values and rules. Mark inspected but unaffected groups `Unchanged`, and mark anything not established by the available evidence `Unverified` — never present `Unverified` as `Unchanged`. Show the full revised ADR only when the user asks or when the diff cannot expose a material ambiguity. The semantic diff is ephemeral and never becomes a second authoritative artifact.
-   - When this cycle created an ADR or changed an existing ADR's decision or requirement contract, include an **implementation intent baseline** in that same approval:
-     - the current Decision and Decision Drivers
-     - every numeric and non-numeric requirement-contract row with its basis
-     - the implementation-independent observable evidence for each contract row
-     - the written regeneration checklist from `/adr-new` or the edit-in-place rewrite
-     - explicit out-of-scope items and any risk tolerance the ADR records
-   - Treat baseline approval as **once per ADR revision**, not once per command. If `/adr-new`, `/feature-to-adr`, `/ontology-edit` or `/ontology-sync` already obtained approval for this exact ADR content and the ADR has not changed, reuse that approved baseline, publish the implementation plan as a progress update, and proceed without another approval. Otherwise ask once whether the current-state baseline matches the user's intent and is complete enough to rebuild requirement-honoring code. Resolve omissions now, before code, and record the approved baseline and its semantic diff for the completion check. Do not repeat this routine confirmation after implementation unless the ADR changes or review discovers a real contract ambiguity.
 
-   If you decided to implement multiple ADRs in order (when prerequisites were added in step 2), repeat steps 4–6 below **one ADR at a time, starting from the deepest prerequisite in dependency topological order** — only after a prerequisite becomes `Accepted` do you move on to step 4 for the next ADR.
+   **Know what must be proven.** Before changing code, apply the obligation
+   accounting in `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md`,
+   picking assertions and relevant counterexamples for every obligation,
+   including each clause of a compound row. Apply
+   `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md` when selecting
+   validation evidence or improving a metric, through tests and the completion
+   check. Keep this mapping ephemeral; an unchanged approved criterion needs no
+   new approval.
+
+   **Scope a vertical slice.** One ADR covers one feature's whole slice (UI →
+   API → data), so plan the layers together from its Decision and Mermaid
+   diagram, and partition the work into Implementation Hills by user flow,
+   logical capability or evidence-grounded bounded context
+   ([Implementation Hiking](implementation-hiking.md)). If the category is an
+   anti-pattern category (`frontend/`, `backend/`, `api/`, `identity/api`, etc.,
+   in any segment — `structure.md` "Anti-pattern categories") that makes a
+   vertical slice impossible, stop and recommend re-aligning categories with
+   `/adr-sync`. Find the existing code by searching for the Decision's keywords
+   (the mapping holds no code paths — `structure.md` "Finding the related code")
+   and note whether the feature's UI/API/Data code sits together.
+
+   **Resolve gaps before asking.** Read
+   `${CLAUDE_PLUGIN_ROOT}/references/requirement-delegation.md`: the ADR's
+   Purpose, scope, priorities and explicit contract bound autonomous judgment,
+   because a locally reasonable default can still pursue a different outcome.
+   For anything the ADR leaves unclear, in order:
+   1. derive obligations logically required by the explicit contract and safety boundary
+   2. reuse project conventions and sibling behavior that serve the recorded intent
+   3. use authoritative protocol, platform, regulatory or domain rules
+   4. choose a purpose-aligned, reversible, low-risk default below ADR resolution
+
+   A **derived obligation** is a consequence of the contract, not a new decision
+   (tenant isolation implies caller-controlled input cannot establish the
+   authenticated tenant by itself): implement and test it, and name its parent
+   contract in the progress update. Several suitable implementation options do
+   not need approval; record a material choice's intent, basis and observable
+   consequence as implementation evidence. Intent does not license protected
+   product policy (the parent workflow's Boundaries list it). When materially
+   different product outcomes remain, or a protected choice is unresolved, do not
+   invent a requirement: collect those items into one complete **Decision
+   request** — per item: the missing decision, the recommended option and domain
+   basis, two or three realistic alternatives, user/data/security/operational
+   impact, and the exact ADR contract wording that would be added or changed. Ask
+   once, update the ADR revision before implementing it, and keep independent
+   work moving.
+
+   **Comprehension load and splitting.** Read
+   `${CLAUDE_PLUGIN_ROOT}/references/comprehension-load.md` and show its
+   advisory score. At `8/10` or higher, offer a useful non-blocking split
+   direction and keep approved work moving; a score never requires an answer or
+   changes Status. Splitting work within the same approved contract is your call.
+   When the user asks to split the ADR, offer up to three independent decisions
+   only where those boundaries exist, keep one inherently difficult decision in
+   one ADR, and never split by technical layer.
+
+   **Stacked PR delivery** is an offer, not a default, for when a split is
+   inappropriate but the user wants lower review load: dependency-ordered PR
+   layers, each with one review question and its tests, together implementing
+   the same approved contract and verified layer by layer. Create or publish
+   the Stack only when the user explicitly asks for publishing and the
+   environment exposes the GitHub Stack capability (detected at run time).
+   The ADR stays `Proposed` until the full Stack passes final tests and the
+   step 6 completion check; Stack plans and review state are ephemeral and stay
+   out of the ADR, `.mapping.json` and Status.
+
+   **Publish the plan** as a non-blocking progress update: scope, Hills, tests,
+   `Comprehension load: <N>/10`, derived obligations, purpose-aligned defaults
+   and material premises. Pause dependent work for user judgment only on a new
+   or changed contract, contradictory premises, an unverified material
+   contract/safety premise, a destructive or broad change outside scope, or a
+   requested split review.
+
+   **Baseline approval for a changed ADR.** When this cycle created an ADR or
+   changed its decision or requirement contract, ask once before code whether
+   the current-state baseline matches the user's intent and is complete enough
+   to rebuild requirement-honoring code. Lead with a **semantic diff** grouped
+   by `Decision`, `Requirement contract`, `Decision Drivers` and `Consequences`
+   (a changed intent in `Purpose` counts too), with exact requirement values.
+   Mark inspected unaffected groups `Unchanged` and anything the evidence does
+   not establish `Unverified` — never present `Unverified` as `Unchanged`. Show
+   the full ADR only on request or when the diff hides a material ambiguity.
+   Include the **implementation intent baseline**:
+   - the current Decision and Decision Drivers
+   - every numeric and non-numeric requirement-contract row with its basis
+   - the implementation-independent observable evidence for each row
+   - the regeneration checklist from `/adr-new` or the edit-in-place rewrite
+   - explicit out-of-scope items and any recorded risk tolerance
+
+   Approval is **once per ADR revision**, not once per command: if `/adr-new`,
+   `/feature-to-adr`, `/ontology-edit` or `/ontology-sync` already approved this
+   exact content, reuse it and proceed. Resolve omissions before code and keep
+   the approved baseline and semantic diff (ephemeral, never a second
+   authoritative artifact) for the completion check; reconfirm only if the ADR
+   changes or a real contract ambiguity appears.
+
+   With several ADRs in dependency order (step 2), run steps 4–6 one ADR at a
+   time from the deepest prerequisite; move to the next only after the
+   prerequisite is `Accepted`.

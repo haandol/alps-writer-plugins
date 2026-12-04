@@ -1,48 +1,43 @@
 # Review orchestration contract
 
-Read this file completely before planning a review role. Also apply
+Read this file completely before planning a review role, together with
 `non-invasive-harness.md`. The calling skill owns the required perspectives,
-inputs, evidence, and output contract. The current model owns the action-level
-orchestration.
+inputs, evidence and output contract; you choose the orchestration.
 
 ## Provider capability gate
 
-If the active environment is known not to support subagents, do not attempt a
-named or generic dispatch. Use an available main-session or tool-supported path
-that preserves the calling skill's required perspectives and evidence.
+When the environment is known not to support subagents, use a main-session or
+tool-supported path that preserves the required perspectives and evidence.
 
-If an attempted dispatch returns `validation_error` with
-`Invalid 'input': value did not match any expected variant`, do not retry the
-same unsupported orchestration through another role. Mark that capability
-unavailable for the rest of the command and choose another execution strategy.
-Record the limitation only when it affects review confidence.
+A dispatch returning `validation_error` with
+`Invalid 'input': value did not match any expected variant` means the provider
+does not support it: do not retry the same orchestration through another role.
+Treat the capability as unavailable for the rest of the command, choose another
+strategy, and record the limitation only when it affects review confidence.
 
 ## Orchestration discretion
 
-The model may use any of these paths, alone or in combination:
+Use any of these paths, alone or combined:
 
-- invoke a discoverable named agent;
-- invoke one or more generic read-only subagents and have each read the relevant
-  `${CLAUDE_PLUGIN_ROOT}/agents/*.md` file from an absolute path;
-- perform the role as a distinct main-session pass over the original material;
-- reuse one execution context for multiple mechanical roles when doing so cannot
-  anchor or contaminate a required independent judgment.
+- a discoverable named agent;
+- generic read-only subagents, each reading its
+  `${CLAUDE_PLUGIN_ROOT}/agents/*.md` role file from an absolute path, or given
+  the role text when it cannot;
+- a distinct main-session pass over the original material;
+- one context for several mechanical roles, when sharing it cannot anchor or
+  contaminate a required independent judgment.
 
-Choose based on risk, context size, available capabilities, latency, and cost.
-Do not create subagents merely to match a prescribed topology.
+Choose by risk, context size, capability, latency and cost rather than a fixed
+topology. Run independent read-only reviews and checks concurrently within
+capacity, sharing one test run's actual output among reviewers; sequence only
+work that consumes another result or would conflict on a fixture, worktree or
+external quota, not by the report's reading order.
 
-When the scope is known, prefer overlapping independent read-only reviews and
-checks within available capacity. A common test can supply its actual output to
-multiple reviewers. Sequence work that consumes another result or would
-conflict on a fixture, worktree or external quota. The report's reading order
-does not impose dependencies on execution.
+Give a subagent its task inputs separately and ask only for the role file's
+output contract, not an instruction echo, raw input dump, private reasoning or
+exploratory transcript.
 
-When a subagent is used, pass task inputs separately and require only the role
-file's output contract. Do not request an instruction echo, raw input dump,
-private reasoning, or exploratory transcript. If the child cannot read the
-absolute role path, passing the role text is an allowed compatibility fallback.
-
-Where the calling skill requires conclusions to remain independent until
-synthesis, do not pass one perspective's result into the other perspective.
-That separation may be achieved with subagents or with separately grounded
-passes; the number and type of agents are not part of the persisted contract.
+Where the calling skill requires conclusions to stay independent until
+synthesis, keep one perspective's result out of the other's input, whether
+through subagents or separately grounded passes; agent count and type are not
+part of the persisted contract.

@@ -1,75 +1,61 @@
 # Implementation review remediation routing
 
-Read this reference completely only when the review produced a finding or when
-`/adr-impl` needs the final routing result. `/adr-impl-review` remains
-report-only.
-
-Return findings to `/adr-impl` in two groups:
+Read completely when the review produced a finding or `/adr-impl` needs the
+routing result. It tells the caller which findings it repairs itself and which
+need a human; `/adr-impl-review` itself stays report-only.
 
 - **Auto-remediate in the caller**: `Unnecessary change`, `Simpler alternative`,
   `Refactor`, `Spec violation`, `Best practice` weighted `now`, `Test gap`, and
-  confirmed `Impl-fact mismatch`, when the fix is evidence-backed, remains
-  within the approved scope, and does not change the ADR contract. `/adr-impl`
-  applies them, records what changed, reruns affected tests, and confirms each
-  repaired finding with its original reproduction.
+  confirmed `Impl-fact mismatch`, when the fix is evidence-backed, within the
+  approved scope and leaves the ADR contract unchanged. `/adr-impl` applies,
+  records and retests them.
 - **Escalate**: a changed/new ADR decision, contradictory premises, a material
   `Unverified risk`, destructive migration, or a broad repair outside the
   approved scope.
 
-Detailed routes:
+Routes:
 
 - `Unnecessary change` → remove the code and re-run related tests.
-- `Simpler alternative` / `Refactor` → simplify only when the ADR decision and
-  observable behavior remain unchanged.
-- `Spec violation` / `Best practice` → fix the code; minor `next-cycle` advice
-  may remain advisory when it does not affect PASS.
-- `Decision changed in code` → the user decides between updating the ADR and
-  reverting the code. If they choose to update the ADR, the edit is not the
-  whole job: a decision change of this kind is **major** by definition
-  (replacing the adopted alternative, inverting a Driver, changing a
-  requirement value), so it also takes one line in the category's
-  `decision-log.md`. Route the edit to the owning command: `/adr-impl <category>`
-  when the code is being reworked in the same cycle, `/adr-sync <category>` when
-  the code already stands and only the ADR must catch up, or `/adr-new` only
-  when the decision topic itself forked and the old decision must stay
-  separately referenceable.
-- `Undecided behavior` → first confirm the behavior passes the ADR admission
-  gate. If it is replaceable implementation discretion, resolve the finding with
-  no ADR change. Otherwise the user decides whether to add the admitted decision
-  to the ADR or remove it from the code. Adding it goes through the same owners:
-  `/adr-impl` or `/adr-sync` for an in-place addition, `/adr-new` when it is a
-  separate durable decision.
-- A blocking ADR-completeness gap → return one consolidated Decision request
-  with recommendation, basis, realistic alternatives, impact, and exact
-  contract wording; the caller updates the ADR revision after the user's answer.
-- `Impl-fact mismatch` → use `/adr-sync <category>` to remove the stale
-  implementation detail, or correct it only when it is an admitted
-  public/architectural contract.
-- `Test gap` → add or strengthen the assertion/case that can detect the contract
-  failure, then fix code only if evidence establishes a code defect.
-- Unavailable environment/access or unresolved scope → keep the affected
-  obligation `UNVERIFIED`, recover the evidence path within authorization and
-  rerun the required check. An existing adequate test is not a `Test gap` merely
-  because it could not run. Escalate only a remaining material risk or missing
-  authorization; continue independent work and retain confirmed findings.
-- `Unverified risk` → reproduce or verify the concrete failure hypothesis or
-  externally checkable premise first, or explicitly accept the risk. State
-  which contract or safety property could fail if the premise is false. Do not
-  fix it straight away.
-- `Contradiction` → do not fix anything before a human decides which of the two
-  premises holds.
+- `Simpler alternative` / `Refactor` → simplify while the ADR decision and
+  observable behavior stay unchanged.
+- `Spec violation` / `Best practice` → fix the code; `next-cycle` advice may
+  stay advisory when it does not affect PASS.
+- `Decision changed in code` → the user chooses between updating the ADR and
+  reverting the code. An ADR update is **major** by definition (replaced
+  alternative, inverted Driver, changed requirement value), so it also takes one
+  line in the category's `decision-log.md`. The edit goes to `/adr-impl <category>`
+  when the code is reworked this cycle, `/adr-sync <category>` when only the ADR
+  must catch up, or `/adr-new` only when the topic forked and the old decision
+  must stay separately referenceable.
+- `Undecided behavior` → apply the ADR admission gate first; replaceable
+  discretion needs no ADR change. Otherwise the user decides between adding the
+  decision (in place via `/adr-impl` or `/adr-sync`, or separately via
+  `/adr-new`) and removing it from the code.
+- A blocking ADR-completeness gap → one consolidated Decision request
+  (recommendation, basis, alternatives, impact, exact contract wording); the
+  caller revises the ADR after the user answers.
+- `Impl-fact mismatch` → `/adr-sync <category>` removes the stale detail, or
+  corrects it when it is an admitted public/architectural contract.
+- `Test gap` → add or strengthen the assertion that detects the contract
+  failure; fix code only when evidence shows a code defect.
+- Unavailable environment/access or unresolved scope → keep the obligation
+  `UNVERIFIED`, recover the evidence path within authorization and rerun; an
+  adequate test that could not run is not a `Test gap`. Escalate only a
+  remaining material risk or missing authorization.
+- `Unverified risk` → verify the hypothesis or premise (or have the risk
+  explicitly accepted), naming the contract or safety property at stake, before
+  fixing.
+- `Contradiction` → a human decides which premise holds before any fix.
 
-Once automatic fixes are done, confirm each repaired finding: rerun the
-reproduction or test that established it and the tests of the changed units,
-and record the result against that finding. The independent perspectives already
-ran; repeat the whole selected review path only when a repair changed a
-protected surface beyond the finding's repair, introduced a new unit the passes
-never saw, or a confirmation fails. When every finding is confirmed resolved and
-no must-fix remains, the verdict is `PASS`. On `PASS`, the caller completes the Status
-transition and reports the fixes; no routine post-implementation approval
-remains. Apply the [delivery spine's comprehension boundary](artifact-contract.md#3-completion-response):
-unverified or failed comprehension does not block PR publishing by default.
-Only an explicitly selected user/team quiz gate adds that publishing condition;
-user authorization and repository checks remain required. Quiz inclusion never
-authorizes interactive grading or delays evidence-backed remediation and a valid
-Status transition.
+Confirm each repaired finding by rerunning the reproduction or test that
+established it plus the changed units' tests. Repeat the whole review path only
+when a repair touched a protected surface beyond the finding, added a unit the
+perspectives never saw, or a confirmation fails. With every finding resolved and
+no must-fix left, the verdict is `PASS` and the caller completes the Status
+transition with no routine post-implementation approval.
+
+Comprehension follows the [delivery spine's boundary](artifact-contract.md#3-completion-response):
+unverified or failed comprehension does not block PR publishing by default, and
+only an explicitly selected user/team quiz gate adds that condition;
+user authorization and repository checks remain required. The quiz never delays
+remediation or a valid Status transition.
