@@ -2,12 +2,12 @@
 // Semantic correctness is measured separately by live LLM evaluations.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { makeTools } from "../evals/regression/workspace.mjs";
 import {
-  scratchDirs,
+  removeScratch,
   scratch,
   PLUGIN_ROOT,
   EVALS,
@@ -16,9 +16,7 @@ import {
   loadScenario,
 } from "./evals-harness-helpers.mjs";
 
-after(() => {
-  for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true });
-});
+after(removeScratch);
 
 const RUN = path.join(EVALS, "run.mjs");
 

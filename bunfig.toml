@@ -6,5 +6,6 @@ bun = true
 [test]
 # The git preload keeps the macOS xcrun shim out of the thousands of git
 # processes the tests start; the environment preload gives every process a test
-# starts the test's time zone and forbids Bun's on-the-fly package installs.
-preload = ["./scripts/test-git.mjs", "./scripts/test-env.mjs"]
+# starts the test's time zone and forbids Bun's on-the-fly package installs; the
+# timeout preload gives a bare `bun test` the runner's per-test budget.
+preload = ["./scripts/test-git.mjs", "./scripts/test-env.mjs", "./scripts/test-timeout.mjs"]

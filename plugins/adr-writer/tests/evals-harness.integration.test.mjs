@@ -3,12 +3,13 @@
 // measured separately by live LLM evaluations.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import {
   scratchDirs,
+  removeScratch,
   scratch,
   PLUGIN_ROOT,
   built,
@@ -18,9 +19,7 @@ import {
   assertShippedPrompt,
 } from "./evals-harness-helpers.mjs";
 
-after(() => {
-  for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true });
-});
+after(removeScratch);
 
 /** `runOnce` for these tests: its fixture folder joins the ones removed at the end. */
 async function runScenario(...args) {

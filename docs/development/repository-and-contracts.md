@@ -12,7 +12,7 @@ refer to the repository root unless a different base is stated.
 └── marketplace.json      # Codex marketplace manifest
 package.json              # Private workspace root (prettier/husky/lint-staged); version pinned 0.0.0
 bun.lock                  # Bun lockfile (workspace: plugins/alps-writer)
-bunfig.toml               # Bun runs package bins; bun test preloads (git shim, test environment)
+bunfig.toml               # Bun runs package bins; bun test preloads (git shim, test environment, test timeout)
 stubs/                    # Empty stand-ins for dependencies' unused packages (see //overrides)
 .github/workflows/
 ├── ci.yaml               # Bun test/build/runtime jobs + dist-drift gate; a main push reuses its PR's pass

@@ -1,6 +1,6 @@
 // Fixtures that evals-harness.test.mjs and evals-harness.integration.test.mjs share.
 import assert from "node:assert/strict";
-import { readdirSync, mkdtempSync } from "node:fs";
+import { readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,15 @@ export const EVALS = path.join(PLUGIN_ROOT, "evals");
 // Each scenario is built once per file: the tests that read its prompt or its
 // fixture share that build instead of rebuilding the same files.
 export const builds = new Map();
+
+// Remove every fixture directory and forget the builds that point into them. One
+// `bun test` process loads this module once for both harness files, so a file that
+// only deleted the directories would leave the other with cached builds whose
+// folders are gone.
+export function removeScratch() {
+  for (const dir of scratchDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  builds.clear();
+}
 
 export function built(file) {
   if (!builds.has(file))
