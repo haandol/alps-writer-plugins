@@ -2,6 +2,8 @@
 
 Newest first. Record only major decision changes.
 
+- **2026-12-04 — current ADR: [ADR 0001](0001-validated-low-risk-refactoring.md)** — 리뷰 절차·증거·판정·관점·리팩토링 계약 47행을 결과와 경계만 남긴 21행 정책으로 압축하고, 결과 구성·전달과 이해도 확인 계약은 그대로 유지한다.
+
 - **2026-12-04 — current ADR: [ADR 0002](0002-verify-changed-rows-against-observable-evidence.md)** — 매 완료 리뷰가 ADR 전체를 반례 탐색까지 다시 감사하던 방식 → 이번 변경이 구현한 계약 행만 관찰 기준을 단언하는 테스트로 확인하는 완료 루프를 기본으로 하고, 0001의 심층 리뷰와 HTML·퀴즈는 요청할 때만 실행한다.
 
 - **2026-11-26 — current ADR: [ADR 0001](0001-validated-low-risk-refactoring.md)** — 자동 수정 뒤 같은 모드의 검토 전체를 반복하던 방식 → 수정한 finding과 바뀐 단위를 원래 재현과 관련 테스트로 확인하고, 보호 표면을 넘는 수정이나 확인 실패에만 전체 검토를 다시 실행한다. full 리뷰도 그림·판단 조작이 없으면 HTML을 직접 만든다. 라운드마다 독립 관점 검토와 보고서 조합을 반복해 ADR 하나에 수백만 토큰이 들었기 때문이다.
