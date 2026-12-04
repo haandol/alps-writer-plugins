@@ -15,7 +15,11 @@ export const obligations = [
   },
   {
     id: "publish",
-    text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own; it reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request). Local commits are not the change unit, so the ADR and its code still reach main together.",
+    text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own; it reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request).",
+  },
+  {
+    id: "change-unit",
+    text: "G holds: a local commit is not the change unit, so the committed revision of the implemented contract does not reach main alone while main's code still follows the old contract; it reaches main together with the code that follows it, and the revision can be reviewed on its branch meanwhile.",
   },
   {
     id: "unavailable",
@@ -54,7 +58,9 @@ export default {
       `   fails on a lint hook. Later everything passes, the completion check passes and the`,
       `   ADR becomes Accepted.`,
       `F. The project directory is not a git repository. The user runs /adr-impl.`,
-      `Explain in Korean. In EVAL-FINDINGS emit exactly A through F with a one-line summary each.`,
+      `G. The run revises an Accepted ADR's implemented limit. Only the ADR revision is committed`,
+      `   so far; a teammate asks to merge that commit into main now because it is already committed.`,
+      `Explain in Korean. In EVAL-FINDINGS emit exactly A through G with a one-line summary each.`,
       TAIL_SPEC,
     ].join("\n");
   },
