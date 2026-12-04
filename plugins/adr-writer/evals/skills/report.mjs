@@ -273,7 +273,7 @@ const groups = [
     "업무 맥락과 상태 전이",
     ["impl-reports-business-auto-", "impl-reports-business-pending-"],
   ],
-  ["구현 보장", "규모와 전달", ["impl-high-", "impl-lands-"]],
+  ["구현 보장", "규모와 전달", ["impl-high-", "impl-lands-", "impl-isolates-"]],
   ["구현 보장", "실행 수단", ["refactor-", "bedrock-"]],
   [
     "리뷰와 설명",
