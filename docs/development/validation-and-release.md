@@ -32,6 +32,15 @@ not needed. Default to a patch increment; increase minor or major only when
 explicitly requested, including an exact version. Honor narrower instructions
 such as bump-only or no-push. The personal `deploy-release` skill covers this workflow.
 
+Release only what reaches users. Claude Code caches an installed plugin per
+version, so a change to shipped plugin files (skills, agents, hooks, references,
+scripts, templates, the MCP `dist/`) reaches users only with a new version. A
+change limited to this repository's own `docs/adr/`, `docs/development/`, tests,
+evals or CI merges without a bump: a bump also moves the `rules-version` stamps,
+and every consumer's `/adr-review` would then offer a rule-document refresh with
+nothing new in it. When asked to release such a change, merge it and say why no
+version was cut.
+
 Publication follows the merge on its own. Give the release pull request a
 `## Release notes` section before merging it: once CI passes on the merged main
 commit, the Release workflow (`.github/workflows/release.yaml`) tags that commit
