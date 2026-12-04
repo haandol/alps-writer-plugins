@@ -14,7 +14,7 @@ Create `review-baseline.md` from:
 - the pre-implementation approval summary supplied by `/adr-impl`, when available
 - a regeneration checklist marking where each contract is stated in the ADR
 - the implementation-independent observable evidence recorded for each contract row
-- the targeted test results already observed on the reviewed tree, one entry per test file with its command, pass/fail counts and the files it exercises, so each perspective can cite or reuse them instead of rerunning a suite whose log does not name its files
+- the targeted test results already observed on the reviewed tree, one entry per test file with its command, pass/fail counts, the files it exercises and their `review-changes.mjs --fingerprint`, so each perspective can cite or reuse them instead of rerunning a suite whose log does not name its files
 - the business context checked for the feature, so the perspectives do not query the model again
 
 Reconcile the row list with the entire ADR, including Purpose and guarantees in

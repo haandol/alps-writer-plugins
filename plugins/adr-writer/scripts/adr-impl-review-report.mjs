@@ -180,6 +180,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   renderQuestion as comprehensionQuestionCard,
   quizLabels,
@@ -246,7 +247,7 @@ function inlineScriptJson(value) {
   });
 }
 
-const UI = {
+export const UI = {
   en: {
     title: "ADR implementation review",
     toc: "Contents",
@@ -659,7 +660,7 @@ function renderMarkdown(source, ui) {
 }
 
 /** Keep current failure evidence separate from the outcome and future verification needed to finish. */
-function normalizeFindings(data, ui) {
+export function normalizeFindings(data, ui) {
   const findings = Array.isArray(data.findings) ? data.findings : [];
   const requirements = new Map(
     (Array.isArray(data.contractCoverage) ? data.contractCoverage : [])
@@ -1876,4 +1877,5 @@ function main() {
   process.stdout.write(`wrote ${outPath}\n`);
 }
 
-main();
+// Imported for its shared finding wording; run only as a command.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

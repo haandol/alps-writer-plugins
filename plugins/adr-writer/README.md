@@ -422,3 +422,9 @@ evidence without Container/Component zooms. After materialization,
 plain standard reports directly through the shared article layout. Selected
 diagrams, quizzes, human-decision controls or broader explanation hierarchies use
 the rich composition route. Both routes preserve the native evidence and PASS gates.
+
+Implementation, review and repair pass each test run with
+`review-changes.mjs --fingerprint`, a content fingerprint of the paths it
+exercised, so a later step reruns only what changed. `adr-structure-lint` warns
+with `requirement-contract-missing` when an ADR has no `### Requirement contract`
+heading, because the review can then extract only its Decision row.

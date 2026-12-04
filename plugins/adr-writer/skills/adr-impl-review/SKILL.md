@@ -121,7 +121,7 @@ change-focused necessity pass. It is never the ceiling of the implementation rev
 
 Independently build the **complete implementation scope** for the selected ADR:
 
-1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path> --compact` once and pass its ordered `D0`/`R1..Rn` IDs and labels to every perspective as the ledger skeleton; each perspective reads the rows themselves in the full ADR.
+1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path> --compact` once and pass its ordered `D0`/`R1..Rn` IDs and labels to every perspective as the ledger skeleton; each perspective reads the rows themselves in the full ADR. A `requirement-contract-missing` warning means the rows sit under another heading: within `/adr-impl`, move them under `### Requirement contract` through the owning ADR edit (presentation only) before reviewing; a standalone review records the limit.
 2. Extract domain terms, behaviors, states, boundaries, providers, and failure
    results from each row.
 3. Search the repository from those terms, open the actual code, and trace
@@ -161,6 +161,10 @@ project, with Git exclusion verified before writing artifacts. Pass its absolute
 path to every agent that follows. Record the review start time when this directory
 is created. The final artifact records the selected mode and rationale,
 `metrics.startedAt`, per-perspective finding counts, and executed test-command count; the materializer computes the unverified-risk count, completion time and elapsed seconds.
+
+Record `bun ${CLAUDE_PLUGIN_ROOT}/scripts/review-changes.mjs --fingerprint` with
+the directory and give every perspective, in either mode, each observed test run
+with the fingerprint of the paths it exercised; evidence synthesis owns its reuse.
 
 ### 1.1 Select the review mode
 

@@ -853,6 +853,18 @@ test("no report-writer copy reads past sessions or stores a reader profile", () 
   }
 });
 
+test("no plugin guidance still points at the retired reader profile", () => {
+  for (const tree of [
+    "plugins/adr-writer/references",
+    "plugins/adr-writer/agents",
+    "plugins/adr-writer/skills",
+    "plugins/ontology-writer/references",
+    "plugins/ontology-writer/skills",
+  ])
+    for (const file of treeFiles(tree).filter((name) => name.endsWith(".md")))
+      assert.doesNotMatch(read(file), /reader[- ]profile/i, `${file}: retired reader profile`);
+});
+
 test("reports default to the beginner level within the three quiz levels", async () => {
   const { questionLimit } = await import("../skills/report-writer/scripts/comprehension.mjs");
   for (const tree of REPORT_TREES) {

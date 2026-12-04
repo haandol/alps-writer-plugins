@@ -15,7 +15,9 @@ Use execution evidence from this task or a final result explicitly supplied as i
 When reusing a prior execution, its verified clean Git commit and relevant
 source, test and configuration paths can be recorded with its existing test
 evidence. Compare with `scripts/review-changes.mjs <commit-id> <path>...`,
-including owning directories for new files. Reuse only evidence whose
+including owning directories for new files. Within this task, an unchanged
+`review-changes.mjs --fingerprint` of the paths a run exercised shows that it
+still applies to the reviewed tree. Reuse only evidence whose
 intent, dependencies, inputs, and environment still match. A clean tree or an
 ADR's Status date alone never supplies a result.
 

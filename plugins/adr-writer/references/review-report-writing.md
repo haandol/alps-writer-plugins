@@ -10,8 +10,8 @@ plain language, mechanical writing patterns, diagrams, layout and delivery.
 The owning review controls scope, verdicts, evidence, edit permission and native
 schemas. A flat audit export is supporting input, not the final human report.
 Keep source artifacts complete. Write a concise tutorial or senior review comment
-at the depth requested by the audience or indicated by the applicable reader
-profile. For a junior developer seeing the subject for the first time,
+at the depth the current request names; without one, write for a junior
+developer seeing the subject for the first time. For that reader,
 introduce the affected behavior before its implementation terms. For an
 experienced reader, focus on the conditions and evidence that determine the
 verdict. Use continuous essay paragraphs before detailed evidence.

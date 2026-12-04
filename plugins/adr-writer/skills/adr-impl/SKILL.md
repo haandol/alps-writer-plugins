@@ -92,7 +92,7 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
      Compound rows require all clauses and relevant counterexamples; a test name,
      green suite or line coverage does not establish completion. Preserve missing
      evidence and test gaps for repair before the completion gate.
-   - Run each Implementation Hill's targeted ideal case and relevant counterexample and record the command and observed result. Independent work may continue while verification runs. After every Hill has verified results, run the project's full test command.
+   - Run each Implementation Hill's targeted ideal case and relevant counterexample and record the command and observed result. Independent work may continue while verification runs. After every Hill has verified results, run the project's full test command once per tree and record its result with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/review-changes.mjs --fingerprint`; later steps reuse it while the fingerprint is unchanged.
    - Find the project's test command in `AGENTS.md` or `package.json`; the full run above satisfies this check.
    - Apply the ideal-case, relevant-edge, test-naming, and missing-test-path rules from `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md`.
    - If tests fail, do not move on to step 6 — if it is an implementation bug go back to step 4; if the ADR made the wrong decision, fix the ADR first and then go back to step 4.

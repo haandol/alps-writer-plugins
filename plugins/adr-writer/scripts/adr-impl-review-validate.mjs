@@ -124,24 +124,37 @@ function rawSectionBody(source, headingText) {
   return body.join("\n").trim();
 }
 
+// Lines that start another block and so end a bullet's lazy continuation.
+const BLOCK_START = /^(?:#{1,6}\s|\d+[.)]\s|>|<!--|```|~~~)/;
+
 function topLevelBullets(source) {
   const bullets = [];
   let current = null;
+  let blank = false;
   for (const line of source.split(/\r?\n/)) {
     const bullet = line.match(/^[-*]\s+(.+)$/);
     if (bullet) {
       if (current) bullets.push(current);
       current = bullet[1].trim();
+      blank = false;
       continue;
     }
-    if (current && /^\s{2,}\S/.test(line)) {
+    if (!line.trim()) {
+      blank = true;
+      continue;
+    }
+    // An indented line continues the item; so does an unindented one directly
+    // after it (a CommonMark lazy continuation line), unless it starts a block.
+    if (current && (/^\s{2,}\S/.test(line) || (!blank && !BLOCK_START.test(line.trim())))) {
       current += ` ${line.trim()}`;
+      blank = false;
       continue;
     }
-    if (current && line.trim()) {
+    if (current) {
       bullets.push(current);
       current = null;
     }
+    blank = false;
   }
   if (current) bullets.push(current);
   return bullets;
@@ -225,16 +238,34 @@ export function expectedContractRows(artifactDir, adrValue, errors) {
     errors.push(`cannot read the ADR at ${adrPath}: ${error.message}`);
     return [];
   }
-  const decision = sectionBody(source, /^## Decision\s*$/i, /^##\s+/);
-  const decisionCore = decision.split(/^###\s+/m)[0].trim();
-  if (!decisionCore) {
+  return contractRowsFromSource(source, errors);
+}
+
+const REQUIREMENT_CONTRACT_HEADING = /^### Requirement contract\s*$/i;
+
+/** The Decision section's own text, before its first subsection. */
+function decisionCoreText(source) {
+  return sectionBody(source, /^## Decision\s*$/i, /^##\s+/)
+    .split(/^###\s+/m)[0]
+    .trim();
+}
+
+/** Whether the ADR keeps its requirement rows under the heading the extractor reads. */
+export function hasRequirementContractHeading(source) {
+  return stripFencedBlocks(source)
+    .split(/\r?\n/)
+    .some((line) => REQUIREMENT_CONTRACT_HEADING.test(line));
+}
+
+/** `D0` for the Decision, then `R1..Rn` from `### Requirement contract` in source order. */
+export function contractRowsFromSource(source, errors) {
+  if (!decisionCoreText(source)) {
     errors.push("ADR Decision section must contain reviewable text");
     return [];
   }
-
   const requirementContract = sectionBody(
     source,
-    /^### Requirement contract\s*$/i,
+    REQUIREMENT_CONTRACT_HEADING,
     /^### (?!#)|^##\s+/,
   );
   return [
@@ -245,6 +276,13 @@ export function expectedContractRows(artifactDir, adrValue, errors) {
     })),
   ];
 }
+
+/** The stderr warning printed when only `D0` can be extracted for that reason. */
+export const MISSING_CONTRACT_HEADING_WARNING =
+  "warning: requirement-contract-missing — no `### Requirement contract` heading, so only D0 was extracted. " +
+  "Requirement rows written under another heading are not tracked one by one, and the review would have to " +
+  "expand the whole ADR into obligations. Move the rows under `### Requirement contract` (a presentation-only " +
+  "ADR edit through the owning ADR workflow) before reviewing; a report-only review records this limit instead.";
 
 /** The longest label a compact contract row keeps of its requirement. */
 const COMPACT_LABEL_CHARS = 80;
@@ -898,6 +936,13 @@ function validatePass(data, errors) {
   if (data.metrics?.unverifiedRiskCount > 0) {
     errors.push("PASS cannot contain an Unverified risk");
   }
+  // A row whose only test record is "NOT RUN" has no executed evidence, so it cannot
+  // be part of a PASS even when the optional metrics block is absent.
+  for (const row of data.contractCoverage)
+    if (typeof row?.tests === "string" && /^\s*NOT RUN\b/i.test(row.tests))
+      errors.push(
+        `PASS requires an executed test for ${row.contractId}; its tests field records only NOT RUN — run the check or report the row UNVERIFIED`,
+      );
 
   const blocking = data.findings.filter(
     (finding) =>
@@ -1288,6 +1333,11 @@ function main() {
     if (process.argv.length !== (compact ? 5 : 4)) usage();
     const errors = [];
     const rows = expectedContractRows(process.cwd(), process.argv[3], errors);
+    if (!errors.length && rows.length === 1) {
+      const source = readFileSync(resolveAdrPath(process.cwd(), process.argv[3]), "utf8");
+      if (!hasRequirementContractHeading(source))
+        process.stderr.write(`${MISSING_CONTRACT_HEADING_WARNING}\n`);
+    }
     if (errors.length) {
       process.stderr.write(errors.join("\n") + "\n");
       process.exitCode = 1;

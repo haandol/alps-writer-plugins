@@ -162,10 +162,6 @@ function diagramSources(doc) {
 }
 
 /**
- * Validate observable hierarchy and coverage, never claim to grade prose quality.
- * `requireQuiz` enforces the HTML report's mandatory quiz; the CLI sets it for HTML output only.
- */
-/**
  * Why a local evidence source does not name an existing file or directory from the
  * delivered report's directory, or null. URLs and fragments are checked elsewhere.
  */
@@ -185,6 +181,12 @@ function unresolvedLocalSource(source, baseDir) {
   return candidates.some((f) => existsSync(f)) ? null : candidates[0];
 }
 
+/**
+ * Validate observable hierarchy and coverage, never claim to grade prose quality.
+ * `requireQuiz` enforces the HTML report's mandatory quiz; the CLI sets it for HTML output only.
+ * `baseDir`, when given, is the delivered report's directory: every local evidence source
+ * must name an existing file or directory relative to it.
+ */
 export function validateReport(
   doc,
   { requireQuiz = false, requireOpening = false, baseDir = null } = {},
@@ -413,6 +415,9 @@ const labels = {
     diagramScroll: "다이어그램이 화면보다 넓으면 가로로 스크롤해 전체를 확인하세요.",
   },
 };
+/** Escaped text whose `backtick` spans become inline code elements. */
+const inline = (value) => esc(value).replace(/`([^`\n]+)`/g, "<code>$1</code>");
+
 /** Render prose and the author's chosen blocks; every value is escaped text. */
 const paragraphs = (items) =>
   (items ?? [])
@@ -420,15 +425,15 @@ const paragraphs = (items) =>
       if (typeof item === "string")
         return item
           .split(/\n\s*\n/)
-          .map((p) => `<p>${esc(p)}</p>`)
+          .map((p) => `<p>${inline(p)}</p>`)
           .join("");
       if (item.table) {
         const { caption, headers, rows } = item.table;
-        return `<div class="table-wrap" role="region" tabindex="0"${caption ? ` aria-label="${esc(caption)}"` : ""}><table>${caption ? `<caption>${esc(caption)}</caption>` : ""}<thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${esc(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+        return `<div class="table-wrap" role="region" tabindex="0"${caption ? ` aria-label="${esc(caption)}"` : ""}><table>${caption ? `<caption>${esc(caption)}</caption>` : ""}<thead><tr>${headers.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
       }
       if (item.list) {
         const tag = item.list.ordered ? "ol" : "ul";
-        return `<${tag} class="body-list">${item.list.items.map((text) => `<li>${esc(text)}</li>`).join("")}</${tag}>`;
+        return `<${tag} class="body-list">${item.list.items.map((text) => `<li>${inline(text)}</li>`).join("")}</${tag}>`;
       }
       return `<pre class="body-code"><code${item.code.language ? ` data-language="${esc(item.code.language)}"` : ""}>${esc(item.code.text)}</code></pre>`;
     })

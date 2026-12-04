@@ -480,7 +480,9 @@ if [ "$RUN_CODE" -eq 1 ]; then
   # flat one-segment form ("ADR auth/0002"). Without it, check (a) would be
   # strictly weaker than the rollup checks (c)/(d), which already match the
   # two-segment text form the plugin emits today.
-  raw="$(scan_tree "ADR [A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?/[0-9]{4}|${ADR_DIR}/[A-Za-z0-9_-]+|ADR_REF")"; rc=$?
+  # The bare numbered forms ("// ADR-0001", "ADR 0001", "ADR_0001") carry an ADR
+  # ID just the same, so they are references too.
+  raw="$(scan_tree "ADR [A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)?/[0-9]{4}|ADR[-_ ]?[0-9]{4}([^0-9]|$)|${ADR_DIR}/[A-Za-z0-9_-]+|ADR_REF")"; rc=$?
   check_grep_rc "$rc" "check (a) code→ADR scan"
   # Drop hits whose FILE lives under the ADR dir (legit ADR↔ADR Related links).
   # Hits arrive as "<path>:<lineno>:<content>" — "./"-prefixed on the fallback
