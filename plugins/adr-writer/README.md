@@ -104,6 +104,8 @@ Status behavior stay the same.
 
 When an approved ADR revision is unchanged, `/adr-impl` presents a non-blocking plan at every comprehension score. High load can prompt useful split guidance; only a requested split review or a material contract, ownership, publishing or safety choice pauses dependent work. Independent Hills may progress while another verifies. Actual prerequisites, shared-resource conflicts and final verification remain required.
 
+Started on the default branch, `/adr-impl` works in a new branch's own worktree; on any other branch it continues in place, and it asks once before touching uncommitted changes. It commits each verified logical unit (ADR revision, Hill, refactor pass, Status transition) locally and leaves push, pull request, merge and cleanup to you, reporting the branch, worktree and commits at the end.
+
 Every named function or method created or materially changed for ADR behavior uses the repository's language-standard documentation form, such as GoDoc or a Python docstring. The comment explains why the function exists and how it enforces the behavior, reusing contract vocabulary for searchability without citing an ADR number, path, link, or source label. Every implemented behavior also receives an ideal-case test and its relevant edge cases; happy-path-only coverage cannot complete the cycle.
 
 **Standalone**: adr-writer requires no ALPS PRD and never references the `alps-writer` plugin. ADRs are its first-class artifact; code is implemented from ADRs. `docs/adr/.mapping.json` (the ADR index) stores no PRD reference. The ADR ↔ code link is not stored anywhere — an agent finds the code an ADR governs by reading the ADR and searching the repo, so refactors never churn a stored mapping.
