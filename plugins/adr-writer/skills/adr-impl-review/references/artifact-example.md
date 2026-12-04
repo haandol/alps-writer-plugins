@@ -1,10 +1,9 @@
 # Implementation review artifact example
 
-Read only when a worked serialization example is useful. This abbreviated
-payload illustrates field families; it is not a complete, validator-ready review.
-Use [the native schema](artifact-schema.md) and the reviewed evidence for every
-actual row, required artifact and optional field. Quiz fields apply only when
-[quiz artifacts](quiz-artifact.md) are included.
+An abbreviated payload showing the field families, for when a worked example
+helps. It is not a validator-ready review: [the native schema](artifact-schema.md)
+and the reviewed evidence decide every actual row and field. Quiz fields follow
+[quiz artifacts](quiz-artifact.md).
 
 ```json
 {

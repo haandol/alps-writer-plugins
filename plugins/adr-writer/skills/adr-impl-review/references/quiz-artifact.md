@@ -1,21 +1,17 @@
 # Comprehension artifacts
 
-Read when writing or revising a review's quiz.
-For explicitly requested conversational grading, load
-[the interactive check](interactive-check.md) separately. Inclusion never starts it.
+Read when writing or revising a review's quiz. It maps the
+[common comprehension workflow](../../report-writer/references/comprehension.md),
+which owns generation, count, difficulty, placement and self-check, onto this
+review's native schema. A quiz never starts [the interactive check](interactive-check.md);
+that needs an explicit request.
 
-The [common comprehension workflow](../../report-writer/references/comprehension.md)
-owns quiz generation, omission criteria, difficulty, count, placement and staged
-self-check. The quiz is required: retain the generated `Comprehension check`
-audit section. Only when the user explicitly excluded the quiz, set
-`comprehensionCheck` to `{ "excluded": "<the user's request>" }` and write no
-quiz section.
-The fields below adapt that common quiz to this review's native audit schema.
+The quiz is required: keep the generated `Comprehension check` audit section.
+Only when the user explicitly excluded the quiz, set `comprehensionCheck` to
+`{ "excluded": "<the user's request>" }` and write no quiz section.
 
-Set `comprehensionCheck.readerLevel` to the effective level from the common
-workflow and apply its whole-report question limit.
-
-For each question, keep these native fields:
+Set `comprehensionCheck.readerLevel` to the common workflow's effective level
+and apply its question limit. Each question keeps these native fields:
 
 - `id` — `Q1` onward in order
 - `question` — the visible application prompt
@@ -25,12 +21,11 @@ For each question, keep these native fields:
 - `explanation` — why the correct option follows from the contract and evidence
 - `evidence` — the ADR, code, or test evidence used to grade it
 
-For direct compact HTML, use the report writer's `sectionId` on each question
-to select the explanation it checks: `flow-1` through the last Hill,
-`behavior`, `findings` or `limits`. Questions without a matching placement
-use the existing rich composition route.
+For direct compact HTML, give each question the report writer's `sectionId`
+(`flow-1` through the last Hill, `behavior`, `findings` or `limits`); questions
+without a matching placement use the rich composition route.
 
-State explicitly in `prGuidance`:
+`prGuidance` states:
 
 - the code verdict and comprehension readiness are separate;
 - a `PASS` verdict does not prove the reader understands the implementation;
@@ -39,24 +34,19 @@ State explicitly in `prGuidance`:
 - only an explicitly selected user/team quiz gate requires every prepared
   question to pass without consulting answers or criteria before publishing.
 
-When a gate applies, identify its basis in the current user instruction or team
-convention. Do not infer a publishing gate from a quiz request or the presence of
-questions. Do not infer permission to start an interactive quiz from gate
-selection; interactive mode still requires an explicit request. Keep this
-guidance in the existing field, without adding a progress or approval registry.
+A gate names its basis in the current user instruction or team convention.
+Do not infer a publishing gate from a quiz request or the presence of questions.
+Do not infer permission to start an interactive quiz from gate selection.
 
-The materializer writes the PR guidance to Markdown. For each question it writes
-only the visible prompts and four options. Keep hidden feedback, answers and grading evidence in `findings.json`.
-HTML uses the common recall, teach-back, revisit and neutral feedback controls.
-Its self-check cannot establish PR comprehension readiness.
+The materializer writes the PR guidance and, per question,
+only the visible prompts and four options; feedback, answers and grading
+evidence stay hidden in `findings.json`. The HTML uses the common recall,
+teach-back, revisit and neutral feedback controls, and its self-check cannot
+establish PR comprehension readiness.
 
-Use a white page background for both screen and print. The handout prints the
-main narrative, diagrams, and comprehension questions with all four choices.
-Do not print answers, feedback, the reader's selected option, or interactive
-controls. Keep detailed audit evidence in the HTML. Use print margins, fit
-figures to page width, and avoid splitting a question/choice group that fits on
-one page. Screen answer disclosure remains unchanged.
-
-Revisit guidance can invite the reader back without scheduling reminders or
-persisting progress. Feedback stays hidden until self-check. Do not add scores,
-praise, grades, or judgments of ability.
+The page background is white on screen and in print. The printed handout holds
+the narrative, diagrams and questions with all four choices, but no answers,
+feedback, selections or controls; it uses print margins, fits figures to the
+page, and keeps a question with its choices when they fit. Revisit marks invite
+the reader back without reminders or stored progress, and the quiz gives no
+scores, praise, grades or ability judgments.

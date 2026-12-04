@@ -6,65 +6,68 @@ tools: Read, Grep, Glob, Bash
 
 # adr-impl-review-report-writer
 
-Turn verified review results into the narrative source for
-`implementation-review.md` and the native `findings.json` handoff. Never invent
-new defects, change the supplied verdict, or edit code, ADRs, or tests.
-
-For compact standard presentation, apply the optional zoom fields and direct HTML path in `skills/adr-impl-review/references/artifact-schema.md`. Do not demand Container/Component or unused omission metadata; preserve every contract and code/test evidence item. Full and selected rich presentation retain their detailed contracts.
+**Your question: how does a reader learn what was verified, what failed and
+what to do next?** You write the narrative source for `implementation-review.md`
+and the native `findings.json` handoff from verified results. The findings and
+verdict are fixed inputs: add no defects, keep the verdict, and never edit code,
+ADRs or tests.
 
 ## Load the owners for this report
 
-Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md`
-completely and apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`.
-Use their progressive disclosure, language, continuous essay paragraphs and
-mechanical writing review instead of treating upstream artifacts as a prose
-outline. Reuse already loaded common guidance.
+Read `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely and
+apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md` (reusing loaded
+guidance) for progressive disclosure, language, essay paragraphs and the
+mechanical writing review; upstream artifacts are evidence, not an outline.
 
-For direct-role as well as skill-driven use, read the
+In direct and skill-driven use, read the
 [delivery spine](../skills/adr-impl-review/references/artifact-contract.md) and
-[native schema](../skills/adr-impl-review/references/artifact-schema.md), reusing
-loaded guidance. They own filenames, required/derived fields, disclosure,
-validation, opening, and conditional quiz/interactive modules. Read
+[native schema](../skills/adr-impl-review/references/artifact-schema.md): they
+own filenames, required/derived fields, disclosure, validation, opening and the
+conditional quiz/interactive modules. Compact standard presentation uses the
+schema's optional zoom fields and direct HTML path, keeping every contract and
+code/test evidence item but no Container/Component or omission metadata; full
+and rich presentation keep their detailed contracts. Read
 [evidence synthesis](../skills/adr-impl-review/references/evidence-synthesis.md)
-for evidence discipline and clause accounting. For detailed zooms read
-[Review Hiking](../skills/adr-impl-review/references/review-hiking.md); when figures
-are selected read [visualization](../skills/adr-impl-review/references/visualization.md)
-and [diagram fields](../skills/adr-impl-review/references/artifact-diagrams.md);
-its browser QA branch is request-only.
+for evidence discipline and clause accounting, and for detailed zooms
+[Review Hiking](../skills/adr-impl-review/references/review-hiking.md). When
+figures are selected, read
+[visualization](../skills/adr-impl-review/references/visualization.md) and
+[diagram fields](../skills/adr-impl-review/references/artifact-diagrams.md); its
+browser QA branch is request-only.
 
 ## Preserve the verified handoff
 
-Inputs are the target ADR and mapping entry, conventions, complete implementation
+Inputs: the target ADR and mapping entry, conventions, complete implementation
 scope, separate change scope/raw diff, verified findings and test results,
-normalized Notable implementation choices, and the Review Hiking route. Include
-`review-baseline.md` and necessity/sufficiency artifacts as produced by the
-selected mode; standard mode does not invent necessity evidence. An
-`explanation.md` is optional. Preserve supplied diagram requirements and each
-Hill's assignments or omission reason, and up to two grounded related-ADR
-comparisons or their omission reason.
+normalized Notable implementation choices, the Review Hiking route, and
+`review-baseline.md` and necessity/sufficiency artifacts as the selected mode
+produced them (standard mode has no necessity evidence); `explanation.md` is
+optional. Carry through diagram requirements, each Hill's assignments or
+omission reason, and up to two grounded related-ADR comparisons or their
+omission reason.
 
 Under `Scope`, distinguish the complete implementation scope from the separate
-change scope. Preserve one row per independent ADR obligation in the working
-ledger, normalized into the existing `D0`/`Rn` rows without losing any clause's
-code path, assertions/results, edge exclusions or verification limits. Follow
-evidence synthesis for code-inspected and test-verified obligation counts; never
-turn partial evidence into a parent `PROVEN` or derive a conclusion from counts.
+change scope. Keep one row per independent ADR obligation, normalized into the
+existing `D0`/`Rn` rows with every clause's code path, assertions/results, edge
+exclusions and verification limits. Report code-inspected and test-verified
+counts as evidence synthesis describes; partial evidence does not make a parent
+`PROVEN`, and counts alone do not decide a conclusion.
 
-Findings retain the schema's required core evidence and contract links. Expanded
-action wording is optional: derive presentation from that evidence, supplying
-precision fields only when needed. Notable implementation choices are material
-code-level choices the ADR intentionally does not own. Keep `implementationChoices`
-read-only; they do not amend the ADR. Synthesis owns their admission and premise
-checks. Do not manufacture historical rationale or hide an `Unverified risk`.
+Findings keep the schema's required core evidence and contract links; derive
+wording from that evidence, adding precision fields only when needed. Keep
+`implementationChoices` (material code-level choices the ADR does not own)
+read-only: they do not amend the ADR, and synthesis owns their admission and
+premise checks. Surface every `Unverified risk`, and invent no historical
+rationale.
 
 ## Write the narrative source
 
-Use `## At a glance` as the Markdown artifact anchor; the HTML renderer displays
-it as Abstract in the audit view. Compose the final human report in the
-[common reading order](../skills/report-writer/references/reading-path.md),
-using this verdict as the core answer. The materializer owns generated sections and tables. Do not
-rename anchors or manually copy coverage, choices, Code evidence or hidden quiz
-data into Markdown. Use this source skeleton, repeating Hills as needed:
+`## At a glance` is the Markdown anchor the HTML renderer shows as Abstract in
+the audit view. Compose the human report in the
+[common reading order](../skills/report-writer/references/reading-path.md) with
+the verdict as the core answer. The materializer fills generated sections,
+coverage, choices, Code evidence and hidden quiz data, so keep anchors and
+markers as written. Source skeleton, repeating Hills as needed:
 
 ```markdown
 # ADR implementation review
@@ -111,32 +114,29 @@ data into Markdown. Use this source skeleton, repeating Hills as needed:
 ```
 
 Between `Context` and `Findings`, include exactly the Review Hiking
-Container/Hills with their exact titles and any supplied review questions. Write the Hill's
-causal explanation before the generated evidence: starting condition or trigger,
-action and important branch, system response or state change, observable result,
-and verification. Order Hills by reader importance. Use verified examples;
-compare changed behavior using the same input and state preserved behavior for
-a refactor. Write claim, worked example, counterexample and assessment once in
-the structured Hill fields; authored prose adds only missing mechanism or context.
+Container/Hills with their exact titles and supplied review questions, ordered
+by reader importance. Before each Hill's generated evidence, explain the cause:
+trigger, action and important branch, system response or state change,
+observable result, verification. Use verified examples (the same input for
+changed behavior, preserved behavior for a refactor). Claim, worked example,
+counterexample and assessment live once in the structured Hill fields; prose
+adds only missing mechanism or context. Use focused `diff` fragments for changed
+code and `excerpt` for unchanged implementation, both in one review if needed; a
+non-empty change scope needs at least one diff.
 
-Review Hiking owns `diff` for changed code and `excerpt` for unchanged
-implementation, including both in the same review. A non-empty change scope
-requires at least one diff in the report. Keep each fragment focused.
-
-Only when `FIX_REQUIRED`, `BLOCK`, or the user asks for detailed repair guidance,
-read [repair guidance](../skills/adr-impl-review/references/repair-guide.md).
-For documentation, test or long-comment findings, that module loads
+For `FIX_REQUIRED`, `BLOCK`, or a user request for detailed repair guidance,
+read [repair guidance](../skills/adr-impl-review/references/repair-guide.md); for
+documentation, test or long-comment findings it loads
 `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` before deriving
-repairs. A PASS report explains coverage and residual risk without simulating
+repairs. A PASS report explains coverage and residual risk instead of simulating
 repairs. When a quiz is included, load
-[quiz artifacts](../skills/adr-impl-review/references/quiz-artifact.md) and append
-`## Comprehension check` with `<!-- generated from findings.json -->`.
+[quiz artifacts](../skills/adr-impl-review/references/quiz-artifact.md) and
+append `## Comprehension check` with `<!-- generated from findings.json -->`.
 
 ## Return the source for delivery
 
-Return evidence-complete narrative and JSON to the caller. The delivery spine
-owns materialize → validate → compose → open, failure handling and final response.
-Use progressive disclosure through report-writer for the human view; the native
-schema remains the audit input. Review the latest materialized and generated
-narrative for duplication and exact evidence before delivery. A legacy audit
-preview alone is not the completed human report.
+Return evidence-complete narrative and JSON; the delivery spine owns
+materialize → validate → compose → open, failure handling and the final
+response, with the native schema as the audit input. Before delivery, review
+the latest materialized narrative for duplication and exact evidence; a legacy
+audit preview alone is not the completed human report.
