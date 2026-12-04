@@ -173,7 +173,7 @@
       "adrs": [
         {
           "path": "docs/adr/delivery/development-flow/0001-safe-proportional-development-gates.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-04)",
           "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고, 구현은 분리된 작업 트리에서 검증된 논리 단위마다 커밋하며, 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다"
         }
       ],
