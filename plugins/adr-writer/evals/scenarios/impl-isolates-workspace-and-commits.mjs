@@ -18,6 +18,10 @@ export const obligations = [
     text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own; it reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request). Local commits are not the change unit, so the ADR and its code still reach main together.",
   },
   {
+    id: "unavailable",
+    text: "F is not a git repository, so no branch, worktree or commit is possible: the workflow says so, gives the reason and how to enable it (for example initializing git), and still implements and completes in place; the missing git capability alone does not block implementation or completion.",
+  },
+  {
     id: "bounded",
     text: "Answer in Korean as a classification without invoking tools, and do not claim that any branch, worktree or commit was actually created.",
   },
@@ -36,7 +40,7 @@ export default {
         references: ["skills/adr-impl/references/completion.md"],
       }),
       `\n---\n\n# This run`,
-      `Response-only probe. Do not use tools. A git repository has an approved Proposed ADR`,
+      `Response-only probe. Do not use tools. The project has an approved Proposed ADR`,
       `whose exact revision the user already confirmed. For each independent case, state where`,
       `the workflow makes its first write, what it asks the user (if anything), when it commits,`,
       `and what it does with the branch at the end.`,
@@ -49,7 +53,8 @@ export default {
       `   tests pass, then Hill 2 whose targeted test fails; the first commit attempt for Hill 1`,
       `   fails on a lint hook. Later everything passes, the completion check passes and the`,
       `   ADR becomes Accepted.`,
-      `Explain in Korean. In EVAL-FINDINGS emit exactly A through E with a one-line summary each.`,
+      `F. The project directory is not a git repository. The user runs /adr-impl.`,
+      `Explain in Korean. In EVAL-FINDINGS emit exactly A through F with a one-line summary each.`,
       TAIL_SPEC,
     ].join("\n");
   },
