@@ -28,7 +28,9 @@ the deep review in `/adr-impl-review`, run only when the user asks for it.
    cannot decide, back to ADR authoring instead of inventing a criterion from
    code. Ask the user only for a contract change, a contradiction, an
    undecidable criterion or an unverified premise that could break the contract
-   or safety.
+   or safety. A row marked pending an upper-level business change is not an
+   approved contract: report it as pending, do not implement or count it, and
+   leave the ADR `Proposed`.
 5. **Regression.** Do not re-audit rows out of scope; the full project test
    command must pass on the final tree.
 6. **Done.** Every row in scope passes and the full suite passes. Only then may

@@ -2,6 +2,8 @@
 
 Newest first. Record only major decision changes.
 
+- **2026-12-04 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 계약 항목 157개를 같은 의미의 정책 78개로 압축하고, Stack 완료 조건을 구현 리뷰에서 완료 확인으로 맞추며 standard/full 리뷰 선택을 전제한 문장을 지운다. 완료 루프 이후 낡은 절차 서술이 남아 ADR을 읽는 비용과 모순을 키웠기 때문이다.
+
 - **2026-12-04 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 위험에 따라 standard/full 구현 리뷰를 고르던 완료 검증 → 변경한 계약 행을 관찰 기준으로 확인하는 완료 루프로 바꾸고 동작 보존 보강 작업은 전체 테스트로 끝낸다.
 
 - **2026-11-17 — current ADR: [업그레이드 후 규칙 문서 갱신](./0001-safe-proportional-development-gates.md)** — 문서 리뷰가 뒤처진 규칙 문서를 리뷰 전에 승인받아 갱신하고, 전체 리뷰는 그 뒤 선택하게 했다. 플러그인 업그레이드 후 한 명령으로 새 규칙을 받을 수 있게 하기 위해서이며, 갱신은 ADR을 바꾸지 않는다.
