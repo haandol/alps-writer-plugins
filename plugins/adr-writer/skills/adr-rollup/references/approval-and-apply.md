@@ -1,18 +1,17 @@
 # Rollup approval and apply
 
-Step numbers refer to the [parent workflow](../SKILL.md). Read this module only
-when that workflow selects it.
+Step numbers refer to the [parent workflow](../SKILL.md). Rollup overwrites and
+deletes decision records, so the user approves exactly what will change before
+anything is written.
 
-### 10. User confirmation (always, before any destructive change)
+### 10. User confirmation before any destructive change
 
-Prepare the concrete plan below before any file changes and combine its
-required approvals with the remaining intent/conflict questions under
-`decision-questions.md`. List every file the changeset would overwrite, delete,
-move or repoint; a file missing from the plan is outside the approval. Reuse
-explicit approval already covering these exact contracts and paths; otherwise
-confirm before overwriting or deleting any file. Apply only the approved
-categories and paths, preserving unanswered decisions and concurrent edits. A
-general rollup request alone does not approve unshown destructive paths.
+Present this plan with the remaining intent/conflict questions in the same
+`decision-questions.md` batch. It lists every file the changeset would
+overwrite, delete, move or repoint; a file missing from the plan is outside the
+approval, and a general rollup request approves no unshown path. Reuse explicit
+approval already covering these exact contracts and paths, and apply only the
+approved categories and paths.
 
 ```
 ## ADR Roll-up plan — nothing has been changed yet
@@ -48,29 +47,25 @@ general rollup request alone does not approve unshown destructive paths.
 - billing, notifications, ...
 ```
 
-After applying, report against the same lists: what was applied, what failed and
-its actual partial state, and what was held or still awaits approval.
+Immediately before applying, compare the sources and destinations of every
+planned file with the preparation baseline; hashes or copies stay in the ignored
+per-run directory as disposable checks, not an approval registry. If a source
+changed or a destination became occupied, stop that change, keep the new
+contents and refresh the candidate; approval still holds only for an unchanged
+contract and exact changeset, and a material change goes back to the user. A shared
+mapping or log change can touch several groups, so reconcile from the current
+file and leave unrelated entries and other work in place.
 
-Immediately before applying the approved changeset, compare the source contents
-and destinations against the preparation baseline. Include every file to be
-written, removed, renamed or repointed: survivors, absorbed members, mapping,
-logs and external-to-category references. Keep hashes or copies only in the
-ignored per-run directory; they are disposable checks, never an approval registry.
+Apply with the recorded pre-write citation targets: persist the validated major
+history before overwriting or deleting its original source, including the
+survivor, then apply the survivor, removals, renames, mapping and link updates in
+a safe order. If a step fails, keep the remaining sources, report the exact
+partial state, and repair within the approved scope after inspecting what
+actually applied — blindly replaying deletions, renames or log additions can
+double them. Finish with structure/link validation and a check for obsolete full
+filenames; pre-write number-token matches do not prove stale references after
+renumbering, and a failed locator or validator is unverified work, not a clean
+result.
 
-If a source changed or a destination became occupied, stop the affected change,
-preserve the new contents and refresh that candidate. Reuse only approval that
-still covers the unchanged contract and exact changeset; present material scope
-or contract changes for a new decision. A shared mapping or log change can affect
-several groups: reconcile from the current file rather than overwriting unrelated
-entries. No broad reset or rollback of other work is permitted.
-
-Apply only the approved changeset, using the recorded pre-write citation targets.
-Persist the validated major history before overwriting or deleting its original
-source, including the survivor. Then apply the planned survivor, removals,
-renames, mapping and link updates in a safe order. If an apply step fails,
-preserve remaining sources, report the exact partial state, and repair only
-within the approved scope. Before retrying, inspect what actually applied; do not
-blindly replay deletions, renames or log additions. Finish with structure/link
-validation and a check for obsolete full filenames; do not use pre-write
-number-token matches as proof of stale references after renumbering. A failed locator or validator is
-unverified work, never a clean result.
+Report against the plan's lists: what was applied, what failed with its actual
+partial state, and what was held or still awaits approval.

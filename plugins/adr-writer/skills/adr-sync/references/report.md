@@ -1,16 +1,10 @@
 # Sync result presentation
 
-Read when presenting the sync result or a pending decision report.
-
-## Result contract
-
-Before writing the human-facing report or chat summary, read
-`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely and apply
-it.
-
-Use the fields below as review evidence. For the human report, place the
-At a glance result in the core answer and use the Overview to connect the
-affected decisions before expanding each finding.
+Read when presenting the sync result or a pending decision report. Read
+`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely first and
+apply it. The fields below are the review evidence; in the human report, At a
+glance carries the core answer and the Overview connects the affected decisions
+before each finding expands.
 
 ```
 ## ADR Sync Results (mode: deep|quick)
@@ -56,18 +50,17 @@ Notice: <the decision, dependency, or unresolved branch the reader should verify
 
 ### Suggestions
 - [New ADR needed?] — an unrecorded decision that passes the ADR admission gate
-- [Retire low-level ADR] — <category>: the core subject is a replaceable implementation means. Move useful guidance to code/project docs; do not synchronize it as an architectural decision
-- [Supersede recommended?] — only when the decision topic has branched and the old decision must coexist as a separate record (i.e. when edit-in-place + decision-log cannot hold it — `authoring-rules.md` "Changing an ADR — edit-in-place vs supersede"). A plain decision switch is absorbed by edit-in-place + decision-log, not a supersede
+- [Retire low-level ADR] — <category>: the core subject is a replaceable implementation means. Move useful guidance to code/project docs instead of synchronizing it as an architectural decision
+- [Supersede recommended?] — the decision topic has branched and the old decision must coexist as a separate record that edit-in-place + decision-log cannot hold (`authoring-rules.md` "Changing an ADR — edit-in-place vs supersede"); a plain decision switch is edit-in-place
 - [Sub-folder split recommended] — <category>: <n> ADRs, candidate sub-features ...
 - [Feature-ID naming] — <category>: old fN naming, canonicalization deferred (when the user declined)
 - [Runtime state unverified] — <claim>: repository evidence was inspected, but deployed state would require live access outside adr-sync
 - [Missing requirement] — <category>: a contract the code honors (<what>) is absent from the ADR. If it is a requirement, add it with its value and basis (user confirmation required)
-- [Requirement value drift] — <category>: ADR "<value/set/rule>" ↔ code "<value/set/rule>". Needs a ruling on whether it was an intended change or a violation (this bucket covers not only numbers but also mismatched allowed value sets, mandatory fields, permissions, and transition rules)
+- [Requirement value drift] — <category>: ADR "<value/set/rule>" ↔ code "<value/set/rule>". Needs a ruling: intended change or violation (covers numbers, allowed value sets, mandatory fields, permissions and transition rules)
 ```
 
-In chat, lead with At a glance, then show each changed ADR's `Decision` and
-`Requirement contract` semantic diff. Keep file locations, code evidence, and
-harness detail in the full report unless they explain an unresolved
-contradiction. `Unchanged` means that axis was inspected and still matches.
-`Unverified` means the available evidence could not establish it and must never
-be rendered as `Unchanged`.
+In chat, lead with At a glance, then each changed ADR's `Decision` and
+`Requirement contract` semantic diff; file locations, code evidence and harness
+detail stay in the full report unless they explain an unresolved contradiction.
+`Unchanged` means the axis was inspected and still matches. `Unverified` means the
+evidence could not establish it, so it is never rendered as `Unchanged`.

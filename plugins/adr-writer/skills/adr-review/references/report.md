@@ -1,18 +1,15 @@
 # ADR document review report
 
-Step numbers refer to the [parent workflow](../SKILL.md). Read this module only
-when that workflow selects it.
+Step numbers refer to the [parent workflow](../SKILL.md); it loads this module at step 6.
 
 ### 6. Report
 
-Before writing the human-facing report or chat summary, read
-`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely and apply
-it. Keep the reviewer agents' raw punch lists unchanged; the aggregation layer
-owns the junior-facing explanation and any Mermaid visualization.
-
-Use the fields below as review evidence. For the human report, place the
-At a glance result in the core answer and use the Overview to connect the
-affected decisions before expanding each finding.
+Before writing the human-facing report or chat summary, read and apply
+`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md`. Keep the reviewers'
+raw punch lists unchanged; this aggregation layer owns the junior-facing
+explanation and any Mermaid visualization. Put the At a glance result in the
+core answer and use the Overview to connect the affected decisions before
+expanding each finding.
 
 ```
 ## ADR Review Sweep
@@ -63,20 +60,10 @@ Notice: <the one relationship the reader should verify>
 - <the shared habit worth changing, or the next command to run>
 ```
 
-Order the per-ADR section **worst first** (BLOCK, then FIX_REQUIRED, then PASS) so the reader meets the expensive problems first, and keep PASS entries to one line each.
+Order Per-ADR **worst first** (BLOCK, FIX_REQUIRED, PASS) so the reader meets the expensive problems first; one line per PASS.
 
-Keep each ADR's detailed provability accounting reachable in its domain section,
-including for PASS. Concise sweep entries must not discard that evidence. A
-missing policy or observable criterion is a document completeness finding;
-never replace it with a request for code-level tests or silently assert that
-unsupplied user intent was checked.
+Keep each ADR's detailed provability accounting reachable in its domain section, PASS included. A missing policy or observable criterion is a document completeness finding, not a request for code-level tests, and unsupplied user intent is reported as unchecked.
 
-**A `PASS` count is not a clean bill of health while an axis went unjudged.** The per-ADR verdict stays the reviewer's three values (`PASS` / `FIX_REQUIRED` / `BLOCK`) — do not invent a fourth — but an ADR can only be judged against the rules its reviewer could actually reach, so a rule nobody evaluated silently rides along inside `PASS`. That is why `Unjudged axes` sits in Scope, above the verdict: when it is non-empty, **say in the chat summary that the PASS count excludes those rules** rather than reporting "N passed" flat. This is the same discipline `/adr-impl-review` applies with `INCONCLUSIVE` — unverified must never read as verified — expressed without disturbing the reviewer's verdict vocabulary.
+**A `PASS` count is not a clean bill of health while an axis went unjudged.** The verdict vocabulary stays the reviewer's three values (`PASS` / `FIX_REQUIRED` / `BLOCK`), but a rule nobody could reach rides along silently inside `PASS`. That is why `Unjudged axes` sits in Scope above the verdict, and why, when it is non-empty, **the chat summary says the PASS count excludes those rules** — the same discipline `/adr-impl-review` applies with `INCONCLUSIVE`: unverified never reads as verified.
 
-**Summarize in chat rather than dumping the whole report**: open with the At a
-glance verdict, impact, action and risk, then compress the two or three ADRs
-that need attention most through the four questions a reader must answer:
-**Decision** (what was chosen), **Contract** (what the result must honor),
-**Rationale** (why this option won), and **Risk** (what remains costly,
-uncertain, or unjudged). For a large sweep, write the full report to a file and
-give the path. Keep rule IDs, quotations, paths, confidence, and detailed evidence in the full report unless they are needed to understand an actionable finding. Progressive disclosure must never hide a requirement value, a `BLOCK`, or an unjudged axis.
+**Summarize in chat rather than dumping the report**: open with At a glance, then compress the two or three ADRs that most need attention through **Decision** (what was chosen), **Contract** (what the result must honor), **Rationale** (why this option won), and **Risk** (what remains costly, uncertain, or unjudged). For a large sweep, write the full report to a file and give the path. Rule IDs, quotations, paths, confidence and detailed evidence can stay in the full report unless an actionable finding needs them, but progressive disclosure never hides a requirement value, a `BLOCK`, or an unjudged axis.
