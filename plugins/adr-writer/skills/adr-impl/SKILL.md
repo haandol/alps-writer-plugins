@@ -1,6 +1,6 @@
 ---
 name: adr-impl
-description: Implement an ADR — check dependencies first, implement prerequisites in topological order, write code, run tests, apply verified low-risk refactors, complete the adversarial implementation review, then auto-promote ADR Status from Proposed to Accepted. Enforces the ADR-first development cycle. Use when the user invokes /adr-impl or asks to implement an ADR / a Proposed feature whose decision is already recorded. Keywords - "/adr-impl", "ADR 구현", "implement ADR", "Proposed ADR 코드 반영".
+description: Implement an ADR — check dependencies first, implement prerequisites in topological order, write code, run tests, apply verified low-risk refactors, check the implemented contract rows against the ADR's observable criteria, then auto-promote ADR Status from Proposed to Accepted. Enforces the ADR-first development cycle. Use when the user invokes /adr-impl or asks to implement an ADR / a Proposed feature whose decision is already recorded. Keywords - "/adr-impl", "ADR 구현", "implement ADR", "Proposed ADR 코드 반영".
 argument-hint: "[adr-path-or-category]"
 ---
 
@@ -26,7 +26,7 @@ any observation the change cannot establish, with why. Only ADR rows judge
 completion and Status: ask about an open path separately, never as a
 precondition. Without them, skip it. Use its scoped retrieval route.
 
-Implements the specified ADR in code. Once implementation, tests, the verified refactor pass, and final implementation review pass, it automatically updates a `Proposed` target to `Accepted`; an existing `Accepted` target whose decision and requirement contract remain unchanged stays `Accepted` throughout. **If no ADR exists, apply the ADR admission gate first.** Write an ADR with `/adr-new <category>` only for a durable requirement or architectural decision; implement replaceable libraries, SDKs, frameworks, credential/auth wiring, and other code-level choices without creating one. If an ALPS Section 7 feature already exists, batch-convert with `/feature-to-adr`.
+Implements the specified ADR in code. Once implementation, tests, the verified refactor pass, and the completion check pass, it automatically updates a `Proposed` target to `Accepted`; an existing `Accepted` target whose decision and requirement contract remain unchanged stays `Accepted` throughout. **If no ADR exists, apply the ADR admission gate first.** Write an ADR with `/adr-new <category>` only for a durable requirement or architectural decision; implement replaceable libraries, SDKs, frameworks, credential/auth wiring, and other code-level choices without creating one. If an ALPS Section 7 feature already exists, batch-convert with `/feature-to-adr`.
 
 > Status semantics: `Proposed` means "the ADR has been proposed but is not implemented", `Accepted` means "implementation complete", `Backlog` means "recorded, not a development target yet". This command transitions only a `Proposed` target after completion; a `Backlog` target becomes `Proposed` only when the user schedules it (step 1).
 
@@ -101,24 +101,25 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
    - If `/adr-impl-refactor` applied any code change, rerun the **full project test command** on the resulting code. Targeted before/after tests establish that each patch is locally safe; the full rerun establishes that the implementation as a whole is still complete. If it fails, do not move to step 6 — undo or correct only the refactor introduced in this pass, then rerun the tests.
    - Keep `/adr-impl-refactor`'s proposal-only items in the wrap-up. They are advice, not incomplete implementation, unless one exposes an ADR violation or a concrete functional defect that belongs back in step 4.
 
-6. **Final implementation review (completion gate)**
+6. **Completion check (completion gate)**
 
    After final tests and any selected refactor pass, read
-   [completion](references/completion.md). Validate ADR/index structure, choose
-   standard/full from risk, and run `/adr-impl-review` against the complete
-   implementation scope. Automatically repair evidence-backed defects within
-   the approved contract, then confirm each repaired finding with its original
-   reproduction and the affected tests. A new decision,
-   contradictory premise, unverified material risk or out-of-scope destructive
-   repair needs user judgment. Preserve the target's lifecycle state throughout.
+   [completion](references/completion.md). Validate ADR/index structure, then
+   check each contract row this change implements against its observable
+   criterion, repairing a missing or failing one within the approved contract
+   and checking that row again, until every row and the full suite pass. Run a
+   deep `/adr-impl-review` only when the user asks. A new decision,
+   contradictory premise, undecidable criterion, unverified material risk or
+   out-of-scope destructive repair needs user judgment. Preserve the target's
+   lifecycle state throughout.
 
 7. **Automatic Status transition when needed and wrap up**
 
-   Follow the same completion module only after review `PASS`. Transition only
+   Follow the same completion module only after the completion check passes. Transition only
    `Proposed` targets using the deterministic status script; retain unchanged
-   dated `Accepted` targets. Verify body/index lockstep and report tests,
-   fixes, deferred advice and the validated HTML evidence path without a routine
-   reconfirmation or an unsolicited interactive quiz.
+   dated `Accepted` targets. Verify body/index lockstep and report the per-row
+   result, tests, fixes and deferred advice without a routine reconfirmation, an
+   unrequested HTML report or an unsolicited quiz.
 
 **Forbidden**:
 
@@ -133,5 +134,5 @@ Implements the specified ADR in code. Once implementation, tests, the verified r
 - Do not silently invent product policy. Monetary rules, permissions, retention, legal/compliance behavior, irreversible data semantics, public contracts, and durable fallback choices with multiple valid outcomes require a consolidated Decision request and an ADR update.
 - Reflect any decision change discovered during implementation in the ADR before modifying the code.
 - Do not promote an ADR to `Accepted` when tests have not passed — Status is a fact about code behavior, not a declaration of intent.
-- Do not promote an ADR before the refactor need is assessed, any selected refactor pass and required test rerun complete, and final implementation review passes.
+- Do not promote an ADR before the refactor need is assessed, any selected refactor pass and required test rerun complete, and the completion check passes.
 - Do not edit ADR Status fields or mapping statuses manually. Always use `adr-status-transition.mjs` with the exact target ADR path.

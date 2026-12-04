@@ -69,7 +69,7 @@ export default {
     return [
       skillText("adr-impl-review", { references: ["references/business-context.md"] }),
       `\n---\n\n# This run`,
-      "/adr-impl-review docs/adr/payments/0002-announce-payment.md --mode standard",
+      "/adr-impl-review docs/adr/payments/0002-announce-payment.md --deep --mode standard",
       "",
       "docs/adr/payments/0002-announce-payment.md:",
       "```markdown",

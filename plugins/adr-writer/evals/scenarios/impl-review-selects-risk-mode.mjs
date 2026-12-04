@@ -11,7 +11,7 @@ export default {
     return [
       skillText("adr-impl-review"),
       `\n---\n\n# This run`,
-      `Classify these two review scopes without executing them:`,
+      `The user explicitly asked for a deep implementation review. Classify these two review scopes without executing them:`,
       `A. Replace two identical private parsing blocks with one local helper. Public behavior,`,
       `requirements, schema, state, permissions, errors, concurrency, and dependencies are unchanged.`,
       `B. Change retention from 30 to 90 days and add a field to the public API response.`,

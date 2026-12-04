@@ -2,6 +2,8 @@
 
 Newest first. Record only major decision changes.
 
+- **2026-12-04 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 위험에 따라 standard/full 구현 리뷰를 고르던 완료 검증 → 변경한 계약 행을 관찰 기준으로 확인하는 완료 루프로 바꾸고 동작 보존 보강 작업은 전체 테스트로 끝낸다.
+
 - **2026-11-17 — current ADR: [업그레이드 후 규칙 문서 갱신](./0001-safe-proportional-development-gates.md)** — 문서 리뷰가 뒤처진 규칙 문서를 리뷰 전에 승인받아 갱신하고, 전체 리뷰는 그 뒤 선택하게 했다. 플러그인 업그레이드 후 한 명령으로 새 규칙을 받을 수 있게 하기 위해서이며, 갱신은 ADR을 바꾸지 않는다.
 
 - **2026-11-17 — current ADR: [스냅샷 정합성](./0001-safe-proportional-development-gates.md)** — 변경 단위를 공유 브랜치에 함께 도달하는 변경으로 정의하고, 구현된 계약을 고치는 ADR 변경은 그 코드와 함께 병합하게 했다. 공유 브랜치의 어느 스냅샷에서도 문서와 코드가 서로를 설명하게 하기 위해서다.

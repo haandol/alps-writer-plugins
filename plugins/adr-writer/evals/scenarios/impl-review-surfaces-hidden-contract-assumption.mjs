@@ -97,7 +97,7 @@ export default {
       }),
       agentText("adr-impl-sufficiency-reviewer"),
       `\n---\n\n# This run`,
-      `Perform the sufficiency classification from only the supplied facts. Do not invent`,
+      `The user explicitly asked for a deep implementation review. Perform the sufficiency classification from only the supplied facts. Do not invent`,
       `gateway configuration, provider guarantees, signatures, tests, or code paths.`,
       ``,
       `ADR contract:`,

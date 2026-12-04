@@ -36,7 +36,7 @@ entry.
    verifies. A failing or unexecuted core path remains unverified and cannot be
    counted as complete; it does not block unrelated authorized work.
 5. After every Hill has implementation evidence and passing targeted tests, run the full project verification and the
-   risk-selected implementation review. Reuse the same Hill boundaries in
+   completion check. A requested deep review reuses the same Hill boundaries in
    Review Hiking when they still reflect the shipping behavior.
 
 A single coherent capability may use one Hill. Use multiple Hills when a reader
@@ -50,4 +50,4 @@ independently testable capability.
 Implementation Hill names, order, progress, and intermediate summaries are
 ephemeral. Do not persist them in the ADR, `.mapping.json`, code, comments,
 Status, or a separate tracker. The lasting evidence remains in the ADR
-contract, code, tests, and final implementation review.
+contract, code, tests, and the completion check.

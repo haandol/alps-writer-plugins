@@ -142,7 +142,7 @@ not present a proposal as though it was already implemented.
 
 ## 7. Continue the cycle
 
-- When called from `/adr-impl`, return control to its test step. The required project tests and final implementation review must pass on the refactored code before `Proposed -> Accepted`.
+- When called from `/adr-impl`, return control to its test step. The required project tests and the completion check must pass on the refactored code before `Proposed -> Accepted`.
 - Then `/adr-impl-review` reviews the final diff without reading `refactor-review.md` or `refactor-results.md`. Its necessity and sufficiency perspectives derive their conclusions independently from the ADR, final code, diff, tests, and human baseline.
 
 ## Prohibited

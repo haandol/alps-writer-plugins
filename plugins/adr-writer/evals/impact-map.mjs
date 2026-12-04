@@ -42,6 +42,10 @@ export function evaluationImpactPaths(paths) {
 
 export const IMPACT_RULES = [
   {
+    pathPrefixes: ["plugins/adr-writer/references/completion-check.md"],
+    scenarioPrefixes: ["impl-check-", "impl-completes-without-"],
+  },
+  {
     pathPrefixes: [
       "plugins/adr-writer/references/execution-boundary.md",
       "plugins/ontology-writer/references/execution-boundary.md",

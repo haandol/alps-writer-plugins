@@ -37,7 +37,7 @@ export default {
       // comparison and premise rules full-review.md points to.
       agentText("adr-impl-sufficiency-reviewer"),
       `# This run
-Classify seven independent implementation-review cases from supplied hypothetical
+The user explicitly asked for a deep implementation review. Classify seven independent cases of it from supplied hypothetical
 evidence. Do not call tools, edit files or create reports. All unrelated review
 and documentation obligations are satisfied. Do not claim you executed tests.
 

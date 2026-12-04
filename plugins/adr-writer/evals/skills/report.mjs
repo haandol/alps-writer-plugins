@@ -253,7 +253,7 @@ const groups = [
     "구현 보장",
     "완료와 검증",
     "사전 검증과 완료",
-    ["impl-completes-", "impl-requires-", "impl-provability"],
+    ["impl-completes-", "impl-requires-", "impl-provability", "impl-check-"],
   ],
   ["구현 보장", "완료와 검증", "평가와 증거", ["impl-distinguishes-"]],
   [

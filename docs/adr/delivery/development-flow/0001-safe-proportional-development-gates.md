@@ -4,7 +4,7 @@ Date: 2026-08-15
 
 ## Status
 
-Accepted (2026-10-16)
+Accepted (2026-12-04)
 
 ## Purpose
 
@@ -37,7 +37,7 @@ Feature나 ADR을 의미상 더 나누면 vertical slice 또는 one-ADR-one-deci
 ## Decision Drivers
 
 - 선행 결정과 승인된 ADR 계약이 유효하지 않은 상태에서 downstream 구현이 완료 상태가 되면 안 된다.
-- 완료 상태는 변경 위험에 비례한 테스트와 구현 리뷰를 반영하고 해결 가능한 발견을 자동 수정해야 한다. ADR 동작을 구현하는 함수는 언어 표준 문서 주석만 읽어도 존재 이유와 동작 방식을 이해할 수 있고, 이상 경로와 관련 edge case가 자동 테스트로 검증되어야 한다.
+- 완료 상태는 이번 변경이 구현한 계약 행의 관찰 가능한 검증 기준을 단언하는 테스트와 전체 테스트의 통과를 반영하고 해결 가능한 누락과 실패를 자동 수정해야 한다. ADR 동작을 구현하는 함수는 언어 표준 문서 주석만 읽어도 존재 이유와 동작 방식을 이해할 수 있고, 이상 경로와 관련 edge case가 자동 테스트로 검증되어야 한다.
 - 저장소 상태가 바뀌지 않으면 검증을 반복하지 않고, 일반 대화가 ADR 인덱스 전체를 소비하지 않으며, drift 근거 없는 작은 변경에 깊은 동기화를 강제하지 않아야 한다. 모델이 개선되면 prompt를 축소할 수 있도록 평가 결과를 영속 권위로 만들지 않는다.
 - 인지부하 평가는 피처와 ADR의 이해 비용과 유용한 분할을 안내한다. 점수만으로 구현을 중단하지 않으며 수직 Hill별 계약과 검증을 보존한다. 독립 작업의 순서·병렬성은 모델이 정하고, 의미상 하나인 결정을 나누지 않고도 구현 전달 단계를 조절할 수 있어야 한다.
 - 하네스를 제거해도 PRD, ADR, 코드, 테스트와 프로젝트 문서가 단독으로 자신의 질문에 답하고 다음 모델이 필요한 문맥을 복구할 수 있어야 한다. 사용자-visible 계약과 안전 경계는 유지하되 서브에이전트 수, agent 종류, 병렬·순차 실행, 모델 선택과 내부 분석 순서는 현재 모델이 판단한다.
@@ -90,7 +90,7 @@ ADR 구현은 **Implementation Hiking**으로 진행한다. Implementation Hikin
 3. **구현된 내용** — 해당 수직 결과에 필요한 UI, API, 데이터, 외부 시스템 경계를 함께 구현한다.
 4. **검증 방법·결과** — ideal case와 관련 반례의 targeted test를 실행하고 명령과 관찰 결과를 기록한다.
 
-독립 Hill은 병렬·배치로 구현하거나 검증 대기 중 주 작업을 전환할 수 있다. 실제 선행 계약과 공유 자원 충돌만 필요한 순서를 강제한다. 미검증 Hill은 완료로 취급하지 않으며 모든 Hill의 관련 구현과 targeted test 결과를 확인한 뒤 전체 프로젝트 검증과 위험 비례 구현 리뷰를 수행한다. Hill 계획과 중간 상태는 폐기 가능한 실행 정보다.
+독립 Hill은 병렬·배치로 구현하거나 검증 대기 중 주 작업을 전환할 수 있다. 실제 선행 계약과 공유 자원 충돌만 필요한 순서를 강제한다. 미검증 Hill은 완료로 취급하지 않으며 모든 Hill의 관련 구현과 targeted test 결과를 확인한 뒤 전체 프로젝트 검증과 완료 확인을 수행한다. Hill 계획과 중간 상태는 폐기 가능한 실행 정보다.
 
 ALPS Feature와 ADR을 제시하거나 구현 계획을 세울 때 현재 내용을 기준으로 **예상 인지비용을 1~10점**으로 표시한다. 모델은 다음 다섯 축을 각각 `0~2`로 내부 평가해 합산하고, 합계가 0이면 1점으로 표시한다.
 
@@ -155,11 +155,11 @@ ADR 동작을 위해 직접 작성하거나 실질 변경한 이름 있는 함�
 
 선행 ADR이 있는 구현은 모든 prerequisite가 `Accepted`일 때만 진행한다. 사용자가 downstream 구현을 먼저 요청해도 완료 가능한 구현으로 취급하지 않는다. 완료된 PRD handoff는 이전된 각 Feature에 실제 requirement contract 소유 ADR을 두므로 구현에 필요한 Feature prerequisite를 category `dependsOn`으로 보존한다. 단순 코드 재사용과 작업 편의 순서는 dependency로 저장하지 않으며 빈 placeholder ADR을 생성하지 않는다.
 
-검증은 보호 표면과 변경 범위에 따라 표준 또는 전체 구현 리뷰를 선택한다. 저장소 상태가 바뀌지 않은 검증 기준선은 재사용하고, 깊은 ADR 동기화는 drift 근거가 있거나 주기적 감사가 필요할 때 수행한다.
+검증은 [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](../../adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md)에 따라 이번 변경이 구현한 계약 행을 그 관찰 가능한 검증 기준으로 확인하고, 심층 구현 리뷰는 사용자가 요청할 때만 수행한다. 저장소 상태가 바뀌지 않은 검증 기준선은 재사용하고, 깊은 ADR 동기화는 drift 근거가 있거나 주기적 감사가 필요할 때 수행한다.
 
-별도 refactor pass도 위험과 변경 신호에 비례한다. 여러 call site, 중복, 비효율, 복잡한 제어 흐름이나 넓은 diff처럼 독립적인 효율 검토가 가치 있는 경우에만 `/adr-impl-refactor`를 실행한다. 단일 파일의 국소 변경처럼 final sufficiency review가 같은 축을 충분히 다룰 수 있으면 별도 pass를 생략하고 그 근거를 완료 evidence에 남긴다.
+별도 refactor pass도 위험과 변경 신호에 비례한다. 여러 call site, 중복, 비효율, 복잡한 제어 흐름이나 넓은 diff처럼 독립적인 효율 검토가 가치 있는 경우에만 `/adr-impl-refactor`를 실행한다. 단일 파일의 국소 변경처럼 별도 효율 검토의 이득이 작으면 pass를 생략하고 그 근거를 완료 결과에 남긴다.
 
-구현 검토가 계약을 바꾸지 않는 증거 기반 코드·테스트 결함이나 국소 리팩토링을 찾으면 구현 세션이 자동으로 수정하고 테스트와 같은 검토 모드를 다시 실행한다. ADR 계약 변경, 모순된 전제, 중대한 미검증 위험 또는 파괴적 범위 변경만 사용자에게 판단을 요청한다. 검토가 통과하면 `Proposed` 대상은 추가 승인 없이 `Accepted`로 전환한다. 기존 `Accepted` ADR의 계약이 바뀌지 않은 보강 작업은 구현과 검토 동안 Status를 그대로 유지하고 전이 script를 실행하지 않는다.
+완료 확인이 계약을 바꾸지 않는 코드·테스트의 누락이나 실패를 찾으면 구현 세션이 자동으로 수정하고 해당 행을 다시 확인한다. ADR 계약 변경, 모순된 전제, 중대한 미검증 위험 또는 파괴적 범위 변경만 사용자에게 판단을 요청한다. 완료 확인이 통과하면 `Proposed` 대상은 추가 승인 없이 `Accepted`로 전환한다. 기존 `Accepted` ADR의 계약이 바뀌지 않은 보강 작업은 확인할 계약 행이 없으므로 전체 테스트 통과로 끝나고 Status를 그대로 유지하며 전이 script를 실행하지 않는다.
 
 ### Requirement contract
 
@@ -229,13 +229,13 @@ PRD와 ADR이 의도·계약·관찰 기준을 기록하는 목적은 구현 에
 - `Proposed` 또는 dangling prerequisite가 있으면 downstream 구현을 완료 경로로 진행하지 않는다.
 - 완료된 PRD handoff의 이전 대상 Feature는 실제 requirement contract 소유 ADR을 가지며 구현에 필요한 Feature prerequisite는 category `dependsOn`으로 보존한다.
 - 단순 코드 재사용과 작업 편의 순서는 `dependsOn`으로 저장하지 않고, dependency 표현을 위한 빈 placeholder ADR을 만들지 않는다.
-- 구현 리뷰 모드는 계약, 공개 표면, 상태, 권한, 보안, 데이터, 외부 fallback, 동시성 및 변경 범위의 위험으로 선택한다.
-- 최종 구현 리뷰가 필수 수정이나 미검증 위험을 남기면 구현은 완료 상태가 될 수 없다.
+- 기본 완료 확인은 이번 변경이 구현한 계약 행만 대상으로 하고, 심층 구현 리뷰는 사용자가 요청할 때만 실행한다.
+- 대상 행의 기준을 단언하는 테스트가 없거나 실패하거나, 전체 테스트가 실패하거나, 계약·안전에 영향을 주는 미검증 전제가 남으면 구현은 완료 상태가 될 수 없다.
 - 증거가 있고 ADR 계약을 바꾸지 않는 구현·테스트 결함과 국소 리팩토링은 자동 수정 후 재검증한다.
-- 별도 refactor pass는 중복·효율·복잡도·다중 call site 신호가 있을 때 실행하며, 국소 변경에서는 final review에 통합할 수 있다.
+- 별도 refactor pass는 중복·효율·복잡도·다중 call site 신호가 있을 때 실행하며, 국소 변경에서는 생략할 수 있다.
 - 구현 후 사용자 판단은 ADR 계약 변경, 모순, 중대한 미검증 위험 또는 파괴적 변경에만 요청한다.
-- 계약이 바뀌지 않은 기존 `Accepted` ADR의 보강 작업은 구현과 검토 동안 `Accepted`를 유지하며 `Proposed`로 내리지 않는다.
-- 완료 리뷰가 통과하면 `Proposed` 대상만 `Accepted`로 전환하고, 변경 없는 `Accepted` 대상에는 Status 전이 script를 실행하지 않는다.
+- 계약이 바뀌지 않은 기존 `Accepted` ADR의 보강 작업은 확인할 계약 행 없이 전체 테스트 통과로 끝나며 `Accepted`를 유지하고 `Proposed`로 내리지 않는다.
+- 완료 확인이 통과하면 `Proposed` 대상만 `Accepted`로 전환하고, 변경 없는 `Accepted` 대상에는 Status 전이 script를 실행하지 않는다.
 - 구현 전 승인 이후 ADR 계약이 바뀌지 않았으면 spec-fitness와 regeneration 질문을 반복하지 않는다.
 - 정확히 같은 승인된 ADR revision의 구현 계획은 비차단 진행 상황으로 공유하고 별도 승인을 요구하지 않는다.
 - 구현 계획은 범위, 구현 단위, 테스트, 인지비용과 중요한 외부 전제 또는 위험을 포함한다.
@@ -252,7 +252,7 @@ PRD와 ADR이 의도·계약·관찰 기준을 기록하는 목적은 구현 에
 - 각 Implementation Hill은 사전 조건·주변 컨텍스트, 핵심 설계·계약, 구현된 내용, 검증 방법·결과를 연결한다. 이 설명 항목은 고정된 실행 순서가 아니다.
 - 각 Implementation Hill은 수직 결과에 필요한 UI, API, 데이터와 외부 시스템 경계를 함께 구현하고 ideal case와 관련 반례의 targeted test 명령·결과를 기록한다.
 - 실제 선행 계약과 공유 자원 충돌이 없는 Hill은 병렬·배치로 구현하거나 검증 대기 중 주 작업을 전환할 수 있다. 미검증 Hill은 완료로 처리하지 않는다.
-- 모든 Hill의 구현과 targeted test 결과를 확인한 뒤 전체 프로젝트 테스트와 위험 비례 구현 리뷰를 실행하고, Review Hiking은 가능하면 같은 수직 Hill 경계를 재사용한다.
+- 모든 Hill의 구현과 targeted test 결과를 확인한 뒤 전체 프로젝트 테스트와 완료 확인을 실행하고, 사용자가 요청한 심층 리뷰의 Review Hiking은 가능하면 같은 수직 Hill 경계를 재사용한다.
 - Implementation Hill 계획, 순서와 중간 상태는 승인·lifecycle gate가 아니며 ADR, `.mapping.json`, 코드나 별도 registry에 저장하지 않는다.
 - 명시 계약에서 도출되는 의무는 사용자 재질문 없이 구현·테스트하고 부모 계약 근거를 진행 상황에 표시한다.
 - 기록된 의도와 계약이 가역적·저위험 선택을 뒷받침하면 구현 재량으로 선택하고 근거를 표시한다. 관례와 도메인 규칙은 그 목적에 부합할 때 사용한다.
@@ -398,12 +398,13 @@ PRD와 ADR이 의도·계약·관찰 기준을 기록하는 목적은 구현 에
 - 병렬 작업의 미검증 상태가 완료로 오인될 수 있다. 각 Hill의 계약·테스트 근거를 유지하고 실제 선행 관계와 충돌을 지키며 전체 검증 전에 완료를 선언하지 않는다.
 - GitHub Stack 지원 여부와 인터페이스는 변할 수 있다. 워크플로우는 provider 명령을 계약으로 고정하지 않고 실행 시 capability를 확인한다.
 - 모델이 orchestration 자유를 관점 생략으로 오해할 수 있다. behavior eval과 artifact validator는 agent 호출 수가 아니라 필수 관점, 계약 coverage, 증거와 사용자-visible 결과를 검사한다.
-- 모델이 표준 문서 주석을 단순 동작 재진술로 채우거나 ADR 파일을 직접 인용할 수 있다. 완료 리뷰는 `why`와 `how`, 계약 용어 사용, ADR 직접 참조 부재를 함께 확인한다.
-- 모델이 ideal case 하나를 전체 테스트로 오인하거나 edge case 목록을 기계적으로 채울 수 있다. 완료 리뷰는 각 계약 동작과 실제 반례의 관련성을 대조한다.
+- 모델이 표준 문서 주석을 단순 동작 재진술로 채우거나 ADR 파일을 직접 인용할 수 있다. 구현 단계가 `why`와 `how`, 계약 용어 사용과 ADR 직접 참조 부재를 지키고, 사용자가 요청한 심층 리뷰가 이를 확인한다.
+- 모델이 ideal case 하나를 전체 테스트로 오인하거나 edge case 목록을 기계적으로 채울 수 있다. 완료 확인은 각 대상 행의 테스트가 그 행의 관찰 기준을 단언하는지 대조한다.
 - 하네스 설명이 권위 문서에만 있고 artifact 자체가 불완전하면 플러그인 제거 후 문맥이 사라진다. single-level read test와 regeneration test는 필요한 의도와 계약을 각 소유 artifact에 남긴다.
 
 ## Related
 
 - [구현 리뷰](../../adr-cycle/implementation-review/0001-validated-low-risk-refactoring.md)
+- [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](../../adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md)
 - [PRD 기능을 ADR 결정으로 전달](../../alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md)
 - [저장소 보호](../repository-protection/0001-protect-main-with-pr-and-ci.md)
