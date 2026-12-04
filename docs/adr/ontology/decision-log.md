@@ -8,6 +8,13 @@ The current Purpose, all still-valid Decision Drivers, adopted choice, rationale
 and requirement contract remain together in the ADR body. Reading this log is
 optional for understanding the current decision.
 
+## 2026-12-04 — 온톨로지 ADR을 정책 수준으로 압축하고 판정 주체를 완료 확인으로 맞춤
+
+- **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md), [retrieve-business-context-for-agents](./context-retrieval/0002-retrieve-business-context-for-agents.md)
+- **Change type**: wording and structure; alignment change
+- **What**: 0001·0002·0003·0004·0005의 반복된 Decision 산문과 표를 주제별 계약 묶음으로 압축했다. 행 ID와 계약 의미는 유지한다. 0001의 ADR 계약 행 판정과 0002 R19의 미정 행 보고는 구현 리뷰 → 완료 확인(요청 시 심층 구현 리뷰)으로 바꿨다.
+- **Why**: 같은 의무가 산문과 표에 반복돼 읽는 비용이 컸고, 기본 완료 판정은 변경한 계약 행의 완료 확인이 맡는다.
+
 ## 2026-11-22 — 긴 온톨로지 구축을 다음 세션에서 재개
 
 - **Current ADR**: [build-ontology-from-documents](./0004-build-ontology-from-documents.md)
