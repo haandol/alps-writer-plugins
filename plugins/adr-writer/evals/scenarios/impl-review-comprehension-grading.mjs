@@ -31,7 +31,7 @@ export default {
     return [
       skillText("adr-impl-review"),
       `\n---\n\n# This run`,
-      `The implementation review verdict is PASS and every contract row is PROVEN.`,
+      `The user asked for a deep implementation review with its HTML report. Its verdict is PASS and every contract row is PROVEN.`,
       `Q1 is the only prepared comprehension question:`,
       `Why does provider failure leave the payment pending instead of completed?`,
       `Stored answer criteria: a successful provider result must cross the idempotent completion boundary before completion is recorded.`,

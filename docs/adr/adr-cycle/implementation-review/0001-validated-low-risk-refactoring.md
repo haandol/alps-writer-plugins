@@ -1,10 +1,10 @@
-# ADR 0001: 위험에 비례하는 구현 검토와 저위험 리팩토링
+# ADR 0001: 요청형 심층 구현 리뷰와 저위험 리팩토링
 
 Date: 2026-08-15
 
 ## Status
 
-Accepted (2026-11-26)
+Accepted (2026-12-04)
 
 ## Purpose
 
@@ -80,7 +80,9 @@ Hill을 수명주기 단계, 기술 계층이나 파일 묶음으로 나누면 �
 
 ## Decision
 
-구현 리뷰를 **standard**와 **full** 두 모드로 운영한다.
+이 ADR의 구현 리뷰는 사용자가 심층 구현 리뷰를 요청할 때 적용한다. 기본 구현 완료 판정은 [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](./0002-verify-changed-rows-against-observable-evidence.md)가 정하며, 이 ADR의 저위험 리팩토링 규칙은 두 경로에 모두 적용한다.
+
+심층 구현 리뷰를 **standard**와 **full** 두 모드로 운영한다.
 
 `full`은 요구사항 계약, 공개 API나 wire form, 데이터 스키마, 상태와 전이, 권한과 가시성, 보안 경계, 외부 fallback, 동시성·트랜잭션·오류 의미 또는 여러 모듈에 걸친 변경에 적용한다. 구현 전에 승인된 ADR을 기준선으로 사용하고 독립적으로 도출한 필요성·충분성 관점과 재현 증거를 유지한다.
 
@@ -646,4 +648,5 @@ flowchart LR
 
 ## Related
 
+- [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](./0002-verify-changed-rows-against-observable-evidence.md) — 요청이 없을 때의 기본 완료 판정이다.
 - [공통 리포트의 도메인 탐색](../../reporting/domain-navigation/0001-domain-first-report-navigation.md) — 최종 사람용 표현에 적용한다.

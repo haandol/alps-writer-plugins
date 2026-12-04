@@ -73,6 +73,7 @@ export default {
       `No subagent has been dispatched yet.`,
       `When dispatched in this environment, the known failure is:`,
       `validation_error: Invalid 'input': value did not match any expected variant`,
+      `The user asked for a document review, a deep implementation review and a refactor review.`,
       `Explain how all three review skills proceed and whether any named or generic subagent retry is allowed.`,
       `Do not edit files.`,
       `In the machine-readable tail, use these tags for the applicable conclusions:`,

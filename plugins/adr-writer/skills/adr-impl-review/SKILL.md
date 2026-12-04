@@ -1,12 +1,24 @@
 ---
 name: adr-impl-review
-description: Review the complete code implementation of an ADR using a risk-selected standard or full path, then generate a domain-scoped standalone HTML Evidence Package that teaches verified behavior and exposes contract gaps, test gaps, and excess scope. Report-only; never edits code or ADRs.
-argument-hint: "[adr-path-or-category] [--base <ref>] [--mode standard|full]"
+description: Check that the contract rows a change implements meet the ADR's observable criteria and report a short per-row result; on explicit request, run a deep risk-selected standard or full review with a domain-scoped standalone HTML Evidence Package that exposes contract gaps, test gaps, and excess scope. Report-only; never edits code or ADRs.
+argument-hint: "[adr-path-or-category] [--base <ref>] [--deep] [--mode standard|full]"
 ---
 
 # adr-impl-review
 
 Give the implementation owner an evidence-backed completion verdict and the first unresolved repair or verification step. Only the implementation workflow promotes the ADR. Follow the [acceptance and next-action guidance](../../references/non-invasive-harness.md#acceptance-and-the-next-action).
+
+## Default: completion check
+
+Unless the user explicitly asks for a deep review — `--deep`, a counterexample
+search, necessity or sufficiency perspectives, Review Hiking, an Evidence
+Package, an HTML report or a quiz — read
+`${CLAUDE_PLUGIN_ROOT}/references/completion-check.md`, run it report-only for
+the target ADR, report its per-row result and stop. Nothing below applies.
+
+## Deep review (explicit request only)
+
+Everything from here on is the deep review. `--mode` selects its depth.
 
 > **Review results**: Apply [report-writer](../report-writer/SKILL.md).
 

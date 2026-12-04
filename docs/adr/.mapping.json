@@ -146,8 +146,13 @@
       "adrs": [
         {
           "path": "docs/adr/adr-cycle/implementation-review/0001-validated-low-risk-refactoring.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "변경 위험에 맞는 검토와 경량 설명을 선택하면서 모든 계약·코드·테스트 증거와 완료 기준을 유지한다"
+          "status": "Accepted (2026-12-04)",
+          "summary": "사용자가 요청한 심층 구현 리뷰는 위험에 맞는 검토와 경량 설명을 선택하면서 모든 계약·코드·테스트 증거와 완료 기준을 유지하고, 저위험 리팩토링은 국소·동작 보존 후보만 적용한다"
+        },
+        {
+          "path": "docs/adr/adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md",
+          "status": "Accepted (2026-12-04)",
+          "summary": "구현 완료는 이번 변경이 구현한 계약 행마다 관찰 기준을 단언하는 테스트와 전체 테스트가 통과할 때까지 확인·수정하는 루프로 판정하고, 결과는 짧게 보고하며 심층 리뷰·리포트는 요청 시 만든다"
         }
       ],
       "dependsOn": ["reporting/domain-navigation"]
@@ -168,8 +173,8 @@
       "adrs": [
         {
           "path": "docs/adr/delivery/development-flow/0001-safe-proportional-development-gates.md",
-          "status": "Accepted (2026-10-16)",
-          "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고 실제 의존성·승인·계약별 검증으로 완료를 판정한다"
+          "status": "Accepted (2026-12-04)",
+          "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다"
         }
       ],
       "dependsOn": ["adr-cycle/implementation-review", "alps-authoring/spec-handoff"]

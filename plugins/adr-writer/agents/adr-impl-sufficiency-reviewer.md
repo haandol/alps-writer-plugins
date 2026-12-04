@@ -45,7 +45,7 @@ For case 3, return one consolidated **Decision request** in Notes for the caller
 
 ## When this is invoked
 
-- After `/adr-impl` finishes implementation, refactoring, and tests but before a `Proposed` ADR is promoted, as the completion review path called by `/adr-impl-review`
+- When the user asks `/adr-impl-review` (directly or from `/adr-impl`) for a deep review of an implementation
 - When someone hand-assembled an implementation and wants a second opinion on whether it matches the ADR
 
 The caller passes:

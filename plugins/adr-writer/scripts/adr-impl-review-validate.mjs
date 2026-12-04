@@ -2,6 +2,7 @@
 import { questionLimit } from "../skills/report-writer/scripts/comprehension.mjs";
 import { reviewCodeGroups } from "./adr-impl-review-prose.mjs";
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -58,7 +59,7 @@ const PASS_ADVISORY_CATEGORIES = new Set(["Refactor"]);
 function usage(message) {
   if (message) process.stderr.write(`adr-impl-review-validate: ${message}\n`);
   process.stderr.write(
-    "Usage: bun adr-impl-review-validate.mjs <artifact-dir> | --contract-rows <adr-path> [--compact]\n",
+    "Usage: bun adr-impl-review-validate.mjs <artifact-dir> | --contract-rows <adr-path> [--compact] [--changed-since <base>]\n",
   );
   process.exit(2);
 }
@@ -283,6 +284,59 @@ export const MISSING_CONTRACT_HEADING_WARNING =
   "Requirement rows written under another heading are not tracked one by one, and the review would have to " +
   "expand the whole ADR into obligations. Move the rows under `### Requirement contract` (a presentation-only " +
   "ADR edit through the owning ADR workflow) before reviewing; a report-only review records this limit instead.";
+
+const normalizedText = (text) => String(text).replace(/\s+/g, " ").trim();
+
+/**
+ * Mark each current row `changed` or `unchanged` against the ADR at `base`. Rows match
+ * by whitespace-normalized text, so a row that only moved stays unchanged; `D0`
+ * follows the Decision's own text. An ADR absent at `base` marks every row changed.
+ */
+export function rowChanges(currentSource, baseSource) {
+  const errors = [];
+  const now = contractRowsFromSource(currentSource, errors);
+  if (errors.length) return { errors };
+  if (baseSource === null) return { rows: now.map((row) => ({ ...row, change: "changed" })) };
+  const pool = new Map();
+  for (const row of contractRowsFromSource(baseSource, []).slice(1)) {
+    const key = normalizedText(row.adrBasis);
+    pool.set(key, (pool.get(key) ?? 0) + 1);
+  }
+  const decisionSame =
+    normalizedText(decisionCoreText(currentSource)) ===
+    normalizedText(decisionCoreText(baseSource));
+  return {
+    rows: now.map((row) => {
+      if (row.contractId === "D0")
+        return { ...row, change: decisionSame ? "unchanged" : "changed" };
+      const key = normalizedText(row.adrBasis);
+      if (!pool.get(key)) return { ...row, change: "changed" };
+      pool.set(key, pool.get(key) - 1);
+      return { ...row, change: "unchanged" };
+    }),
+  };
+}
+
+/** The ADR's text at the merge-base of HEAD and `base`, null when absent there. */
+function adrAtBase(adrPath, base, errors) {
+  const directory = path.dirname(adrPath);
+  const git = (args) =>
+    spawnSync("git", ["-c", "core.quotePath=false", ...args], { cwd: directory, encoding: "utf8" });
+  const top = git(["rev-parse", "--show-toplevel"]);
+  const mergeBase = git(["merge-base", "HEAD", base]);
+  if (top.status !== 0 || mergeBase.status !== 0) {
+    errors.push(
+      `cannot find the merge-base of HEAD and ${base}; name an existing branch or commit, or check every row`,
+    );
+    return undefined;
+  }
+  const relative = path
+    .relative(top.stdout.trim(), path.resolve(adrPath))
+    .split(path.sep)
+    .join("/");
+  const shown = git(["show", `${mergeBase.stdout.trim()}:${relative}`]);
+  return shown.status === 0 ? shown.stdout : null;
+}
 
 /** The longest label a compact contract row keeps of its requirement. */
 const COMPACT_LABEL_CHARS = 80;
@@ -1329,9 +1383,41 @@ function validateReport(report, data, errors) {
 function main() {
   const artifactDirArg = process.argv[2];
   if (artifactDirArg === "--contract-rows") {
-    const compact = process.argv[4] === "--compact";
-    if (process.argv.length !== (compact ? 5 : 4)) usage();
+    const options = process.argv.slice(4);
+    const compact = options.includes("--compact");
+    const sinceAt = options.indexOf("--changed-since");
+    const since = sinceAt >= 0 ? options[sinceAt + 1] : undefined;
+    if (
+      !process.argv[3] ||
+      (sinceAt >= 0 && !since) ||
+      options.length !== Number(compact) + (sinceAt >= 0 ? 2 : 0)
+    )
+      usage();
     const errors = [];
+    if (since !== undefined) {
+      const adrPath = resolveAdrPath(process.cwd(), process.argv[3]);
+      const current = adrPath && existsSync(adrPath) ? readFileSync(adrPath, "utf8") : null;
+      const baseSource = current === null ? undefined : adrAtBase(adrPath, since, errors);
+      const result =
+        current === null
+          ? { errors: [`ADR not found: ${process.argv[3]}`] }
+          : baseSource === undefined
+            ? { errors }
+            : rowChanges(current, baseSource);
+      if (result.errors?.length) {
+        process.stderr.write(result.errors.join("\n") + "\n");
+        process.exitCode = 1;
+      } else
+        process.stdout.write(
+          (compact
+            ? compactContractRows(result.rows)
+                .split("\n")
+                .map((line, index) => line.replace("\t", `\t${result.rows[index].change}\t`))
+                .join("\n")
+            : JSON.stringify(result.rows, null, 2)) + "\n",
+        );
+      return;
+    }
     const rows = expectedContractRows(process.cwd(), process.argv[3], errors);
     if (!errors.length && rows.length === 1) {
       const source = readFileSync(resolveAdrPath(process.cwd(), process.argv[3]), "utf8");

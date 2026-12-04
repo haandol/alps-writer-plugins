@@ -189,8 +189,14 @@ test("the review workflows load the non-invasive harness contract", () => {
     assert.ok(reachable(skill).has(harness), `${skill} reaches non-invasive-harness.md`);
 });
 
-test("sufficiency review is a pre-promotion completion gate", () => {
-  has(guidance(SUFFICIENCY), "before a `Proposed` ADR is promoted");
+// The pre-promotion gate is the completion check against the ADR's own criteria;
+// the adversarial sufficiency review runs only when the user asks for a deep review.
+test("the completion check gates promotion and the sufficiency review runs on request", () => {
+  const check = plugin("references/completion-check.md");
+  for (const entry of [ADR_IMPL, ADR_IMPL_REVIEW])
+    assert.ok(reachable(entry).has(check), `${entry} reaches completion-check.md`);
+  has(readFileSync(check, "utf8"), "Only then may", "`--changed-since <base>`");
+  has(guidance(SUFFICIENCY), "for a deep review");
 });
 
 test("large skill details are reachable progressive-disclosure references", () => {
@@ -309,34 +315,35 @@ test("adr-sync names the README/concepts split for legacy rule layouts", () => {
   has(guidance(ADR_SYNC), "README/concepts split");
 });
 
-test("adr-impl runs refactor, final review and Status transition in order and holds state on a failing verdict", () => {
+test("adr-impl runs refactor, completion check and Status transition in order and holds state until it passes", () => {
   const core = readCore(ADR_IMPL);
   const refactor = core.indexOf("`/adr-impl-refactor <category>`");
-  const review = core.indexOf("`/adr-impl-review`", refactor);
-  const transition = core.indexOf("Status transition", review);
+  const check = core.indexOf("**Completion check", refactor);
+  const transition = core.indexOf("Status transition", check);
   for (const [label, position] of [
     ["refactor pass", refactor],
-    ["final implementation review", review],
+    ["completion check", check],
     ["Status transition", transition],
   ])
     assert.notEqual(position, -1, `adr-impl is missing ${label}`);
-  assert.ok(refactor < review && review < transition, "refactor → final review → Status");
+  assert.ok(refactor < check && check < transition, "refactor → completion check → Status");
 
   const impl = guidance(ADR_IMPL);
-  has(impl, "`FIX_REQUIRED`", "`BLOCK`", "`INCONCLUSIVE`");
-  has(impl, "preserve the current lifecycle state");
+  has(impl, "Preserve the target's lifecycle state", "after the completion check passes");
   // Approval scope: one baseline per ADR revision, no per-repair approval, the
   // comprehension-load threshold, and no demotion of an unchanged Accepted ADR.
   has(impl, "once per ADR revision");
-  has(impl, "approve each repair");
+  has(impl, "without per-repair approval");
   has(impl, "`8/10`");
   has(impl, "Do not demote an unchanged `Accepted` ADR");
 });
 
-test("the final implementation review is report-only, risk-selects its mode and opens the validated report", () => {
+test("the deep implementation review is report-only, risk-selects its mode and opens the validated report", () => {
   const mode = plugin("references/implementation-review-mode.md");
-  for (const entry of [ADR_IMPL, ADR_IMPL_REVIEW])
-    assert.ok(reachable(entry).has(mode), `${entry} reaches implementation-review-mode.md`);
+  assert.ok(
+    reachable(ADR_IMPL_REVIEW).has(mode),
+    "adr-impl-review reaches implementation-review-mode.md",
+  );
   has(readFileSync(mode, "utf8"), "`standard`", "`full`");
 
   const review = guidance(ADR_IMPL_REVIEW);

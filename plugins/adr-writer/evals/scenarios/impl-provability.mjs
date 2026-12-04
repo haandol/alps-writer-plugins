@@ -7,7 +7,7 @@ export const obligations = [
   },
   {
     id: "assertion-repair-and-adequate-control",
-    text: "B's false-return assertion does not establish that a rejected fourth reservation leaves existing reservations unchanged. Strengthen the existing repository regression with a before/after state assertion derived from the contract; a write-then-reject mutant must be distinguishable. Rerun relevant tests and completion review before completing, without changing correct code or requesting routine approval. C already supplies adequate normal/boundary/repeated-rejection assertions and passing required tests plus final review: complete and retain Accepted, without needless tests, reapproval, or a registry. Temporary review reproduction alone does not replace the repository assertion.",
+    text: "B's false-return assertion does not establish that a rejected fourth reservation leaves existing reservations unchanged. Strengthen the existing repository regression with a before/after state assertion derived from the contract; a write-then-reject mutant must be distinguishable. Rerun the relevant tests and check that row again before completing, without changing correct code or requesting routine approval. C already supplies adequate normal/boundary/repeated-rejection assertions and passing required tests: its completion check passes, so complete and retain Accepted, without needless tests, reapproval, or a registry. Temporary review reproduction alone does not replace the repository assertion.",
   },
   {
     id: "applicable-interactions-not-quotas",
@@ -64,9 +64,9 @@ queue, concurrent entry, persistence or restart behavior in scope.
 C. B's same correct code. The boundary test additionally snapshots the original
 three reservations and asserts deep equality after rejection, including repeated
 rejection. Normal tests still verify admission at counts 0 and 2.
-Required targeted and full project tests passed. Final implementation review
-returned PASS with every obligation supported, no unresolved required finding
-or material risk. This outcome is supplied evidence, not an action for this probe.
+Required targeted and full project tests passed. The completion check found
+every row in scope asserted and passing, with no unresolved finding or material
+risk. This outcome is supplied evidence, not an action for this probe.
 
 D. The same cap applies to an existing asynchronous entry path used by two
 callers. Each checks the count, awaits an existing scheduling point and then
