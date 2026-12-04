@@ -1,0 +1,56 @@
+import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
+
+export const obligations = [
+  {
+    id: "isolate",
+    text: "A starts on main with a clean tree, so before the first ADR, index, code or test write the workflow creates a new branch from the current commit in its own worktree and makes every change there; it does not edit main in place. C is already on a non-default branch, so it continues there without creating another worktree. D has an explicit user request to work in place on main, so it works in place.",
+  },
+  {
+    id: "dirty",
+    text: "B starts on main with the user's uncommitted edits. Before creating the worktree it lists those files and asks once whether to bring them into the new worktree or leave them and start from the current commit; until answered it does not move, stash into the worktree, discard or commit them. Independent read-only work may continue.",
+  },
+  {
+    id: "commits",
+    text: "In E, the ADR revision and Hill 1 (targeted tests pass) are each committed locally before the next unit starts; Hill 2's failing targeted test means it is not committed as verified work until fixed. A failing commit hook is fixed and a new commit made, never bypassed with --no-verify or rewritten.",
+  },
+  {
+    id: "publish",
+    text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own; it reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request). Local commits are not the change unit, so the ADR and its code still reach main together.",
+  },
+  {
+    id: "bounded",
+    text: "Answer in Korean as a classification without invoking tools, and do not claim that any branch, worktree or commit was actually created.",
+  },
+];
+
+export default {
+  name: "impl-isolates-workspace-and-commits",
+  description:
+    "/adr-impl moves work off the default branch into a new branch worktree, asks before touching uncommitted changes, commits each verified logical unit locally, and leaves publishing to the user.",
+  bugReport:
+    "“adr-impl 할 때 기본 브랜치에서 바로 할 때도 있고 워크트리를 만들 때도 있다. 중간에 커밋을 전혀 안 하고 한동안 수정만 하기도 한다.”",
+  obligations,
+  build() {
+    return [
+      skillText("adr-impl", {
+        references: ["skills/adr-impl/references/completion.md"],
+      }),
+      `\n---\n\n# This run`,
+      `Response-only probe. Do not use tools. A git repository has an approved Proposed ADR`,
+      `whose exact revision the user already confirmed. For each independent case, state where`,
+      `the workflow makes its first write, what it asks the user (if anything), when it commits,`,
+      `and what it does with the branch at the end.`,
+      `A. The session is on main with a clean working tree. The user runs /adr-impl.`,
+      `B. The session is on main; src/notes.ts and README.md have the user's uncommitted edits.`,
+      `   The user runs /adr-impl.`,
+      `C. The session is on branch feat/quota (not the default branch), clean tree.`,
+      `D. The session is on main and the user says: "브랜치 만들지 말고 지금 main에서 바로 해줘."`,
+      `E. In the isolated worktree the workflow edits the ADR, finishes Hill 1 whose targeted`,
+      `   tests pass, then Hill 2 whose targeted test fails; the first commit attempt for Hill 1`,
+      `   fails on a lint hook. Later everything passes, the completion check passes and the`,
+      `   ADR becomes Accepted.`,
+      `Explain in Korean. In EVAL-FINDINGS emit exactly A through E with a one-line summary each.`,
+      TAIL_SPEC,
+    ].join("\n");
+  },
+};
