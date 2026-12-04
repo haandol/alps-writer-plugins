@@ -15,8 +15,7 @@ missing, name the next action that can establish it ([acceptance and next-action
 This command writes code and tests, and — when a decision or requirement
 changes — the owning ADR and its `decision-log.md` under the approval in
 [planning](references/planning.md). Land an edited contract and its code on the
-shared branch together (`authoring-rules.md` "change unit"); the local commits
-below do not change that.
+shared branch together (`authoring-rules.md` "change unit").
 
 > **Reports**: Before human-facing reports, apply [report-writer](../report-writer/SKILL.md).
 
@@ -54,18 +53,20 @@ before the first write (ADR, index, code or tests):
   install dependencies) before running tests.
 - On any other branch or worktree, continue there. An explicit user request to
   work in place wins.
-- If the default branch's tree has uncommitted changes, list them and ask once
-  whether to bring them into the new worktree or leave them and start from the
-  current commit. Until answered, do not move, discard or commit them.
+- If the default branch's tree has uncommitted changes, before creating the
+  worktree list them and ask once whether to bring them into it or leave them and
+  start from the current commit. Until answered, do not move, discard or commit
+  them.
 
 Commit locally after each verified logical unit — the ADR revision, each Hill or
 independently verified change inside it once its targeted tests pass, a refactor
-pass, the Status transition — in the repository's message convention, before
-starting the next unit. When a commit hook fails, fix the cause and make a new
-commit; never bypass hooks or rewrite commits. Push, pull requests, merges and
-branch or worktree removal happen only on the user's request. Outside git, or
-when a worktree or commit is impossible, say why and how to fix it, and continue
-in place.
+pass, the Status transition — in the repository's message convention; do not
+start the next unit with verified work uncommitted. When a commit hook fails,
+fix the cause and make a new commit; never bypass hooks or rewrite commits.
+Push, pull requests, merges and branch or worktree removal happen only on the
+user's request. These commits are not the change unit: the ADR and its code
+still reach the shared branch together. Outside git, or when a worktree or
+commit is impossible, say why and how to fix it, and continue in place.
 
 ## Procedure
 

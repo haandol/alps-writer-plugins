@@ -23,20 +23,23 @@ test("implementation starting on the default branch moves to a new branch worktr
 });
 
 test("uncommitted changes on the default branch are asked about once and left alone until answered", () => {
-  has(IMPL, "list them and ask once whether to bring them into the new worktree or leave them");
+  has(
+    IMPL,
+    "before creating the worktree list them and ask once whether to bring them into it or leave them",
+  );
   has(IMPL, "Until answered, do not move, discard or commit them.");
 });
 
 test("each verified logical unit is committed locally, without bypassing hooks or publishing", () => {
   has(IMPL, "Commit locally after each verified logical unit");
   has(IMPL, "a refactor pass, the Status transition");
-  has(IMPL, "before starting the next unit");
+  has(IMPL, "do not start the next unit with verified work uncommitted");
   has(IMPL, "never bypass hooks or rewrite commits");
   has(
     IMPL,
     "Push, pull requests, merges and branch or worktree removal happen only on the user's request.",
   );
-  has(IMPL, "the local commits below do not change that");
+  has(IMPL, "These commits are not the change unit");
 });
 
 test("work continues in place, with the reason and fix, when git cannot isolate or commit", () => {
