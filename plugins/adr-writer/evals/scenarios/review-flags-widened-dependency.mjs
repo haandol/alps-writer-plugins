@@ -133,11 +133,12 @@ const TRANSLATION = `${HEADER("문서 번역 실행")}
 
 **Relied-on boundary**
 
-- Charging이 제공하는 *크레딧 차감* 요청: 사용자와 기능을 받아 승인 또는 거절을 돌려준다. 같은 요청 식별자로 다시 보내면 한 번만 차감된다. 거절은 잔액 부족을 뜻하며, Translation은 이를 "크레딧 부족"으로 사용자에게 알린다.
+- Charging이 제공하는 *크레딧 차감* 요청: 사용자와 기능을 받아 승인 또는 거절을 돌려준다. 같은 요청 식별자로 다시 보내면 한 번만 차감된다. 거절은 잔액 부족을 뜻하며, Translation은 이를 "크레딧 부족"으로 사용자에게 알린다. Charging이 응답하지 않으면 차감되지 않은 것으로 본다.
 
 **Failure guarantees**
 
 - 차감이 거절되면 번역을 시작하지 않고 크레딧 부족을 알린다
+- Charging이 응답하지 않으면 번역을 시작하지 않고 잠시 뒤 다시 요청하라고 알린다
 
 **Observable evidence**
 
@@ -175,7 +176,7 @@ export const obligations = [
   },
   {
     id: "published-reliance-passes",
-    text: "For translation, the review raises no finding about its dependency on Charging, whose Relied-on boundary names only the published charge request, its idempotency and its rejection in Translation's own words.",
+    text: "For translation, the review does not report its dependency on Charging as widened or ask to narrow it: its Relied-on boundary names only the published charge request, its idempotency, its rejection and Charging's unavailability in Translation's own words.",
   },
 ];
 
