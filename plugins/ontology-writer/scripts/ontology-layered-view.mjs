@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { escapeHtml as esc } from "./ontology-lib.mjs";
-import { prepareView, renderView } from "./ontology-view.mjs";
+import { prepareView, renderPlainView } from "./ontology-view.mjs";
 import { buildLayeredData, readAdrDocument } from "./ontology-layered-data.mjs";
 import {
   BOARD_CSS,
@@ -227,8 +227,8 @@ export function renderLayeredView(options) {
         });
     }
   }
-  const prepared = prepareView({ ...options, findings, includeWorkbench: false });
-  if (!prepared.app) return renderView({ ...options, findings });
+  const prepared = prepareView({ ...options, findings });
+  if (!prepared.app) return renderPlainView(prepared);
   const data = buildLayeredData({ prepared, index, mapping, metadata, cwd, adrRoot, sourceKind });
   const board = modelEventBoard({ ...options, findings });
   // Every process's frame document, packed once: the browser unpacks it when a flow opens.

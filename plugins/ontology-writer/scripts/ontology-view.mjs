@@ -1,20 +1,12 @@
-// ontology-view.mjs — read-only standalone HTML view of the business
-// ontology: authored BC knowledge, scoped internal search and element
-// detail, plus the explicit whole-workflow views. Realization comes from the ADR index at generation
-// time, beside an explorer that finds every element by bounded context and a
-// 3D business city of the landscape. Flows and landscape connections are drawn
-// from the business-context query, so the picture and `query` read the model
-// the same way; the page has no editing or saving behavior.
+// ontology-view.mjs — the model projection the read-only layered view is built from: the
+// landscape, process flows and element details, and the element records its search,
+// membership and 3D structure read. Realization comes from the ADR index at generation
+// time. Flows and landscape connections are drawn from the business-context query, so the
+// picture and `query` read the model the same way; nothing here edits or saves.
 
 import { readFileSync } from "node:fs";
-import { knowledgeViewData, renderKnowledgeShell } from "./ontology-knowledge-view.mjs";
-import {
-  BOARD_CSS,
-  BOARD_CLIENT,
-  modelEventBoard,
-  renderEventBoard,
-  renderWorkflowReadiness,
-} from "./eventstorming-board.mjs";
+import { knowledgeViewData } from "./ontology-knowledge-view.mjs";
+import { renderWorkflowReadiness } from "./eventstorming-board.mjs";
 import {
   ATTRIBUTES,
   CLASSES,
@@ -42,11 +34,7 @@ import {
   realizersByStep,
   untrustedRealization,
 } from "./ontology-query.mjs";
-import {
-  mermaidRuntime,
-  parseMermaidAll,
-  renderMermaid,
-} from "../skills/report-writer/scripts/mermaid.mjs";
+import { parseMermaidAll, renderMermaid } from "../skills/report-writer/scripts/mermaid.mjs";
 
 const UI = {
   en: {
@@ -112,15 +100,6 @@ const UI = {
     fallback: "Diagram not rendered",
     pending: "Diagram rendering pending. The source is below.",
     source: "Mermaid source",
-    explorer: "Find elements",
-    find: "Find an element",
-    findHint: "Name or identifier",
-    found: "{n} found",
-    foundSome: "{n} found; the first {m} are listed",
-    noneFound: "No element has that name or identifier.",
-    types: "Element types",
-    tree: "Elements by bounded context",
-    noContext: "Not in a bounded context",
     short: {
       implemented: "implemented",
       notImplemented: "not implemented",
@@ -128,31 +107,9 @@ const UI = {
       outside: "outside the system",
       unknown: "undeterminable",
     },
-    city: "3D business city",
-    cityLabel:
-      "Business city: each bounded context is a district and each process a tower with one floor per step, from the bottom in flow order, lit by the step's realization. The same facts are in the lists, the landscape diagram and the details. With focus here, arrow keys turn the city and + and − zoom.",
-    cityHint:
-      "Drag to move, scroll to zoom, Shift-drag to turn. A roof opens its process flow; a floor, orb or diamond opens its details.",
-    pause: "Pause motion",
-    play: "Resume motion",
-    reset: "Whole city",
-    wide: "Fold the document away",
-    layers: "Also show",
-    legend: "Floor lights",
-    handoff: "An event triggers a policy",
-    noCanvas:
-      "This browser cannot draw the 3D city. The same facts are in the lists and the landscape diagram.",
-    zoom: "Diagram zoom",
-    zoomIn: "Zoom in",
-    zoomOut: "Zoom out",
-    fit: "Fit",
-    enlarge: "Enlarge",
-    close: "Close",
-    zoomHint: "Ctrl- or ⌘-scroll zooms, dragging moves",
     onRequest:
       "This landscape is large, so it is drawn when you ask. The 3D city and the lists below show the same facts.",
     drawLandscape: "Draw the landscape",
-    drawing: "Drawing…",
   },
   ko: {
     title: "업무 온톨로지",
@@ -215,15 +172,6 @@ const UI = {
     fallback: "그림을 그리지 못함",
     pending: "그림을 그리는 중입니다. 원문은 아래에 있습니다.",
     source: "Mermaid 원문",
-    explorer: "요소 찾기",
-    find: "요소 찾기",
-    findHint: "이름이나 식별자",
-    found: "{n}개 찾음",
-    foundSome: "{n}개 찾음, 앞의 {m}개를 보여줍니다",
-    noneFound: "그 이름이나 식별자를 가진 요소가 없습니다.",
-    types: "요소 유형",
-    tree: "바운디드 컨텍스트별 요소",
-    noContext: "컨텍스트에 속하지 않는 요소",
     short: {
       implemented: "구현됨",
       notImplemented: "구현 전",
@@ -231,31 +179,9 @@ const UI = {
       outside: "시스템 밖",
       unknown: "판정 불가",
     },
-    city: "3차원 업무 도시",
-    cityLabel:
-      "업무 도시: 바운디드 컨텍스트는 구역이고, 프로세스는 아래부터 흐름 순서로 단계를 한 층씩 쌓은 탑이며, 층의 불빛은 그 단계의 실현 현황입니다. 같은 사실은 목록, 전경 도면, 상세에도 있습니다. 여기에 초점이 있으면 화살표 키로 돌리고 +와 −로 확대합니다.",
-    cityHint:
-      "드래그로 옮기고 스크롤로 확대하며, Shift를 누른 채 드래그하면 돌립니다. 지붕은 그 프로세스의 흐름을, 층과 구슬, 마름모는 그 상세를 엽니다.",
-    pause: "움직임 멈추기",
-    play: "움직임 다시 켜기",
-    reset: "도시 전체 보기",
-    wide: "문서 접고 도시 넓게 보기",
-    layers: "함께 보기",
-    legend: "층의 불빛",
-    handoff: "사건이 정책을 촉발",
-    noCanvas:
-      "이 브라우저에서는 3차원 도시를 그릴 수 없습니다. 같은 사실은 목록과 전경 도면에 있습니다.",
-    zoom: "그림 확대와 축소",
-    zoomIn: "확대",
-    zoomOut: "축소",
-    fit: "맞춤",
-    enlarge: "크게 보기",
-    close: "닫기",
-    zoomHint: "Ctrl이나 ⌘를 누른 채 스크롤하면 확대하고, 드래그하면 옮깁니다",
     onRequest:
       "이 전경 도면은 커서 요청할 때 그립니다. 같은 사실은 3차원 도시와 아래 목록에 있습니다.",
     drawLandscape: "전경 도면 그리기",
-    drawing: "그리는 중…",
   },
 };
 
@@ -338,7 +264,7 @@ export function realizationOf(
 }
 
 /**
- * Render the standalone view.
+ * Project the model for the layered view.
  *
  * @param {object} input
  * @param {object|null} input.index Indexed model, or null when a document failed to parse.
@@ -349,8 +275,9 @@ export function realizationOf(
  * @param {"en"|"ko"} [input.lang]
  * @param {string|null} [input.linkBase] The folder the view is saved in; ADR file links are
  *   relative to it (the working directory when unset), and `null` makes none.
- * @returns {{t: object, lang: string, body: string, diagrams: boolean, app: object|null}}
- *   Shared model projection and inert detail markup for either presentation shell.
+ * @returns {{t: object, lang: string, body: string, diagrams: boolean, app: {knowledge: object}|null}}
+ *   The inert detail markup and the knowledge records the layered view reads, or no records
+ *   when the model could not be parsed.
  */
 export function prepareView({
   index,
@@ -359,8 +286,6 @@ export function prepareView({
   changes = null,
   includeRetired = false,
   lang = "en",
-  initialView = "contexts",
-  includeWorkbench = true,
   linkBase,
 }) {
   const t = UI[lang] ?? UI.en;
@@ -971,129 +896,23 @@ ${realization}</article>`;
   }
 
   const workflowInput = { index, mapping, findings, includeRetired, lang, modelLink: linkKey };
-  const workbench = includeWorkbench
-    ? renderEventBoard(modelEventBoard(workflowInput), {
-        lang,
-        modelLink: linkKey,
-      })
-    : "";
   const readiness = renderWorkflowReadiness(workflowInput);
-  const body = `${banner(errors.map(errorItem))}${unavailableBanner}${changeBanner}${workbench}${readiness}<nav aria-label="${esc(t.processes)}"><a href="#landscape">${esc(t.landscape)}</a> · <a href="#elements">${esc(t.elements)}</a></nav>
+  const body = `${banner(errors.map(errorItem))}${unavailableBanner}${changeBanner}${readiness}<nav aria-label="${esc(t.processes)}"><a href="#landscape">${esc(t.landscape)}</a> · <a href="#elements">${esc(t.elements)}</a></nav>
 ${landscapeSection}
 ${flowSections}
 <section id="elements"><h2>${esc(t.elements)}</h2>${detailGroups.join("\n")}</section>`;
 
-  // The explorer, which finds every element and lists it by bounded context, and the 3D
-  // business city of the landscape. Both are built from the structures the document above is
-  // drawn from, so the city shows no fact the diagrams, lists and details do not.
+  // The element records the layered view's search, membership and 3D structure read. They are
+  // built from the structures the document above is drawn from, so they hold no fact the
+  // diagrams, lists and details do not.
   const hrefOf = (iri) =>
     typeOf(iri) === "Process" ? `process-${anchor(keyOf(iri))}` : anchor(keyOf(iri));
-  /** The shown bounded contexts an element names, in identifier order. */
-  const contextsOf = (iri) =>
-    [
-      ...new Set(
-        index
-          .out(iri, "inContext")
-          .filter((c) => typeOf(c) === "BoundedContext" && shown(c))
-          .map(keyOf),
-      ),
-    ].sort(byId);
   /** A process's steps that have details on the page, in flow order. */
   const floorsOf = (p) =>
     flows
       .get(p)
       .steps.map((s) => s.id)
       .filter((id) => id !== null && detailKeys.has(id));
-  const collator = new Intl.Collator(lang);
-  const byName = (a, b) => collator.compare(name(a), name(b)) || byId(keyOf(a), keyOf(b));
-  const ofType = (type) => shownElements.filter((iri) => typeOf(iri) === type);
-
-  // Each element under the context it names, and a process under every context of its steps
-  // with all its steps in flow order. Elements that name no context are grouped apart.
-  const contexts = index.ofType("BoundedContext").filter(shown).sort(byName);
-  const groups = new Map(
-    [...contexts.map(keyOf), null].map((c) => [c, { processes: [], members: new Map() }]),
-  );
-  const inProcess = new Set();
-  for (const p of [...processes].sort(byName)) {
-    const where = new Set();
-    for (const s of floorsOf(p)) {
-      inProcess.add(s);
-      const own = contextsOf(iriOf(s));
-      for (const c of own.length ? own : [null]) where.add(c);
-    }
-    for (const c of where.size ? where : [null]) groups.get(c).processes.push(p);
-  }
-  const MEMBERS = [
-    "BusinessEvent",
-    "Policy",
-    "BusinessConcept",
-    "Step",
-    "BusinessRule",
-    "Actor",
-    "ObservationCriterion",
-  ];
-  const CONTEXTUAL = new Set(["Step", "Policy", "BusinessEvent", "BusinessConcept"]);
-  for (const iri of [...shownElements].sort(byName)) {
-    const type = typeOf(iri);
-    if (!MEMBERS.includes(type) || (type === "Step" && inProcess.has(keyOf(iri)))) continue;
-    const own = CONTEXTUAL.has(type) ? contextsOf(iri) : [];
-    for (const c of own.length ? own : [null]) {
-      const members = groups.get(c).members;
-      members.set(type, [...(members.get(type) ?? []), iri]);
-    }
-  }
-  const treeMarks = (iri) =>
-    [
-      retiredMember(iri) ? badge("retired", t.retired) : "",
-      changedIds.has(keyOf(iri)) ? badge("changed", t.changedMark) : "",
-      errorsOf.has(keyOf(iri)) ? badge("broken", t.errorMark) : "",
-    ].join("");
-  const treeItem = (iri) =>
-    `<li data-type="${typeOf(iri)}"><a href="#${hrefOf(iri)}">${esc(name(iri))}</a>${treeMarks(iri)}</li>`;
-  /** A step of a process listed under `ctx`; a step of another context names its own. */
-  const treeStep = (key, ctx) => {
-    const iri = iriOf(key);
-    const state = stateOf(iri);
-    const own = contextsOf(iri);
-    const here = ctx === null ? !own.length : own.includes(ctx);
-    const where = here
-      ? ""
-      : ` <span class="where">${esc(own.length ? own.map((c) => name(iriOf(c))).join(", ") : t.noContext)}</span>`;
-    return `<li data-type="Step"><a href="#${anchor(key)}"><span class="dot state-${state}" aria-hidden="true"></span>${esc(name(iri))}<span class="sr"> — ${esc(t.short[state])}</span></a>${where}${treeMarks(iri)}</li>`;
-  };
-  const treeProcess = (p, ctx) =>
-    `<li data-type="Process"><details><summary><a href="#${hrefOf(p)}">${esc(name(p))}</a> <span class="badge">${esc(statusBadge(p))}</span>${flows.get(p).incomplete ? badge("broken", t.incompleteMark) : ""}${changedIds.has(keyOf(p)) ? badge("changed", t.changedMark) : ""}</summary><ol>${floorsOf(
-      p,
-    )
-      .map((s) => treeStep(s, ctx))
-      .join("")}</ol></details></li>`;
-  const treeGroup = ([c, g]) => {
-    if (c === null && !g.processes.length && !g.members.size) return "";
-    const head =
-      c === null
-        ? `<span class="group-name">${esc(t.noContext)}</span>`
-        : `<a href="#${anchor(c)}">${esc(name(iriOf(c)))}</a>${treeMarks(iriOf(c))}`;
-    const kinds = MEMBERS.filter((type) => g.members.has(type))
-      .map(
-        (type) =>
-          `<li class="kind" data-kind="${type}"><details><summary>${esc(typeName.get(type))} <span class="count">${g.members.get(type).length}</span></summary><ul>${g.members
-            .get(type)
-            .map(treeItem)
-            .join("")}</ul></details></li>`,
-      )
-      .join("");
-    const count =
-      c === null
-        ? ""
-        : ` <span class="count" title="${esc(typeName.get("Process"))}">${g.processes.length}</span>`;
-    return `<li class="context"><details><summary>${head}${count}</summary><ul>${g.processes.map((p) => treeProcess(p, c)).join("")}${kinds}</ul></details></li>`;
-  };
-
-  // The city: a district per bounded context, a tower per process with one floor per step in
-  // flow order, events beside the floors that emit them and policies beside the floors they
-  // start, and every trigger between them. Indexes point into `elements`.
-  const at = new Map(shownElements.map((iri, i) => [keyOf(iri), i]));
   const elements = shownElements.map((iri) => {
     const key = keyOf(iri);
     const type = typeOf(iri);
@@ -1109,139 +928,6 @@ ${flowSections}
     if (marks) e.m = marks;
     return e;
   });
-  const districtOf = new Map();
-  const districts = [];
-  const district = (c) => {
-    if (!districtOf.has(c)) {
-      districtOf.set(c, districts.length);
-      districts.push({
-        n: c === null ? t.noContext : name(iriOf(c)),
-        e: c === null ? -1 : at.get(c),
-      });
-    }
-    return districtOf.get(c);
-  };
-  for (const c of contexts) district(keyOf(c));
-  const towers = [...processes].sort(byName).map((p) => {
-    const steps = floorsOf(p);
-    const tally = new Map();
-    for (const s of steps)
-      for (const c of contextsOf(iriOf(s))) tally.set(c, (tally.get(c) ?? 0) + 1);
-    const home = [...tally].sort(([a, x], [b, y]) => y - x || byId(a, b))[0]?.[0] ?? null;
-    return { i: at.get(keyOf(p)), d: district(home), f: steps.map((s) => at.get(s)) };
-  });
-  const floorAt = new Map();
-  towers.forEach((tower, ti) =>
-    tower.f.forEach((s, level) => floorAt.has(s) || floorAt.set(s, [ti, level])),
-  );
-  /** The first floor among steps, by tower and then level, or -1. */
-  const firstFloor = (steps) =>
-    steps
-      .filter((s) => floorAt.has(s))
-      .sort(
-        (a, b) => floorAt.get(a)[0] - floorAt.get(b)[0] || floorAt.get(a)[1] - floorAt.get(b)[1],
-      )[0] ?? -1;
-  const positions = (iris) =>
-    [...new Set(iris.map((x) => at.get(keyOf(x))).filter((i) => i !== undefined))].sort(
-      (a, b) => a - b,
-    );
-  const homeOf = (iri) => district(contextsOf(iri)[0] ?? null);
-  const steps = (iris) => iris.filter((s) => typeOf(s) === "Step");
-  const events = ofType("BusinessEvent").map((e) => {
-    const from = positions(steps(index.into(e, "emits")));
-    return { i: at.get(keyOf(e)), at: firstFloor(from), from, d: homeOf(e) };
-  });
-  const policies = ofType("Policy").map((q) => {
-    const to = positions(steps(index.out(q, "starts")));
-    return { i: at.get(keyOf(q)), at: firstFloor(to), to, d: homeOf(q) };
-  });
-  // A trigger is drawn between processes when the landscape connects two processes through it,
-  // and broken where the landscape cannot place it or either end has an error.
-  const pair = (e, q) => `${e}\u0000${q}`;
-  const across = new Set(landscape.placed.map((c) => pair(c.event.id, c.policy.id)));
-  const lostPairs = new Set(landscape.lost.map((c) => pair(c.event.id, c.policy.id)));
-  const links = [];
-  for (const e of ofType("BusinessEvent"))
-    for (const q of index.out(e, "triggers")) {
-      if (typeOf(q) !== "Policy" || !shown(q)) continue;
-      const [ek, qk] = [keyOf(e), keyOf(q)];
-      const broken = errorsOf.has(ek) || errorsOf.has(qk) || lostPairs.has(pair(ek, qk));
-      links.push([at.get(ek), at.get(qk), broken ? 2 : across.has(pair(ek, qk)) ? 1 : 0]);
-    }
-  const towerOf = new Map(towers.map((tower, ti) => [tower.i, ti]));
-  const related = new Set();
-  for (const iri of shownElements)
-    for (const r of RELATIONS)
-      for (const x of index.out(iri, r.key)) {
-        const [a, b] = [at.get(keyOf(iri)), at.get(keyOf(x))];
-        if (b !== undefined && a !== b) related.add(`${a},${b}`);
-      }
-  const data = {
-    text: {
-      found: t.found,
-      foundSome: t.foundSome,
-      noneFound: t.noneFound,
-      pause: t.pause,
-      play: t.play,
-      short: t.short,
-      retired: t.retired,
-      changed: t.changedMark,
-      error: t.errorMark,
-      incomplete: t.incompleteMark,
-      zoom: t.zoom,
-      zoomIn: t.zoomIn,
-      zoomOut: t.zoomOut,
-      fit: t.fit,
-      enlarge: t.enlarge,
-      close: t.close,
-      zoomHint: t.zoomHint,
-      drawing: t.drawing,
-    },
-    types: CLASSES.map((c) => [c.key, typeName.get(c.key)]),
-    elements,
-    city: {
-      districts,
-      towers,
-      events,
-      policies,
-      links,
-      concepts: ofType("BusinessConcept").map((c) => ({ i: at.get(keyOf(c)), d: homeOf(c) })),
-      rules: ofType("BusinessRule").map((r) => at.get(keyOf(r))),
-      actors: ofType("Actor").map((a) => at.get(keyOf(a))),
-      criteria: ofType("ObservationCriterion").map((c) => {
-        const owner = index.out(c, "criterionOf").find((p) => towerOf.has(at.get(keyOf(p))));
-        return { i: at.get(keyOf(c)), p: owner ? towerOf.get(at.get(keyOf(owner))) : -1 };
-      }),
-    },
-    relations: [...related].map((s) => s.split(",").map(Number)),
-  };
-
-  const FILTERS = [
-    "Process",
-    "Step",
-    "BusinessEvent",
-    "Policy",
-    "BusinessConcept",
-    "BusinessRule",
-    "Actor",
-    "ObservationCriterion",
-  ];
-  const STATES = ["implemented", "notImplemented", "unrealized", "outside", "unknown"];
-  const LAYERS = ["BusinessConcept", "BusinessRule", "Actor", "ObservationCriterion"];
-  const explorer = `<aside class="explorer" aria-label="${esc(t.explorer)}">
-<div class="find" role="search"><label for="find">${esc(t.find)}</label><input type="search" id="find" placeholder="${esc(t.findHint)}" autocomplete="off" spellcheck="false" aria-controls="find-results" aria-describedby="find-status"><p class="find-status" id="find-status" aria-live="polite"></p></div>
-<div class="chips" role="group" aria-label="${esc(t.types)}">${FILTERS.map((type) => `<button type="button" data-type="${type}" aria-pressed="true"><span class="glyph t-${type}" aria-hidden="true"></span><span class="filter-label">${esc(typeName.get(type))}</span> <span class="count">${ofType(type).length}</span></button>`).join("")}</div>
-<ol class="results" id="find-results" hidden></ol>
-<nav class="tree" id="tree" aria-label="${esc(t.tree)}"><ul>${[...groups].map(treeGroup).join("")}</ul></nav>
-</aside>`;
-  const city = `<section class="city" id="city" role="tabpanel" aria-labelledby="view-structure-tab" aria-label="${esc(t.city)}" hidden>
-<canvas id="city-canvas" tabindex="0" role="img" aria-label="${esc(t.cityLabel)}" aria-describedby="city-hint">${esc(t.noCanvas)}</canvas>
-<p class="city-hint" id="city-hint">${esc(t.cityHint)}</p>
-<div class="city-controls"><button type="button" id="city-motion">${esc(t.pause)}</button><button type="button" id="city-reset">${esc(t.reset)}</button><button type="button" id="city-wide" aria-pressed="false">${esc(t.wide)}</button></div>
-<div class="city-legend"><p>${esc(t.legend)}</p><ul>${STATES.map((s) => `<li><span class="swatch state-${s}" aria-hidden="true"></span>${esc(t.short[s])}</li>`).join("")}<li><span class="swatch t-BusinessEvent" aria-hidden="true"></span>${esc(typeName.get("BusinessEvent"))}</li><li><span class="swatch t-Policy" aria-hidden="true"></span>${esc(typeName.get("Policy"))}</li><li><span class="swatch handoff" aria-hidden="true"></span>${esc(t.handoff)}</li></ul>
-<p>${esc(t.layers)}</p><div class="layers">${LAYERS.map((type) => `<button type="button" data-layer="${type}" aria-pressed="false"><span class="glyph t-${type}" aria-hidden="true"></span>${esc(typeName.get(type))}</button>`).join("")}</div></div>
-<div class="city-tip" id="city-tip" hidden></div>
-</section>`;
   const knowledge = knowledgeViewData({
     index,
     mapping,
@@ -1267,97 +953,23 @@ ${flowSections}
       ),
     },
   });
-  knowledge.initialView = initialView;
-  return { t, lang, body, diagrams: true, app: { explorer, city, data, knowledge } };
+  return { t, lang, body, diagrams: true, app: { knowledge } };
 }
 
-/** Preserve the existing embedding renderer while sharing its model and detail interpretation. */
-export function renderView(options) {
-  const prepared = prepareView(options);
-  return page(prepared.t, prepared.lang, prepared.body, prepared.diagrams, prepared.app);
-}
+// The plain page's style ships beside this module and is inlined, so the page stays one file
+// with no external resources.
+const CSS = readFileSync(new URL("./ontology-view.css", import.meta.url), "utf8");
+if (/<\/style/i.test(CSS)) throw new Error("the view's style must not close its own element");
 
-// Diagram nodes become links once Mermaid has drawn them, figure by figure, as each
-// announces itself. Mermaid gives each flowchart node the DOM id
-// `flowchart-<node id>-<counter>`; the browser navigation test pins that format.
-const NAVIGATION = `<script data-view-navigation>
-(() => {
-  const linked = new WeakSet();
-  const link = (figure) => {
-    if (!figure.matches?.('figure[data-targets]') || !figure.closest('.document') || linked.has(figure)) return;
-    linked.add(figure);
-    const targets = JSON.parse(figure.dataset.targets);
-    for (const g of figure.querySelectorAll('g.node')) {
-      const match = /flowchart-(n\\d+)-/.exec(g.id || '');
-      const target = match && targets[match[1]];
-      if (!target) continue;
-      g.setAttribute('tabindex', '0');
-      g.setAttribute('role', 'link');
-      g.style.cursor = 'pointer';
-      const go = () => { location.hash = target; document.getElementById(target)?.focus?.(); };
-      g.addEventListener('click', go);
-      g.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); go(); } });
-    }
-  };
-  document.addEventListener('report-diagram-rendered', (event) => link(event.target));
-  for (const figure of document.querySelectorAll('figure[data-targets][data-render-state="rendered"]')) link(figure);
-})();
-</script>`;
-
-// The page's style and the explorer and city script ship beside this module and are inlined,
-// so the view stays one file with no external resources.
-const CSS =
-  readFileSync(new URL("./ontology-view.css", import.meta.url), "utf8") +
-  BOARD_CSS +
-  readFileSync(new URL("./ontology-knowledge-view.css", import.meta.url), "utf8") +
-  readFileSync(new URL("./ontology-knowledge-space.css", import.meta.url), "utf8");
-const CLIENT =
-  readFileSync(new URL("./ontology-view-client.js", import.meta.url), "utf8") +
-  BOARD_CLIENT +
-  readFileSync(new URL("./ontology-view-tabs.js", import.meta.url), "utf8");
-const KNOWLEDGE_CLIENT =
-  readFileSync(new URL("./search/search-text.mjs", import.meta.url), "utf8").replace(
-    /^export /gm,
-    "",
-  ) +
-  "\n" +
-  readFileSync(new URL("./ontology-knowledge-space.js", import.meta.url), "utf8") +
-  readFileSync(new URL("./ontology-knowledge-client.js", import.meta.url), "utf8");
-if (/<\/(?:script|style)/i.test(CSS + CLIENT + KNOWLEDGE_CLIENT))
-  throw new Error("the view's style and script must not close their own element");
-
-function page(t, lang, body, diagrams, app = null) {
-  const head = `<!doctype html>
-<html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.title)}</title><style>${CSS}</style></head>`;
-  if (!app)
-    return `${head}
+/**
+ * The page shown when the model could not be read: its validation errors and why nothing is
+ * drawn. A readable model opens the layered view instead.
+ */
+export function renderPlainView({ t, lang, body }) {
+  return `<!doctype html>
+<html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.title)}</title><style>${CSS}</style></head>
 <body class="plain"><header><h1>${esc(t.title)}</h1><p>${esc(t.intro)}</p></header>
 <main>${body}</main>
-${diagrams ? NAVIGATION + mermaidRuntime({ diagramFallback: t.fallback, packed: true }) : ""}
-</body></html>
-`;
-  // "<" is escaped, so no model text can end the data element.
-  const data = JSON.stringify(app.data).replace(/</g, "\\u003c");
-  const knowledge = JSON.stringify(app.knowledge).replace(/</g, "\\u003c");
-  return `${head}
-<body class="app knowledge-app" data-model-view="events" data-knowledge-level="${app.knowledge.initialView === "events" ? "all" : "contexts"}">
-${renderKnowledgeShell(app.knowledge)}
-<section id="whole-workspace" ${app.knowledge.initialView === "events" ? "" : "hidden"}><header class="bar"><div class="workspace-brand"><span class="workspace-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6a3 3 0 0 1 3 3v6M6 9v6a3 3 0 0 0 3 3h6"/></svg></span><h1>${esc(t.title)}</h1><span class="workspace-readonly">${lang === "ko" ? "읽기 전용" : "Read only"}</span></div><div class="model-tabs" role="tablist" aria-label="${lang === "ko" ? "업무 표현 방식" : "Business representation"}"><button type="button" role="tab" id="view-events-tab" data-model-tab="events" aria-controls="event-story" aria-selected="true" tabindex="0">${lang === "ko" ? "사건 흐름" : "Event flow"}</button><button type="button" role="tab" id="view-structure-tab" data-model-tab="structure" aria-controls="city" aria-selected="false" tabindex="-1">${lang === "ko" ? "업무 구조" : "Business structure"}</button></div><details class="workspace-info"><summary>${lang === "ko" ? "안내" : "About"}</summary><p>${esc(t.intro)}</p></details></header>
-<div class="shell">${app.explorer}
-${app.city}
-<div class="document" id="document">${body}</div></div></section>
-<script type="application/json" id="view-data">${data}</script>
-<script type="application/json" id="knowledge-data">${knowledge}</script>
-<script data-view-explorer>
-window.ontologyInitializeLegacy = (() => {
-  let initialized = false;
-  return () => { if (initialized) return; initialized = true;
-${CLIENT}
-  };
-})();
-</script>
-${diagrams ? NAVIGATION + mermaidRuntime({ diagramFallback: t.fallback, packed: true, lazy: { root: ".document", ahead: "2400px" } }) : ""}
-<script data-knowledge-navigation>${KNOWLEDGE_CLIENT}</script>
 </body></html>
 `;
 }

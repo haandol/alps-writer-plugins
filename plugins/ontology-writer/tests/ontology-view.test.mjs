@@ -14,12 +14,13 @@ import {
   validateModel,
 } from "../scripts/ontology-lib.mjs";
 import { inFlowOrder, queryContext } from "../scripts/ontology-query.mjs";
-import { realizationOf, renderView } from "../scripts/ontology-view.mjs";
+import { realizationOf } from "../scripts/ontology-view.mjs";
 import { renderLayeredView } from "../scripts/ontology-layered-view.mjs";
 import { layeredData } from "./ontology-layered-helpers.mjs";
 import { EXAMPLE } from "./ontology-helpers.mjs";
 import {
   MAPPING,
+  businessSource,
   sections,
   v,
   withoutEngine,
@@ -44,10 +45,7 @@ const sourceOf = (html, key) => {
     .replace(/&amp;/g, "&");
 };
 
-const HTML = renderView({ index: v.index, mapping: MAPPING, findings: v.findings });
-
-/** The page without the vendored diagram engine, whose library source is not page behavior. */
-const PAGE = HTML.replace(/<script data-mermaid-engine>[\s\S]*?<\/script>/, "");
+const HTML = businessSource({ index: v.index, mapping: MAPPING, findings: v.findings });
 
 /** The element a node stands for: its detail anchor, or the identifier its label starts with. */
 const elementOf = (d, node) => {
@@ -150,8 +148,8 @@ const view = (name) => {
     const model = validateModel(
       texts.map((text, i) => ({ doc: `docs/ontology/${"ab"[i]}.ttl`, text })),
     );
-    const html = renderView({ index: model.index, mapping: MAPPING, findings: model.findings });
-    rendered.set(name, { model, html: withoutEngine(html) });
+    const html = businessSource({ index: model.index, mapping: MAPPING, findings: model.findings });
+    rendered.set(name, { model, html });
   }
   return rendered.get(name);
 };
@@ -352,9 +350,9 @@ test("retired processes are drawn only on request, marked retired", () => {
     'onto:status "Deprecated (2020-01-20)" ;\n    onto:hasStep m:payment',
   );
   const r = validateModel([{ doc: "d.ttl", text }]);
-  const plain = renderView({ index: r.index, mapping: MAPPING, findings: r.findings });
+  const plain = businessSource({ index: r.index, mapping: MAPPING, findings: r.findings });
   assert.doesNotMatch(plain, /id="process-el-payment_2e_take-payment"/);
-  const all = renderView({
+  const all = businessSource({
     index: r.index,
     mapping: MAPPING,
     findings: r.findings,
@@ -391,7 +389,7 @@ test("uncommitted and unsynced edits are marked", () => {
       ["payment.take-payment", new Set(["payment.capture-payment", "payment.gone"])],
     ]),
   });
-  const html = renderView({ index: v.index, mapping: MAPPING, findings: v.findings, changes });
+  const html = businessSource({ index: v.index, mapping: MAPPING, findings: v.findings, changes });
   assert.match(
     html,
     /<section class="changes"[\s\S]*Uncommitted edits in the working tree: <a href="#el-customer">customer<\/a>, <span class="removed">ordering\.gone \(removed since the last commit\)<\/span>/,
@@ -419,7 +417,7 @@ test("validation errors are shown at their position and their scope is marked in
     { doc: "docs/ontology/a.ttl", text: EXAMPLE },
     { doc: "docs/ontology/b.ttl", text: `${HEAD}m:ordering.submit-order onto:emits m:ghost .\n` },
   ]);
-  const html = renderView({ index: broken.index, mapping: MAPPING, findings: broken.findings });
+  const html = businessSource({ index: broken.index, mapping: MAPPING, findings: broken.findings });
   assert.match(
     html,
     /<section class="errors"[\s\S]*ontology-relation-dangling[\s\S]*docs\/ontology\/b\.ttl:5/,
@@ -428,19 +426,23 @@ test("validation errors are shown at their position and their scope is marked in
     html,
     /id="process-el-ordering_2e_place-order"[\s\S]*?Incomplete: validation errors affect this process\./,
   );
+  // The shipped view falls back to the plain page when the model cannot be parsed.
   const unparsable = validateModel([{ doc: "docs/ontology/a.ttl", text: "m:x a [ ] ." }]);
-  const none = renderView({
+  const none = renderLayeredView({
     index: unparsable.index,
     mapping: MAPPING,
     findings: unparsable.findings,
   });
+  assert.match(none, /<body class="plain">/);
   assert.match(none, /The model could not be parsed, so nothing is drawn\./);
-  assert.doesNotMatch(none, /<figure/);
+  assert.match(none, /<section class="errors"[\s\S]*docs\/ontology\/a\.ttl/);
+  assert.doesNotMatch(none, /<figure|<script/);
 });
 
 test("Korean labels follow the user's language", () => {
-  const ko = renderView({ index: v.index, mapping: MAPPING, findings: v.findings, lang: "ko" });
-  assert.match(ko, /<html lang="ko">/);
+  const input = { index: v.index, mapping: MAPPING, findings: v.findings, lang: "ko" };
+  assert.match(renderLayeredView(input), /<html lang="ko">/);
+  const ko = businessSource(input);
   assert.match(ko, /전체 업무 전경/);
   assert.match(ko, /구현됨/);
 });
@@ -634,9 +636,7 @@ test("by default no member of a retired process is named or linked; on request e
     ["ontology-attribute-missing payment.capture-payment"],
   );
   const page = (includeRetired) =>
-    withoutEngine(
-      renderView({ index: r.index, mapping: MAPPING, findings: r.findings, includeRetired }),
-    );
+    businessSource({ index: r.index, mapping: MAPPING, findings: r.findings, includeRetired });
   const members = {
     "payment.take-payment": "Take a payment",
     "payment.request-payment": "Request the payment",
@@ -698,9 +698,7 @@ test("a policy starting steps of a live and a retired process is drawn and liste
     { doc: "docs/ontology/b.ttl", text: shared },
   ]);
   const page = (includeRetired) =>
-    withoutEngine(
-      renderView({ index: r.index, mapping: MAPPING, findings: r.findings, includeRetired }),
-    );
+    businessSource({ index: r.index, mapping: MAPPING, findings: r.findings, includeRetired });
   const orderingFlow = (html) =>
     diagrams(sections(html).find((s) => s.id === "process-el-ordering_2e_place-order").body)[0];
   const POLICY = "Request payment for a new order";
@@ -747,7 +745,7 @@ test("element details name every model document holding the element's statements
     split.findings.filter((f) => f.level === "error"),
     [],
   );
-  const html = renderView({ index: split.index, mapping: MAPPING, findings: split.findings });
+  const html = businessSource({ index: split.index, mapping: MAPPING, findings: split.findings });
   assert.match(
     articleOf(html, "ordering.submit-order"),
     new RegExp(
@@ -758,12 +756,12 @@ test("element details name every model document holding the element's statements
 
 test("unavailable change flags are shown with their reason", () => {
   const changes = { available: false, reason: "the committed model cannot be parsed" };
-  const html = renderView({ index: v.index, mapping: MAPPING, findings: v.findings, changes });
+  const html = businessSource({ index: v.index, mapping: MAPPING, findings: v.findings, changes });
   assert.match(
     html,
     /<section class="changes" id="changes-unavailable"><h2>Change flags unavailable<\/h2><p>Uncommitted model edits and unsynced edits of Accepted processes could not be determined, so none are marked: the committed model cannot be parsed<\/p>/,
   );
-  const ko = renderView({
+  const ko = businessSource({
     index: v.index,
     mapping: MAPPING,
     findings: v.findings,
@@ -790,9 +788,7 @@ test("lifecycle edits and edits history cannot show are marked like the queries 
   ]);
   const uncertain = new Map([["ordering.place-order", "the clone is shallow"]]);
   const changes = flagsWith({ uncertain, lifecycleEdits });
-  const html = withoutEngine(
-    renderView({ index: v.index, mapping: MAPPING, findings: v.findings, changes }),
-  );
+  const html = businessSource({ index: v.index, mapping: MAPPING, findings: v.findings, changes });
   assert.match(
     html,
     /Lifecycle edit Ontology Writer&#39;s transitions do not explain[^<]*— <a href="#el-payment_2e_take-payment">payment\.take-payment<\/a>: became Accepted while the alignment gates did not hold/,
@@ -805,20 +801,18 @@ test("lifecycle edits and edits history cannot show are marked like the queries 
   const flowHeading = (page, id) =>
     /<h2>[\s\S]*?<\/h2>/.exec(sections(page).find((x) => decodeAnchor(x.id) === id).body)[0];
   assert.match(flowHeading(html, "payment.take-payment"), /badge changed">changed</);
-  const partial = withoutEngine(
-    renderView({
-      index: v.index,
-      mapping: MAPPING,
-      findings: v.findings,
-      changes: {
-        ...changes,
-        uncertain: new Map(),
-        lifecycleEdits: new Map(),
-        history: { available: false, reason: "partial clone" },
-        uncommitted: new Set(["customer"]),
-      },
-    }),
-  );
+  const partial = businessSource({
+    index: v.index,
+    mapping: MAPPING,
+    findings: v.findings,
+    changes: {
+      ...changes,
+      uncertain: new Map(),
+      lifecycleEdits: new Map(),
+      history: { available: false, reason: "partial clone" },
+      uncommitted: new Set(["customer"]),
+    },
+  });
   assert.match(partial, /<h2>Committed-edit flags unavailable<\/h2>/);
   assert.match(
     partial,
@@ -841,9 +835,11 @@ test("a realization the index cannot be trusted for is shown as undeterminable, 
     category: "checkout",
     msg: "realizing ADR's Status differs from its index record",
   };
-  const html = withoutEngine(
-    renderView({ index: v.index, mapping: MAPPING, findings: [...v.findings, mismatch] }),
-  );
+  const html = businessSource({
+    index: v.index,
+    mapping: MAPPING,
+    findings: [...v.findings, mismatch],
+  });
   const submit = articleOf(html, "ordering.submit-order");
   assert.match(submit, UNKNOWN);
   assert.doesNotMatch(
@@ -856,9 +852,11 @@ test("a realization the index cannot be trusted for is shown as undeterminable, 
   assert.match(flow.body, /class="incomplete"[\s\S]*ontology-adr-status-mismatch/);
   // A link record that is not a list of step ids could link any step.
   const shape = { ...mismatch, code: "ontology-link-shape", where: "docs/adr/.mapping.json" };
-  const unreadable = withoutEngine(
-    renderView({ index: v.index, mapping: MAPPING, findings: [...v.findings, shape] }),
-  );
+  const unreadable = businessSource({
+    index: v.index,
+    mapping: MAPPING,
+    findings: [...v.findings, shape],
+  });
   for (const id of ["ordering.submit-order", "ordering.confirm-order", "payment.request-payment"])
     assert.match(articleOf(unreadable, id), UNKNOWN, id);
   assert.match(
@@ -872,30 +870,26 @@ test("a realization the index cannot be trusted for is shown as undeterminable, 
 });
 
 test("the flow heading carries the process's change mark, and unknown edits are marked apart from changes", () => {
-  const changed = withoutEngine(
-    renderView({
-      index: v.index,
-      mapping: MAPPING,
-      findings: v.findings,
-      changes: flagsWith({
-        unsynced: new Map([["payment.take-payment", new Set(["payment.capture-payment"])]]),
-      }),
+  const changed = businessSource({
+    index: v.index,
+    mapping: MAPPING,
+    findings: v.findings,
+    changes: flagsWith({
+      unsynced: new Map([["payment.take-payment", new Set(["payment.capture-payment"])]]),
     }),
-  );
+  });
   const heading = (html, id) =>
     /<h2>[\s\S]*?<\/h2>/.exec(sections(html).find((s) => decodeAnchor(s.id) === id).body)[0];
   assert.match(heading(changed, "payment.take-payment"), /badge changed/);
   assert.doesNotMatch(heading(changed, "ordering.place-order"), /badge changed|badge uncertain/);
-  const unknown = withoutEngine(
-    renderView({
-      index: v.index,
-      mapping: MAPPING,
-      findings: v.findings,
-      changes: flagsWith({
-        uncertain: new Map([["ordering.place-order", "the clone is shallow"]]),
-      }),
+  const unknown = businessSource({
+    index: v.index,
+    mapping: MAPPING,
+    findings: v.findings,
+    changes: flagsWith({
+      uncertain: new Map([["ordering.place-order", "the clone is shallow"]]),
     }),
-  );
+  });
   assert.match(heading(unknown, "ordering.place-order"), /badge uncertain">edits unknown</);
   assert.doesNotMatch(heading(unknown, "ordering.place-order"), /badge changed/);
   const [landscape] = diagrams(landscapeOf(unknown));
@@ -925,15 +919,13 @@ test("a lifecycle edit of a hidden retired process leaves no empty change sectio
     ]),
   });
   const view = (includeRetired) =>
-    withoutEngine(
-      renderView({
-        index: r.index,
-        mapping: MAPPING,
-        findings: r.findings,
-        changes,
-        includeRetired,
-      }),
-    );
+    businessSource({
+      index: r.index,
+      mapping: MAPPING,
+      findings: r.findings,
+      changes,
+      includeRetired,
+    });
   assert.doesNotMatch(view(false), /<section class="changes" id="changes">/);
   assert.match(view(true), /<section class="changes" id="changes">[\s\S]*Deprecated is final/);
 });
@@ -1001,7 +993,7 @@ test("the view finds every element by name and identifier and lists it under the
 });
 
 test("element details list every relation with its name and direction, each leading to the other element's details (R19)", () => {
-  const html = PAGE;
+  const html = HTML;
   for (const iri of [...v.index.subjects.keys()].filter((x) => v.index.typeOf(x))) {
     const id = elementId(iri);
     const listed = [...articleOf(html, id).matchAll(/<li>(\w+) (to|from) <a href="#([^"]+)">/g)];
@@ -1041,14 +1033,12 @@ test("model text cannot end the page's data or scripts, and the same model rende
 });
 
 test("a large landscape is drawn on request with its source closed, while a small one and the flows are drawn as they come near", () => {
-  assert.doesNotMatch(landscapeOf(PAGE), /data-draw=/);
+  assert.doesNotMatch(landscapeOf(HTML), /data-draw=/);
   const model = validateModel([
     { doc: "docs/ontology/a.ttl", text: EXAMPLE },
     { doc: "docs/ontology/b.ttl", text: manyProcesses(70) },
   ]);
-  const html = withoutEngine(
-    renderView({ index: model.index, mapping: MAPPING, findings: model.findings }),
-  );
+  const html = businessSource({ index: model.index, mapping: MAPPING, findings: model.findings });
   const landscape = landscapeOf(html);
   assert.match(landscape, /<figure data-targets="[^"]*" data-draw="on-request" /);
   assert.match(

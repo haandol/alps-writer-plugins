@@ -1,6 +1,7 @@
 // Fixtures that ontology-view.test.mjs and ontology-view.integration.test.mjs share.
 import assert from "node:assert/strict";
 import { MODEL, ONTO, RDFS, validateModel } from "../scripts/ontology-lib.mjs";
+import { prepareView } from "../scripts/ontology-view.mjs";
 import { EXAMPLE } from "./ontology-helpers.mjs";
 
 export const MAPPING = {
@@ -30,6 +31,12 @@ export const sections = (html) =>
 
 // One rendering shared by the read-only checks: diagram syntax validation spawns the bundled parser.
 export const v = validateModel([{ doc: "docs/ontology/example.ttl", text: EXAMPLE }]);
+
+/**
+ * The business source the shipped layered view carries in its `business-source` template: the
+ * landscape, the process flows and the element details, read without the view's ADR file checks.
+ */
+export const businessSource = (options) => prepareView(options).body;
 
 export const withoutEngine = (html) =>
   html.replace(/<script data-mermaid-engine>[\s\S]*?<\/script>/, "");
