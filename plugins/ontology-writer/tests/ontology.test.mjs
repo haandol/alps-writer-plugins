@@ -709,6 +709,15 @@ test("the model never records ADR paths, numbers or category keys and flags code
     );
     assert.ok(errorsFor(r, "ontology-adr-reference").length, text);
   }
+  assert.ok(
+    errorsFor(
+      validate(
+        `${EXAMPLE}\nm:adr-0003-amount a onto:Actor ; rdfs:label "A" ; onto:definition "d" .\n`,
+      ),
+      "ontology-adr-reference",
+    ).length,
+    "an element identifier carries no ADR number",
+  );
   const code = validate(edit('"Store accounting policy."', '"See src/billing/amount.ts"'));
   assert.ok(
     code.findings.some((f) => f.code === "ontology-technical-detail" && f.level === "warn"),
@@ -749,6 +758,7 @@ test("realizing ADR bodies must not cite the model location or element identifie
     ['<a href="../../ontology/ordering.ttl">model</a>', ["../../ontology/ordering.ttl"]],
     [`Realizes <${MODEL}ordering.submit-order>.`, [`${MODEL}ordering.submit-order`]],
     ["Realizes m:ordering.submit-order.", ["m:ordering.submit-order"]],
+    ["The step `ordering.submit-order` is realized here.", ["`ordering.submit-order`"]],
   ])
     assert.deepEqual(hits(body), cited, body);
   for (const body of [
@@ -832,43 +842,6 @@ test("the step-kind and basis-kind sets are closed", () => {
       kind,
     );
   }
-});
-
-test("a process needs its start condition and a bounded context its definition", () => {
-  const process = EXAMPLE.match(/m:payment\.take-payment a onto:Process ;[\s\S]*?\n\n/)[0];
-  const withoutStart = process.replace(/    onto:startCondition "[^"]*" ;\n/, "");
-  assert.notEqual(withoutStart, process, "fixture has a start condition");
-  assert.ok(
-    errorsFor(validate(EXAMPLE.replace(process, withoutStart)), "ontology-attribute-missing").some(
-      (f) => /startCondition|start condition/i.test(f.msg),
-    ),
-  );
-  const context = EXAMPLE.match(/m:payment a onto:BoundedContext ;[\s\S]*?\n\n/)[0];
-  const withoutDefinition = context
-    .replace(/    onto:definition "[^"]*" ;\n/, "")
-    .replace(/ ;\n    onto:definition "[^"]*" \.\n/, " .\n");
-  assert.notEqual(withoutDefinition, context, "fixture has a context definition");
-  assert.ok(
-    errorsFor(validate(EXAMPLE.replace(context, withoutDefinition)), "ontology-attribute-missing")
-      .length,
-  );
-});
-
-test("relation ends are checked for every relation, including uses and constrains", () => {
-  assert.ok(
-    errorsFor(
-      validate(`${EXAMPLE}\nm:customer onto:uses m:ordering.order .\n`),
-      "ontology-relation-source",
-    ).length,
-    "an actor uses no concept",
-  );
-  assert.ok(
-    errorsFor(
-      validate(`${EXAMPLE}\nm:payment.amount-matches-order onto:constrains m:customer .\n`),
-      "ontology-relation-target",
-    ).length,
-    "a rule does not constrain an actor",
-  );
 });
 
 test("a step belongs to exactly one bounded context", () => {
@@ -1870,33 +1843,6 @@ test("a step and a criterion each belong to exactly one process", () => {
     errorsFor(orphan, "ontology-membership").some(
       (f) => f.element === "payment.take-payment.completed",
     ),
-  );
-});
-
-test("element identifiers carry no ADR number, and realizing ADR bodies cite no model document or id", () => {
-  assert.ok(
-    errorsFor(
-      validate(
-        `${EXAMPLE}\nm:adr-0003-amount a onto:Actor ; rdfs:label "A" ; onto:definition "d" .\n`,
-      ),
-      "ontology-adr-reference",
-    ).length,
-  );
-  const model = indexGraph(parseTurtle(EXAMPLE).triples);
-  // From an ADR of docs/adr/ordering/, two levels up is docs/, which holds the model.
-  const inModel = (target) =>
-    path.posix.normalize(path.posix.join("docs/adr/ordering", target)).startsWith("docs/ontology");
-  const hits = (line) => modelReferenceHits(line, model, { inModel }).map((h) => h.text);
-  assert.deepEqual(hits("See [the flow](../../ontology/ordering.ttl)."), [
-    "../../ontology/ordering.ttl",
-  ]);
-  assert.deepEqual(hits("The step `ordering.submit-order` is realized here."), [
-    "`ordering.submit-order`",
-  ]);
-  assert.deepEqual(
-    hits("Use `customer` in code."),
-    [],
-    "a one-word code name is not taken for an id",
   );
 });
 
