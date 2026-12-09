@@ -6,10 +6,10 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { main } from "../evals/run.mjs";
-import { catalog } from "../evals/skills/catalog.mjs";
-import { REGRESSION_MODEL } from "../evals/skills/run.mjs";
-import { defaultCacheDir, openCache } from "../evals/lib/evaluation-cache.mjs";
+import { main } from "../run.mjs";
+import { catalog } from "../skills/catalog.mjs";
+import { REGRESSION_MODEL } from "../skills/run.mjs";
+import { defaultCacheDir, openCache } from "../lib/evaluation-cache.mjs";
 
 const response = "It stays Accepted. The approved work continues without another approval.";
 
@@ -79,7 +79,7 @@ test("a changed-file regression reuses current evidence, runs on the regression 
 test("a custom agent command cannot stand in for the cache-aware regression", () => {
   const result = spawnSync(
     process.execPath,
-    [path.resolve(import.meta.dirname, "../evals/run.mjs"), "--live", "--changed", "HEAD"],
+    [path.resolve(import.meta.dirname, "../run.mjs"), "--live", "--changed", "HEAD"],
     { encoding: "utf8", env: { ...process.env, ADR_EVAL_CMD: "cat" } },
   );
   assert.equal(result.status, 2);
