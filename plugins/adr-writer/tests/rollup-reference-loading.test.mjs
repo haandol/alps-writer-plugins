@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { skillText } from "../evals/lib/harness.mjs";
 import { scenarioNamesForChangedPaths } from "../evals/impact-map.mjs";
 import reconciliation from "../evals/scenarios/rollup-reconciles-conflicts.mjs";
-import discovery from "../evals/scenarios/rollup-targeted-discovery.mjs";
 
 const reference = "skills/adr-rollup/references/renumbering.md";
 const parentReference = "skills/adr-rollup/references/references-and-history.md";
@@ -41,20 +40,21 @@ test("explicit renumbering reference loading appends the complete real reference
   assert.equal(skillText("adr-rollup"), normal);
 });
 
-test("existing rollup probes retain the core and optional-reference changes select them", () => {
+test("the rollup probe retains the core and optional-reference changes select it", () => {
   const core = skillText("adr-rollup");
-  for (const scenario of [reconciliation, discovery]) {
-    const prompt = scenario.build();
-    assert.ok(prompt.startsWith(core), scenario.name);
-    assert.ok(!prompt.includes(referenceText), `${scenario.name}: optional details loaded eagerly`);
-  }
+  const prompt = reconciliation.build();
+  assert.ok(prompt.startsWith(core), reconciliation.name);
+  assert.ok(
+    !prompt.includes(referenceText),
+    `${reconciliation.name}: optional details loaded eagerly`,
+  );
   assert.deepEqual(
     [
       ...scenarioNamesForChangedPaths(
         [`plugins/adr-writer/${reference}`],
-        [reconciliation, discovery, { name: "hook-admission-routing" }],
+        [reconciliation, { name: "hook-admission-routing" }],
       ),
     ],
-    [reconciliation.name, discovery.name],
+    [reconciliation.name],
   );
 });

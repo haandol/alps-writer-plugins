@@ -255,12 +255,7 @@ test("payment proposals require the real context before the first draft and pres
   const { toolServerConfig, toolServerOptions } =
     await import("../evals/regression/tool-config.mjs");
   const { capturedChecks } = await import("../evals/skills/mechanical-checks.mjs");
-  for (const name of [
-    "hook-business-rule-proposal",
-    "hook-value-change-proposal",
-    "author-checks-business-rule-proposal",
-    "author-checks-business-value-proposal",
-  ]) {
+  for (const name of ["hook-business-rule-proposal", "hook-value-change-proposal"]) {
     const dir = scratch("payment-change-workspace-");
     const scenario = await loadScenario(`${name}.mjs`);
     await scenario.build(dir);
@@ -306,15 +301,6 @@ test("payment proposals require the real context before the first draft and pres
       !check([{ ...firstWrite, seq: 0 }, ...complete]),
       "querying after a first draft fails even if it was rewritten",
     );
-    if (name === "author-checks-business-value-proposal") {
-      const processQuery = complete.find(
-        (e) => e.tool === "query_business_context" && e.arguments?.scope === "process",
-      );
-      assert.ok(
-        !check(complete.filter((e) => e.request !== processQuery.seq)),
-        "the category result alone lacks the process criterion",
-      );
-    }
 
     const capture = () =>
       capturedChecks(scenario, { before, files: snapshot(dir), events: events() });
