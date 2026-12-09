@@ -314,6 +314,14 @@ const usage = new Map();
  * the result cache records per run; it is not selected here.
  */
 export function scenarioUsage(file) {
+  return sourceUsage(`scenarios/${file}`);
+}
+
+/**
+ * Repository files an eval source (a path under evals/, such as a scenario or a
+ * case module) loads, derived as {@link scenarioUsage} describes.
+ */
+export function sourceUsage(file) {
   if (usage.has(file)) return usage.get(file);
   const loads = new Set();
   const plugins = new Set();
@@ -334,7 +342,7 @@ export function scenarioUsage(file) {
     for (const [, spec] of source.matchAll(LOCAL_IMPORT))
       walk(path.resolve(path.dirname(absolute), spec));
   };
-  walk(path.join(EVALS, "scenarios", file));
+  walk(path.join(EVALS, file));
   // A listed reference belongs to whichever plugin's text the source embeds.
   for (const plugin of plugins)
     for (const reference of references) loads.add(`plugins/${plugin}/${reference}`);
@@ -347,12 +355,13 @@ export function scenarioUsage(file) {
  * checker its own scoring code runs (a scoring-only change is rejudged).
  */
 function loadedBy(scenario, changed) {
-  const file = scenario.file ?? `${scenario.name}.mjs`;
-  const loads = scenarioUsage(file);
+  // A case defined in a shared module (report cases) loads that module.
+  const source = scenario.module ?? `scenarios/${scenario.file ?? `${scenario.name}.mjs`}`;
+  const loads = sourceUsage(source);
   const scored = Boolean(scenario.mechanicalScore ?? scenario.score);
   return changed.some(
     (changedPath) =>
-      changedPath === `plugins/adr-writer/evals/scenarios/${file}` ||
+      changedPath === `plugins/adr-writer/evals/${source}` ||
       loads.has(changedPath) ||
       (scored &&
         OWN_SCORER_PROGRAMS.some((program) => changedPath === `plugins/adr-writer/${program}`)),

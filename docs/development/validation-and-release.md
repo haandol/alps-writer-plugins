@@ -71,7 +71,7 @@ Build (inside `plugins/alps-writer/`) runs `tsc --noEmit` (typecheck), then esbu
 
 Tests run on Bun's test runner (`bun scripts/run-tests.mjs <group>`, sharded across processes); the files keep the `node:test` API, which Bun implements. ALPS TypeScript tests run directly, with no transpiler step; ADR tests are dependency-free `.mjs` tests. `bunfig.toml` preloads the git shim and `scripts/test-env.mjs`, which sets the environment every process a test starts inherits: the test's time zone (`bun test` runs in UTC) and `BUN_OPTIONS=--no-install`, so no shipped script is tested with packages installed on the fly. `scripts/test-timeout.mjs` gives a bare `bun test` the runner's 600 s per-test budget instead of Bun's 5 s default, which browser, git and CLI tests exceed on slower hosts. Spawn a shipped script with plain `process.execPath`; do not repeat those settings at the call. A unit test needs no external tool (it runs in process or starts only this repository's own scripts, which start none either); an integration test needs git, a browser or another external tool, and its file is named `*.integration.test.mjs` or lives in a plugin's `integration-tests/`. `bun run test:unit` runs ALPS and the ADR, ontology and DeepEval unit tests; `bun run test:integration` runs the rest. Keep git and file-system special cases to one representative test per kind. `bun run test` checks generated assets and synchronized guidance, runs ALPS, then runs the ADR, ontology, DeepEval and browser test files through `scripts/run-tests.mjs`, one `bun test` shard per CPU. `bun run test:workspace` runs the same checks and installed-dependency suites; CI runs the dependency-free ADR and ontology suites with no install, the ADR unit tests in `build` before its install and the rest in `runtime`. Files in one shard share a process, and with it the helper modules they import, so each test keeps its own fixtures and restores any environment it changes, and a shared cache is cleared together with the fixtures it points into; every shard failure blocks success.
 
-**Behaviour evals** (`plugins/adr-writer/evals/`) are separate and NOT in `bun run test`. `bun run test` proves a prompt _says_ something; the evals check whether an agent given that prompt _does_ it, by running real scenarios against a live model and reporting per-check hit rates. They cost money, take minutes, and are non-deterministic, so they never gate CI — their job is reproducing a reported defect (`bun plugins/adr-writer/evals/run.mjs --live --only <name> --runs 10`) and telling you whether it happens 3/10 or 10/10, which decides the fix. Use `bun plugins/adr-writer/evals/run.mjs --changed <base> --list` to preview the disposable impact-map candidates for a branch without invoking a model; `--live --changed <base>` is the routine regression check, which reuses candidates whose behaviour and scoring fingerprints match a cached result (the cache is shared by every worktree of the checkout), rejudges a scoring-only change and runs the rest once on the low-cost regression model. Harness-only edits (the runners, the impact map, the cache, the fixture tool server) select no scenario. The harness itself _is_ covered by `bun run test` via a stub agent, because an eval whose scorer cannot tell a bad reply from a good one reports green and is worse than no eval. See `plugins/adr-writer/evals/README.md`.
+**Behaviour evals** (`plugins/adr-writer/evals/`) are separate and NOT in `bun run test`. `bun run test` proves a prompt _says_ something; the evals check whether an agent given that prompt _does_ it, by running real scenarios against a live model and reporting per-check hit rates. They cost money, take minutes, and are non-deterministic, so they never gate CI — their job is reproducing a reported defect (`bun plugins/adr-writer/evals/run.mjs --live --only <name> --runs 10`) and telling you whether it happens 3/10 or 10/10, which decides the fix. Use `bun plugins/adr-writer/evals/run.mjs --changed <base> --list` to preview the disposable impact-map candidates for a branch without invoking a model; `--live --changed <base>` is the routine regression check, which reuses candidates whose behaviour and scoring fingerprints match a cached result (the cache is shared by every worktree of the checkout), rejudges a scoring-only change and runs the rest once on the low-cost regression model, confirming a semantic failure once on Opus. Selection follows what each case's prompt, fixture and scoring load, so harness-only edits (the runners, the impact map, the cache, the judge) select no scenario, and a cached run goes stale only when rule-document content it actually consumed changed. The harness itself _is_ covered by `bun run test` via a stub agent, because an eval whose scorer cannot tell a bad reply from a good one reports green and is worse than no eval. See `plugins/adr-writer/evals/README.md`.
 
 `bun run eval:skills` is the unified workspace entry point for classification,
 controlled Skill routing and actual document-operation evaluation. Preparation is
@@ -101,10 +101,13 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
 ### Live eval cost and model choice
 
 - **Models.** Routine `--runs auto` targets Sonnet 5.5 (`ADR_EVAL_REGRESSION_MODEL`
-  overrides). `--confirm-model us.anthropic.claude-opus-5-5` confirms a semantic
-  failure once on Opus, and `--release` runs the default model fresh. Pass full
-  model IDs: on Bedrock the bare `sonnet` alias resolves to an older model unless
-  `ANTHROPIC_DEFAULT_SONNET_MODEL` is set.
+  overrides) and confirms a semantic failure once on Opus 5.5 by default
+  (`ADR_EVAL_CONFIRM_MODEL` or `--confirm-model` overrides, `--confirm-model none`
+  opts out): passing on Opus is enough, so an Opus pass passes the case and is
+  reported as confirmed after the Sonnet failure, with both runs kept. `--release`
+  runs the default model fresh. Pass full model IDs: on Bedrock the bare `sonnet`
+  and `opus` aliases resolve to older models unless `ANTHROPIC_DEFAULT_SONNET_MODEL`
+  or `ANTHROPIC_DEFAULT_OPUS_MODEL` is set, so the runner names the current ones there.
 - **Estimate first.** Before a live run, estimate from measured per-case costs,
   including the expected Opus confirmations, and ask before exceeding the approved
   scope. On 2026-11-29 the 127-case ADR family cost $39.89, and 31 Opus
@@ -135,8 +138,8 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
   and recorded with each result: on 2026-11-30 Opus 5.5 at the CLI default
   thought about 100× more than Sonnet 5.5 on the same probe and ran past 600 s.
   Never treat a timeout as a quality result. Automatic regression does not
-  repeat a timeout or an over-budget run under the same limits; other errors
-  repeat up to three times.
+  repeat a timeout or an over-budget run under the same limits; other execution
+  and judging errors repeat up to three times.
 - **Judge budget.** Judge input is capped at 240,000 characters and is never
   truncated. It omits shipped guidance: embedded skill bodies and printed rule
   sections. A write whose final file repeats it verbatim appears once. A case that
