@@ -1402,7 +1402,16 @@ export async function main(args, injected = {}) {
   try {
     const settled = await Promise.allSettled(
       cases.map(async (item) => {
-        await Promise.all(groupsByCase.get(item.id).map((group) => limit(() => runGroup(group))));
+        // One fresh run goes first; the case's other runs repeat its prompt, so they start
+        // next, inside the provider's five-minute cache lifetime, and read its cache.
+        const groups = groupsByCase.get(item.id);
+        const lead = groups.find((group) => group.mode === "execute");
+        if (lead) await limit(() => runGroup(lead));
+        await Promise.all(
+          groups
+            .filter((group) => group !== lead)
+            .map((group) => limit(() => runGroup(group), { first: Boolean(lead) })),
+        );
         // Regression evidence runs once; a failure, judging error or unscored run adds repeats.
         const runs = report.runs.filter((r) => r.caseId === item.id);
         if (!auto || !options.live) return;
@@ -1436,7 +1445,7 @@ export async function main(args, injected = {}) {
         const extra = [];
         for (let repeat = groupsByCase.get(item.id).length + 1; repeat <= AUTO_MAX_RUNS; repeat++)
           extra.push(addRepeat(item, repeat));
-        await Promise.all(extra.map((group) => limit(() => runGroup(group))));
+        await Promise.all(extra.map((group) => limit(() => runGroup(group), { first: true })));
       }),
     );
     const failed = settled.find((result) => result.status === "rejected");

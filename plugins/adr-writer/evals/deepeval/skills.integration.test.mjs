@@ -7,6 +7,7 @@ import { main, parseSkillsArgs, REGRESSION_MODEL, selectImpacted } from "../skil
 import { catalog, skillCatalog, checkReferences, PLUGIN } from "../skills/catalog.mjs";
 import { routingCases } from "../skills/catalog.mjs";
 import { comparePairs } from "../skills/metrics.mjs";
+import { limiter } from "../lib/run-pool.mjs";
 import { makeTools } from "../regression/workspace.mjs";
 import { executionOutcome } from "../lib/execution-checks.mjs";
 import { toolServerOptions } from "../regression/tool-config.mjs";
@@ -172,6 +173,39 @@ test("a payment fixture edit selects exactly its consumers and a shared change s
     selectImpacted(all, [fixture, "plugins/adr-writer/evals/lib/harness.mjs"]).length,
     all.length,
   );
+});
+
+test("a case's first run finishes before its repeats start, so they can read its prompt cache", async () => {
+  const item = routingCases.find((item) => item.required.length === 0);
+  const events = [];
+  await main(["--live", "--suite", "routing", "--runs", "3", "--jobs", "3", "--out", temp()], {
+    cases: [item],
+    target: async ({ cwd }) => {
+      const repeat = cwd.split("-").at(-1);
+      events.push(`start ${repeat}`);
+      await new Promise((resolve) => setImmediate(resolve));
+      events.push(`end ${repeat}`);
+      return { structured: { selected: [] }, text: '{"selected":[]}', models: ["target-stub"] };
+    },
+    judge: noCall,
+  });
+  assert.deepEqual(events.slice(0, 2), ["start 1", "end 1"]);
+  assert.deepEqual(events.slice(2, 4).sort(), ["start 2", "start 3"]);
+});
+
+test("a `first` task runs ahead of tasks already waiting", async () => {
+  const limit = limiter(1);
+  const order = [];
+  const work = (name) => async () => {
+    order.push(name);
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  await Promise.all([
+    limit(work("running")),
+    limit(work("queued")),
+    limit(work("repeat"), { first: true }),
+  ]);
+  assert.deepEqual(order, ["running", "repeat", "queued"]);
 });
 
 test("one case fills the requested workers while each repeat keeps its own results and failures", async () => {

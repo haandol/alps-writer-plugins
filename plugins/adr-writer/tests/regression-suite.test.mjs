@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { chmodSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { chmodSync, readFileSync, realpathSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { cases, selectCases } from "../evals/regression/cases.mjs";
 import {
@@ -12,7 +12,7 @@ import {
 } from "../evals/regression/judge.mjs";
 import { parseArgs, copyPlugin, runPool, calendarDate } from "../evals/regression/run.mjs";
 import { renderReport } from "../evals/regression/report.mjs";
-import { invokeClaude } from "../evals/regression/claude.mjs";
+import { TARGET_CWD, invokeClaude } from "../evals/regression/claude.mjs";
 import { PLUGIN, tempDirs, temp, sources, judgment } from "./regression-suite-helpers.mjs";
 
 after(() => {
@@ -41,6 +41,23 @@ process.stdin.on("end", () => process.stdout.write(JSON.stringify({result: JSON.
     assert.ok(args.includes(flag), flag);
   assert.equal(args[args.indexOf("--tools") + 1], "");
   assert.deepEqual(JSON.parse(args[args.indexOf("--mcp-config") + 1]), { mcpServers: {} });
+});
+
+test("the evaluation CLI runs in one fixed directory so identical requests share a prompt cache", async () => {
+  const executable = path.join(temp(), "cwd-cli.mjs");
+  writeFileSync(
+    executable,
+    `#!/usr/bin/env bun
+process.stdin.resume();
+process.stdin.on("end", () => process.stdout.write(JSON.stringify({result: process.cwd(), modelUsage: {"shim-model": {}}})));
+`,
+  );
+  chmodSync(executable, 0o755);
+  const seen = [];
+  for (const cwd of [temp(), temp()])
+    seen.push((await invokeClaude({ prompt: "p", cwd, executable })).text);
+  assert.deepEqual(seen, [realpathSync(TARGET_CWD), realpathSync(TARGET_CWD)]);
+  assert.ok(!TARGET_CWD.startsWith(PLUGIN), "outside the repository checkout");
 });
 
 test("explicit Bedrock credentials use only the chosen profile and do not mutate parent credentials", async () => {
