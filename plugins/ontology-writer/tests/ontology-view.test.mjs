@@ -186,13 +186,16 @@ test("the view is one standalone file with no external resources and no editing 
       /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|showSaveFilePicker/,
     );
   }
-  // Search is the only text input; it changes only what is visible.
+  // Search is the only kind of text input (the view's and the glossary's); it changes
+  // only what is visible.
   const markup = shipped.replace(/<script\b[\s\S]*?<\/script>/g, "");
+  const inputs = [
+    ...markup.replace(/<template\b[\s\S]*?<\/template>/g, "").matchAll(/<input\b[^>]*>/gi),
+  ].map((m) => /type="search"/.test(m[0]));
+  assert.ok(inputs.length > 0);
   assert.deepEqual(
-    [...markup.replace(/<template\b[\s\S]*?<\/template>/g, "").matchAll(/<input\b[^>]*>/gi)].map(
-      (m) => /type="search"/.test(m[0]),
-    ),
-    [true],
+    inputs.filter((search) => !search),
+    [],
   );
   assert.match(shipped, /<script data-mermaid-engine>/);
 });
