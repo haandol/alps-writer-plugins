@@ -24,18 +24,18 @@ replace the user's confirmation.
 
 ## Edge kinds
 
-| AgentStorm edge                                      | Ontology candidate                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `performs` (actor → command)                         | `onto:performs`                                                                         |
-| `produces` (command → event)                         | `onto:emits`                                                                            |
-| `triggers` (event → policy)                          | `onto:triggers`                                                                         |
-| `triggers` (policy → command)                        | `onto:starts`                                                                           |
-| `precedes` between steps of one process              | `onto:flowsTo`                                                                          |
-| `precedes` across processes, `causes`                | an event and a policy candidate, or a question; never a cross-process flow              |
-| `uses` (command or policy → aggregate or read model) | `onto:uses`                                                                             |
-| `belongs_to` (node → bounded context)                | `onto:inContext`                                                                        |
-| `relates_to` between concepts                        | `onto:refersTo`, `onto:hasPart` or `onto:correspondsTo` after a question on the meaning |
-| `communicates`, other `relates_to`                   | not held; report the relationship                                                       |
+| AgentStorm edge                                      | Ontology candidate                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `performs` (actor → command)                         | `onto:performs`                                                                                             |
+| `produces` (command → event)                         | `onto:emits`                                                                                                |
+| `triggers` (event → policy)                          | `onto:triggers`                                                                                             |
+| `triggers` (policy → command)                        | `onto:starts`                                                                                               |
+| `precedes` between steps of one process              | `onto:flowsTo`                                                                                              |
+| `precedes` across processes, `causes`                | an event and a policy candidate, or a question; never a cross-process flow                                  |
+| `uses` (command or policy → aggregate or read model) | `onto:uses`                                                                                                 |
+| `belongs_to` (node → bounded context)                | `onto:inContext`                                                                                            |
+| `relates_to` between concepts                        | `onto:specializes`, `onto:refersTo`, `onto:hasPart` or `onto:correspondsTo` after a question on the meaning |
+| `communicates`, other `relates_to`                   | not held; report the relationship                                                                           |
 
 ## Evidence, questions and sufficiency
 

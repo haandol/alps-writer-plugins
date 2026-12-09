@@ -181,8 +181,14 @@ export function checkCandidates(doc, current = { index: indexGraph([]) }) {
     if (kind === "contexts")
       expect(`${where}.collaboratesWith`, item.collaboratesWith, ["BoundedContext"]);
     if (kind === "concepts")
-      for (const p of ["hasPart", "refersTo", "correspondsTo"])
+      for (const p of ["specializes", "hasPart", "refersTo", "correspondsTo"])
         expect(`${where}.${p}`, item[p], ["BusinessConcept"]);
+    if (item.synonyms !== undefined) {
+      if (!["actors", "concepts", "events"].includes(kind))
+        err(`${where}.synonyms`, "only actors, concepts and events carry synonyms");
+      else if (!Array.isArray(item.synonyms) || !item.synonyms.every(nonEmpty))
+        err(`${where}.synonyms`, "synonyms is an array of nonempty terms");
+    }
     if (kind === "processes") expect(`${where}.steps`, item.steps, ["Step"]);
     if (kind === "steps") {
       expect(`${where}.performers`, item.performers, ["Actor"]);
@@ -257,6 +263,8 @@ function candidateTriples(kind, item, { isNew }) {
   attr(RDFS + "label", item.label);
   attr("definition", item.definition);
   for (const c of list(item.comment)) attr(RDFS + "comment", c);
+  if (kind === "actors" || kind === "concepts" || kind === "events")
+    for (const term of list(item.synonyms)) attr("synonym", term);
   rel("inContext", item.context);
   for (const scope of list(item.openScope))
     add(s, ONTO + "openScope", {
@@ -269,7 +277,7 @@ function candidateTriples(kind, item, { isNew }) {
     attr("coreLogic", item.coreLogic);
     rel("collaboratesWith", item.collaboratesWith);
   } else if (kind === "concepts") {
-    for (const p of ["hasPart", "refersTo", "correspondsTo"]) rel(p, item[p]);
+    for (const p of ["specializes", "hasPart", "refersTo", "correspondsTo"]) rel(p, item[p]);
   } else if (kind === "processes") {
     attr("startCondition", item.startCondition);
     attr("businessOutcome", item.businessOutcome);

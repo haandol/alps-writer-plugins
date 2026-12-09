@@ -93,6 +93,56 @@ test("a project without a model gets a valid draft, board, index draft and quest
   });
 });
 
+test("C6: synonym and specialization candidates are saved only when confirmed", () => {
+  withTmp((dir) => {
+    const c = structuredClone(FIXTURE);
+    c.actors[0].synonyms = ["손님"];
+    c.events[0].synonyms = ["주문 제출됨"];
+    const concept = (id, label, extra) => ({
+      id,
+      label,
+      definition: `${label}의 뜻.`,
+      context: "ordering",
+      verdict: "stated",
+      evidence: [{ source: "doc", detail: "p.1" }],
+      confirmed: true,
+      ...extra,
+    });
+    c.concepts = [
+      concept("ordering.order", "주문", { synonyms: ["구매 주문"] }),
+      concept("ordering.gift-order", "선물 주문", { specializes: ["ordering.order"] }),
+      concept("ordering.bulk-order", "대량 주문", {
+        specializes: ["ordering.order"],
+        verdict: "unconfirmed",
+        confirmed: false,
+      }),
+    ];
+    project(dir, c);
+    const out = run(dir, "prepare", "candidates.json", "--run", "run", "--confirmed-only");
+    assert.equal(out.status, 0, out.stdout + out.stderr);
+    const docs = draftDocs(dir, "run/save-draft");
+    assert.deepEqual(
+      validateModel(docs).findings.filter((f) => f.level === "error"),
+      [],
+    );
+    const facts = triplesOf(docs).map(
+      (t) => `${t.s.split(":").pop()} ${t.p.split(":").pop()} ${t.o.value.split(":").pop()}`,
+    );
+    for (const fact of [
+      "customer synonym 손님",
+      "ordering.order-submitted synonym 주문 제출됨",
+      "ordering.order synonym 구매 주문",
+      "ordering.gift-order specializes ordering.order",
+    ])
+      assert.ok(facts.includes(fact), fact);
+    assert.ok(!facts.some((f) => f.startsWith("ordering.bulk-order")), "unconfirmed stays out");
+
+    const wrong = structuredClone(FIXTURE);
+    wrong.steps[0].synonyms = ["x"];
+    assert.ok(checkCandidates(wrong, readCurrentModel(dir)).errors.some((e) => /synonyms/.test(e)));
+  });
+});
+
 test("the save draft holds only confirmed candidates and names every relation it left out", () => {
   withTmp((dir) => {
     const c = structuredClone(FIXTURE);
