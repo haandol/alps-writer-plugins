@@ -137,13 +137,20 @@ server.registerTool(
   "alps_template",
   {
     description:
-      "Read Full/Lite authoring material: overview, sections (list), section, full (all sections), or guide. Read overview after init/load and the section guide before drafting. section/guide require section; include_examples applies only to section/full and defaults to false.",
+      "Read Full/Lite authoring material: overview, sections (list), section, full (all sections), or guide. Read overview first and the section guide before drafting. section/guide require section; include_examples applies only to section/full and defaults to false.",
     inputSchema: z
       .strictObject({
         action: z.enum(["overview", "sections", "section", "full", "guide"]),
         profile,
         section: sectionNumber.optional(),
         include_examples: z.boolean().optional(),
+        doc_path: z
+          .string()
+          .min(1)
+          .describe(
+            "Optional for overview/guide: the document being written. A Full document that records a Lite source adds its Lite source conversion rules.",
+          )
+          .optional(),
       })
       .superRefine((input, ctx) => {
         const required = [
@@ -154,7 +161,11 @@ server.registerTool(
           input,
           ctx,
           required,
-          ["section", "full"].includes(input.action) ? ["include_examples"] : [],
+          ["section", "full"].includes(input.action)
+            ? ["include_examples"]
+            : ["overview", "guide"].includes(input.action)
+              ? ["doc_path"]
+              : [],
         );
         if (
           input.profile === "lite" &&
@@ -169,11 +180,12 @@ server.registerTool(
       }),
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
-  ({ action, profile, section, include_examples }) => {
+  ({ action, profile, section, include_examples, doc_path }) => {
     const controller = profile === "lite" ? liteTc : tc;
+    const liteSource = () => doc_path !== undefined && dc.hasLiteSource(doc_path);
     switch (action) {
       case "overview":
-        return response(controller.getAlpsOverview());
+        return response(controller.getAlpsOverview(liteSource()));
       case "sections":
         return response(JSON.stringify(controller.listAlpsSections()));
       case "section":
@@ -181,7 +193,7 @@ server.registerTool(
       case "full":
         return response(controller.getAlpsFullTemplate(include_examples ?? false));
       case "guide":
-        return response(controller.getAlpsSectionGuide(section!));
+        return response(controller.getAlpsSectionGuide(section!, liteSource()));
     }
   },
 );

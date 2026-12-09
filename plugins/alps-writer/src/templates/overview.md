@@ -63,7 +63,11 @@ When starting a new Full document without a source, offer once in that task to w
 or to use an existing completed Lite as the source. If the user declines or does not answer, continue
 without a source; the rest of this template applies unchanged.
 
-When the document records a Lite source, each Section guide's `<lite_source>` block applies:
+When status shows `Lite source:`, pass `doc_path` to overview and guide calls; they then add the Lite
+source conversion rules.
+
+<lite_source>
+This document records a Lite source, so each Section guide's Lite source block applies:
 
 - Read the matching Lite Sections before the Section and propose a converted draft. Do not re-ask what Lite
   already answered; ask directly only about technical-resolution choices.
@@ -99,6 +103,8 @@ When the document records a Lite source, each Section guide's `<lite_source>` bl
   is not complete; resume, saves and export still work. Never stop at the blocked state: relay the
   `Next steps:` status lists, such as restoring the completed Lite at the reported path or completing the
   Lite through its own Section approval, and offer to do that next.
+
+</lite_source>
 
 ---
 

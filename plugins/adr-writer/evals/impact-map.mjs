@@ -186,6 +186,12 @@ export const IMPACT_RULES = [
     scenarioPrefixes: ["alps-research-inflight-mcp-"],
   },
   {
+    // The template service chooses what the server serves, including the Lite source
+    // rules only a derived Full receives.
+    pathPrefixes: ["plugins/alps-writer/src/tools/templates/"],
+    scenarioPrefixes: [...liteDerivationScenarios, ...alpsMcpScenarios],
+  },
+  {
     pathPrefixes: ["plugins/alps-writer/src/tools/documents/"],
     scenarioPrefixes: ["alps-", "lite-alps-"],
   },

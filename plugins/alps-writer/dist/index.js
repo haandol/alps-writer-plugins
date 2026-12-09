@@ -36784,6 +36784,8 @@ var NOT_STARTED = "<!-- Not started -->";
 // src/tools/templates/service.ts
 import fs from "fs";
 import path2 from "path";
+var LITE_SOURCE_BLOCK = /\n*<lite_source>\n[\s\S]*?\n<\/lite_source>\n/g;
+var withLiteSource = (text, liteSource) => liteSource ? text : text.replace(LITE_SOURCE_BLOCK, "\n");
 var TemplateService = class {
   constructor(profile2 = ALPS_PROFILE) {
     this.profile = profile2;
@@ -36833,8 +36835,12 @@ ${inner.trim()}
       this.renderXml(inner, lines, level + 1, includeExamples);
     }
   }
-  getOverview() {
-    return fs.readFileSync(path2.join(this.profile.templatesDir, "overview.md"), "utf-8");
+  /** `liteSource` adds the Lite source conversion rules for a derived Full document. */
+  getOverview(liteSource = false) {
+    return withLiteSource(
+      fs.readFileSync(path2.join(this.profile.templatesDir, "overview.md"), "utf-8"),
+      liteSource
+    );
   }
   listSections() {
     return fs.readdirSync(this.profile.chaptersDir).filter((f) => f.endsWith(".xml")).sort().map((f) => ({
@@ -36864,10 +36870,10 @@ ${inner.trim()}
     }
     return parts.join("\n");
   }
-  getSectionGuide(section) {
+  getSectionGuide(section, liteSource = false) {
     const guidePath = path2.join(this.profile.guidesDir, `${String(section).padStart(2, "0")}.md`);
     if (!fs.existsSync(guidePath)) return `Section ${section} not found.`;
-    const guide = fs.readFileSync(guidePath, "utf-8");
+    const guide = withLiteSource(fs.readFileSync(guidePath, "utf-8"), liteSource);
     const refs = this.profile.sectionReferences[section];
     if (refs) {
       const refNames = refs.map((r) => `Section ${r} (${this.profile.sectionTitles[r]})`);
@@ -36894,9 +36900,9 @@ var TemplateController = class {
    * Explain how to enter the profile without restarting an already written document.
    * The caller uses document status and the profile order, so this controller stays stateless.
    */
-  getAlpsOverview() {
+  getAlpsOverview(liteSource = false) {
     const { id, authoringOrder } = this.service.profile;
-    return this.service.getOverview() + `
+    return this.service.getOverview(liteSource) + `
 
 ---
 ## Next Step
@@ -36905,7 +36911,7 @@ Read \`alps_document(action: 'status', doc_path)\` after initializing or loading
 - New document: begin with \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full"}', section: 1)\`.
 - Resume: use the first incomplete required section in this order: ${authoringOrder.join(" \u2192 ")}. Do not restart a completed, unchanged section.
 - Follow the profile's optional-section rules; an unwritten optional section does not force a restart.
-Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full"}', section: N)\` for the selected section. Reuse supplied context, ask only for missing information, and obtain approval before saving.`;
+Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite', section: N" : "full', section: N, doc_path"})\` for the selected section. Reuse supplied context, ask only for missing information, and obtain approval before saving.`;
   }
   listAlpsSections() {
     return this.service.listSections();
@@ -36916,8 +36922,8 @@ Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full
   getAlpsFullTemplate(includeExamples = false) {
     return this.service.getFullTemplate(includeExamples);
   }
-  getAlpsSectionGuide(section) {
-    return this.service.getSectionGuide(section);
+  getAlpsSectionGuide(section, liteSource = false) {
+    return this.service.getSectionGuide(section, liteSource);
   }
 };
 
@@ -37295,6 +37301,7 @@ var LITE_OWNER_BY_PREFIX = new Map(
 );
 var ownedIn = (ids2) => ids2.map((id) => `${id} in ${LITE_OWNER_BY_PREFIX.get(id.split("-")[0])}`).join(", ");
 var lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+var LITE_SOURCE_RULES = "Lite source rules: pass this doc_path to every alps_template overview and guide call; only then do they include the Lite source conversion rules.";
 function incompleteSectionsBlocker(profile2, pending) {
   return {
     reason: `Sections not complete: ${pending.join(", ")}`,
@@ -37590,7 +37597,8 @@ ${content}
     this.workingDoc = filepath;
     return source ? `Created ${profile2.label} document at ${filepath}
 Lite source: ${source.link.source}
-Lite source path: ${source.path}` : `Created ${profile2.label} document at ${filepath}`;
+Lite source path: ${source.path}
+${LITE_SOURCE_RULES}` : `Created ${profile2.label} document at ${filepath}`;
   }
   /**
    * Accept only a completed current-format Lite document as a Full source and return the
@@ -37729,7 +37737,7 @@ Lite source path: ${source.path}` : `Created ${profile2.label} document at ${fil
     const steps = isLiteProfile(profile2) ? `1. Call alps_template(action: 'guide', profile: 'lite', section: N) before working on any section
 2. Follow the guide: ask only for missing user-owned context, undefined terms or protected decisions, but propose Sections 2-6 and 8 before asking the user to design them
 3. Wait for a user response only when the guide requires a focused question; otherwise present the proposal for approval
-4. Get explicit "yes" confirmation before calling alps_section(action: 'save', doc_path, section, subsection_id, title, content)` : `1. Call alps_template(action: 'guide', profile: 'full', section: N) before working on any section
+4. Get explicit "yes" confirmation before calling alps_section(action: 'save', doc_path, section, subsection_id, title, content)` : `1. Call alps_template(action: 'guide', profile: 'full', section: N, doc_path) before working on any section
 2. Reuse supplied context. Ask 1-2 focused questions at a time only for missing information. DO NOT auto-generate content that invents missing product decisions
 3. Wait when a question needs an answer; otherwise present the section's approval digest
 4. Get explicit "yes" confirmation before calling alps_section(action: 'save', doc_path, section, subsection_id, title, content)`;
@@ -37930,6 +37938,11 @@ ${subsection.content}`;
 
 ${display}`;
   }
+  /** Whether the selected document is a Full document that records a Lite source. */
+  hasLiteSource() {
+    const { content, profile: profile2 } = this.readWorkingDocument();
+    return !isLiteProfile(profile2) && this.extractSourceLink(content) !== null;
+  }
   getStatus() {
     const document = this.readWorkingDocument();
     const { content: docContent, profile: profile2 } = document;
@@ -37970,7 +37983,11 @@ ${display}`;
     const blockers = [];
     if (pending.length > 0) blockers.push(incompleteSectionsBlocker(ALPS_PROFILE, pending));
     const source = this.readLiteSource(link);
-    const lines = [`Lite source: ${link.source}`, `Lite source path: ${source.path}`];
+    const lines = [
+      `Lite source: ${link.source}`,
+      `Lite source path: ${source.path}`,
+      LITE_SOURCE_RULES
+    ];
     if (!source.ok) {
       lines.push(`${source.problem}. Lite coverage is unverified.`);
       blockers.push({ reason: source.label, next: source.next });
@@ -38230,6 +38247,9 @@ var DocumentController = class {
   readAlpsGlossary(docPath) {
     return this.service.forDocument(docPath).readGlossary();
   }
+  hasLiteSource(docPath) {
+    return this.service.forDocument(docPath).hasLiteSource();
+  }
   getAlpsDocumentStatus(docPath) {
     return this.service.forDocument(docPath).getStatus();
   }
@@ -38347,12 +38367,15 @@ var response = (text) => ({ content: [{ type: "text", text }] });
 server.registerTool(
   "alps_template",
   {
-    description: "Read Full/Lite authoring material: overview, sections (list), section, full (all sections), or guide. Read overview after init/load and the section guide before drafting. section/guide require section; include_examples applies only to section/full and defaults to false.",
+    description: "Read Full/Lite authoring material: overview, sections (list), section, full (all sections), or guide. Read overview first and the section guide before drafting. section/guide require section; include_examples applies only to section/full and defaults to false.",
     inputSchema: external_exports.strictObject({
       action: external_exports.enum(["overview", "sections", "section", "full", "guide"]),
       profile,
       section: sectionNumber.optional(),
-      include_examples: external_exports.boolean().optional()
+      include_examples: external_exports.boolean().optional(),
+      doc_path: external_exports.string().min(1).describe(
+        "Optional for overview/guide: the document being written. A Full document that records a Lite source adds its Lite source conversion rules."
+      ).optional()
     }).superRefine((input2, ctx) => {
       const required2 = [
         "profile",
@@ -38362,7 +38385,7 @@ server.registerTool(
         input2,
         ctx,
         required2,
-        ["section", "full"].includes(input2.action) ? ["include_examples"] : []
+        ["section", "full"].includes(input2.action) ? ["include_examples"] : ["overview", "guide"].includes(input2.action) ? ["doc_path"] : []
       );
       if (input2.profile === "lite" && input2.section !== void 0 && input2.section > LITE_LAST_SECTION)
         ctx.addIssue({
@@ -38373,11 +38396,12 @@ server.registerTool(
     }),
     annotations: { readOnlyHint: true, openWorldHint: false }
   },
-  ({ action, profile: profile2, section, include_examples }) => {
+  ({ action, profile: profile2, section, include_examples, doc_path }) => {
     const controller = profile2 === "lite" ? liteTc : tc;
+    const liteSource = () => doc_path !== void 0 && dc.hasLiteSource(doc_path);
     switch (action) {
       case "overview":
-        return response(controller.getAlpsOverview());
+        return response(controller.getAlpsOverview(liteSource()));
       case "sections":
         return response(JSON.stringify(controller.listAlpsSections()));
       case "section":
@@ -38385,7 +38409,7 @@ server.registerTool(
       case "full":
         return response(controller.getAlpsFullTemplate(include_examples ?? false));
       case "guide":
-        return response(controller.getAlpsSectionGuide(section));
+        return response(controller.getAlpsSectionGuide(section, liteSource()));
     }
   }
 );

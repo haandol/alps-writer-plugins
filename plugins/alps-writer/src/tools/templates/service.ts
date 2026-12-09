@@ -2,6 +2,14 @@ import fs from "fs";
 import path from "path";
 import { ALPS_PROFILE, type DocumentProfile } from "../../profiles.js";
 
+/**
+ * Lite source conversion rules apply only to a Full document that records a Lite source,
+ * so other sessions never load them.
+ */
+const LITE_SOURCE_BLOCK = /\n*<lite_source>\n[\s\S]*?\n<\/lite_source>\n/g;
+const withLiteSource = (text: string, liteSource: boolean) =>
+  liteSource ? text : text.replace(LITE_SOURCE_BLOCK, "\n");
+
 export class TemplateService {
   constructor(readonly profile: DocumentProfile = ALPS_PROFILE) {}
 
@@ -47,8 +55,12 @@ export class TemplateService {
     }
   }
 
-  getOverview(): string {
-    return fs.readFileSync(path.join(this.profile.templatesDir, "overview.md"), "utf-8");
+  /** `liteSource` adds the Lite source conversion rules for a derived Full document. */
+  getOverview(liteSource = false): string {
+    return withLiteSource(
+      fs.readFileSync(path.join(this.profile.templatesDir, "overview.md"), "utf-8"),
+      liteSource,
+    );
   }
 
   listSections(): { section: number; filename: string }[] {
@@ -91,11 +103,11 @@ export class TemplateService {
     return parts.join("\n");
   }
 
-  getSectionGuide(section: number): string {
+  getSectionGuide(section: number, liteSource = false): string {
     const guidePath = path.join(this.profile.guidesDir, `${String(section).padStart(2, "0")}.md`);
     if (!fs.existsSync(guidePath)) return `Section ${section} not found.`;
 
-    const guide = fs.readFileSync(guidePath, "utf-8");
+    const guide = withLiteSource(fs.readFileSync(guidePath, "utf-8"), liteSource);
     const refs = this.profile.sectionReferences[section];
     if (refs) {
       const refNames = refs.map((r) => `Section ${r} (${this.profile.sectionTitles[r]})`);

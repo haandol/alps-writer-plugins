@@ -64,7 +64,7 @@ test("Full init records a completed Lite source relative to the Full document wi
   assert.match(
     service.initDocument("cart", fullPath, "alps", litePath),
     new RegExp(
-      `Created ALPS document .*\\nLite source: \\.\\./lite/cart\\.lite\\.alps\\.xml\\nLite source path: ${escapeRegExp(litePath)}$`,
+      `Created ALPS document .*\\nLite source: \\.\\./lite/cart\\.lite\\.alps\\.xml\\nLite source path: ${escapeRegExp(litePath)}\\nLite source rules: pass this doc_path to every alps_template overview and guide call; .*$`,
     ),
   );
   const raw = fs.readFileSync(fullPath, "utf8");

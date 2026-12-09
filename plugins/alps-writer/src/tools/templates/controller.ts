@@ -7,10 +7,10 @@ export class TemplateController {
    * Explain how to enter the profile without restarting an already written document.
    * The caller uses document status and the profile order, so this controller stays stateless.
    */
-  getAlpsOverview(): string {
+  getAlpsOverview(liteSource = false): string {
     const { id, authoringOrder } = this.service.profile;
     return (
-      this.service.getOverview() +
+      this.service.getOverview(liteSource) +
       `
 
 ---
@@ -20,7 +20,7 @@ Read \`alps_document(action: 'status', doc_path)\` after initializing or loading
 - New document: begin with \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full"}', section: 1)\`.
 - Resume: use the first incomplete required section in this order: ${authoringOrder.join(" → ")}. Do not restart a completed, unchanged section.
 - Follow the profile's optional-section rules; an unwritten optional section does not force a restart.
-Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full"}', section: N)\` for the selected section. Reuse supplied context, ask only for missing information, and obtain approval before saving.`
+Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite', section: N" : "full', section: N, doc_path"})\` for the selected section. Reuse supplied context, ask only for missing information, and obtain approval before saving.`
     );
   }
 
@@ -36,7 +36,7 @@ Call \`alps_template(action: 'guide', profile: '${id === "lite" ? "lite" : "full
     return this.service.getFullTemplate(includeExamples);
   }
 
-  getAlpsSectionGuide(section: number): string {
-    return this.service.getSectionGuide(section);
+  getAlpsSectionGuide(section: number, liteSource = false): string {
+    return this.service.getSectionGuide(section, liteSource);
   }
 }

@@ -47,10 +47,8 @@ test("the server instructions and the overview name 7.x.6 Evaluation Rubric and 
 // the proposal; here the shipped examples pair every KPI with a tension.
 test("Full Section 2 and 8 guides pair every example KPI with a tension outside the Lite block", () => {
   const service = new TemplateService();
-  const fullPart = (section: number) => {
-    const text = service.getSectionGuide(section);
-    return text.slice(0, text.indexOf("<lite_source>"));
-  };
+  // Served without a Lite source, a guide carries only the Full part.
+  const fullPart = (section: number) => service.getSectionGuide(section);
   const goals = fullPart(2);
   assert.match(goals, /monitoring-only/);
   const lines = goals.slice(goals.indexOf("### 2.2"), goals.indexOf("</example>")).split("\n");

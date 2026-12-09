@@ -65,6 +65,23 @@ test("the impact map selects related scenarios without becoming a second contrac
   );
 });
 
+// The template service decides which guidance a derived Full receives, so a change there
+// selects the scenarios that judge Lite derivation as well as the served-guidance ones.
+test("template service changes select the Lite derivation and served-guidance scenarios", async () => {
+  const { loadScenarios } = await import(path.join(EVALS, "run.mjs"));
+  const { scenarioNamesForChangedPaths } = await import(path.join(EVALS, "impact-map.mjs"));
+  const selected = scenarioNamesForChangedPaths(
+    ["plugins/alps-writer/src/tools/templates/service.ts"],
+    await loadScenarios(),
+  );
+  assert.deepEqual([...selected].sort(), [
+    "alps-full-derives-from-lite-without-reasking",
+    "alps-full-relays-unusable-source-next-steps",
+    "alps-full-routes-business-gap-to-lite",
+    "alps-research-inflight-mcp-full",
+  ]);
+});
+
 test("changed scenarios select themselves and shared runners select every scenario", async () => {
   const { scenarioNamesForChangedPaths } = await import(path.join(EVALS, "impact-map.mjs"));
   const scenarios = [
