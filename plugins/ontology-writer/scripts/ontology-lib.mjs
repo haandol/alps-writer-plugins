@@ -1423,9 +1423,14 @@ export function glossaryOverlap(glossary, index) {
   for (const e of glossaryTerms(glossary))
     (e.possible ? possible : entries).add(normalizeTerm(e.name));
   const overlap = [];
-  for (const type of ["BusinessConcept", "BoundedContext"])
+  // Concept and context names, and every synonym the model holds, are the model's terms.
+  const named = new Set(["BusinessConcept", "BoundedContext"]);
+  for (const type of new Set([...named, ...SYNONYM_TYPES]))
     for (const iri of index.ofType(type))
-      for (const label of index.literal(iri, RDFS_LABEL)) {
+      for (const label of [
+        ...(named.has(type) ? index.literal(iri, RDFS_LABEL) : []),
+        ...index.literal(iri, "synonym"),
+      ]) {
         const key = normalizeTerm(label.value);
         if (entries.has(key)) overlap.push({ id: elementId(iri), term: label.value, type });
         else if (possible.has(key))

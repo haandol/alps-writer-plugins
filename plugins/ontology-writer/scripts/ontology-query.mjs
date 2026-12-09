@@ -241,8 +241,17 @@ export function queryContext({
     return ctx ? ref(ctx) : null;
   };
   const policyRef = (p) => ref(p, { reactionCondition: text(p, "reactionCondition") });
-  const eventRef = (e) => ref(e, { context: contextRef(e) });
-  const conceptRef = (c) => ref(c, { definition: text(c, "definition"), context: contextRef(c) });
+  // The other terms the business uses for an actor, concept or event, when it has any.
+  const synonyms = (iri) => {
+    const terms = index
+      .literal(iri, "synonym")
+      .map((l) => l.value)
+      .sort();
+    return terms.length ? { synonyms: terms } : {};
+  };
+  const eventRef = (e) => ref(e, { ...synonyms(e), context: contextRef(e) });
+  const conceptRef = (c) =>
+    ref(c, { ...synonyms(c), definition: text(c, "definition"), context: contextRef(c) });
   const ruleRef = (r, via) =>
     ref(r, {
       definition: text(r, "definition"),
@@ -316,7 +325,7 @@ export function queryContext({
     ...stepContext(s),
     performers: sorted(index.into(s, "performs"))
       .filter((a) => typeOf(a) === "Actor")
-      .map((a) => ref(a)),
+      .map((a) => ref(a, synonyms(a))),
     context: contextRef(s),
   });
   let result;
@@ -449,6 +458,8 @@ export function queryContext({
       found: true,
       concept: conceptRef(iri),
       related: {
+        specializes: concepts(index.out(iri, "specializes")),
+        specializedBy: concepts(index.into(iri, "specializes")),
         hasPart: concepts(index.out(iri, "hasPart")),
         partOf: concepts(index.into(iri, "hasPart")),
         refersTo: concepts(index.out(iri, "refersTo")),
@@ -875,6 +886,7 @@ export function renderContext(r) {
       0,
       `Concept ${r.concept.id}${q(r.concept.label)} (${r.concept.context?.id ?? "no context"}): ${r.concept.definition}`,
     );
+    if (r.concept.synonyms) say(1, `synonyms: ${r.concept.synonyms.join(", ")}`);
     for (const [rel, list] of Object.entries(r.related))
       if (list.length)
         say(1, `${rel}: ${list.map((c) => `${c.id} (${c.context?.id ?? "—"})`).join(", ")}`);
@@ -894,6 +906,7 @@ export function renderContext(r) {
       0,
       `Event ${r.event.id}${q(r.event.label)} (${r.event.context?.id ?? "no context"}): ${r.definition}`,
     );
+    if (r.event.synonyms) say(1, `synonyms: ${r.event.synonyms.join(", ")}`);
     say(1, `emitted by: ${r.emittedBy.map(stepText).join(" ; ") || "—"}`);
     for (const p of r.reactions)
       say(

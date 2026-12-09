@@ -785,6 +785,17 @@ test("glossary terms the model owns are detected for cleanup", () => {
     ["BoundedContext", "BusinessConcept"],
   );
   assert.deepEqual(glossaryOverlap(glossary, null), []);
+  // C7 (ADR ontology/0006): a synonym is one of the model's terms too.
+  assert.deepEqual(
+    glossaryOverlap(
+      "| Term | Meaning |\n| --- | --- |\n| Client | a buyer |\n| Purchase order | a request |\n",
+      index,
+    ),
+    [
+      { id: "ordering.order", term: "Purchase order", type: "BusinessConcept" },
+      { id: "customer", term: "Client", type: "Actor" },
+    ],
+  );
 });
 
 test("escapes must name a Unicode character and IRIs never decode to a forbidden one", () => {
@@ -1957,6 +1968,23 @@ test("C2: specialization links two different concepts of one context without a c
     'onto:synonym "Purchase order" ;\n    onto:specializes m:ordering.gift-order ;',
   );
   assert.equal(errorsFor(validate(cycle), "ontology-specialization-cycle").length, 2);
+});
+
+test("C4: search finds an element by a synonym alone and names the synonym field", async () => {
+  const { ontologySearch } = await import("../scripts/ontology-search.mjs");
+  const index = indexGraph(parseTurtle(EXAMPLE).triples);
+  for (const [term, id] of [
+    ["Client", "customer"],
+    ["Purchase order", "ordering.order"],
+    ["Order submitted", "ordering.order-placed"],
+  ]) {
+    const hit = ontologySearch(index, term).get(MODEL + id);
+    assert.ok(hit, `${term} finds ${id}`);
+    assert.ok(
+      hit.matches.some((m) => m.field === "synonym"),
+      `${term}: ${JSON.stringify(hit.matches)}`,
+    );
+  }
 });
 
 test("C3: one term names one element of a type within its scope", () => {
