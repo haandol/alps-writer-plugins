@@ -53,7 +53,7 @@ The admission gate answers **whether an ADR should exist**. It does not answer *
 1. Read `.mapping.json` and compare the request with existing ADR summaries. Start with the requested category, then inspect plausible matches in other categories so a naming change does not hide the owner.
 2. Read every plausible ADR body. Identify a decision by the architectural question it answers and the requirement, system, data, security, or external boundary it owns — not by its current provider, product name, adopted alternative, or direction of change.
 3. If one existing ADR can be rewritten as a single current-state record, update that ADR in place. Keep its path and number. Refresh its body and mapping summary, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
-4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable.
+4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable. When unsure, update the existing ADR.
 
 A `Backlog` ADR owns its question too: a request that answers the same question reuses it — scheduling it for implementation, or revising it through the ordinary change approval — instead of creating another ADR. A deferred change to a question an existing current ADR owns is not saved as a Backlog ADR; it updates that owner when it is developed.
 
@@ -139,6 +139,8 @@ outcome cannot be determined. A missing rule or oracle is an R19 completeness
 gap; a missing required value/set also belongs to R18a. Do not fill product-policy
 gaps from guessed implementation behavior. Derivable obligations need no new
 policy, while unresolved material choices follow the existing decision route.
+
+#### What a document review establishes
 
 When user intent or requirement source material is supplied, compare it with
 the ADR and identify omitted or conflicting obligations with source evidence.
