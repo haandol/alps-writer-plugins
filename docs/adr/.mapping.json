@@ -312,7 +312,7 @@
     },
     "ontology/context-retrieval": {
       "feature": "Business context retrieval and session directives",
-      "realizes": ["business-change.classify-change", "business-change.revise-contract"],
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/ontology/context-retrieval/0002-retrieve-business-context-for-agents.md",
@@ -355,6 +355,18 @@
           "summary": "사용자가 미뤄 둔 결정은 Backlog로 보관해 검색과 목록에만 남기고 업무 모델과 구현 후보·선행·실현 판정에서 빼며, 사용자가 개발 대상으로 정하면 현재 저장소·업무 맥락과 대조한 뒤 Proposed로 올린다"
         }
       ]
+    },
+    "adr-authoring/business-context-use": {
+      "feature": "Business context use in ADR work",
+      "realizes": ["business-change.classify-change", "business-change.revise-contract"],
+      "adrs": [
+        {
+          "path": "docs/adr/adr-authoring/business-context-use/0001-check-business-context-before-adr-changes.md",
+          "status": "Accepted (2026-12-09)",
+          "summary": "모델이 있으면 ADR을 만들거나 바꾸기 전에 업무 맥락을 조회하고 연결 없는 기능은 연결 판단을 거치며, 업무 의미의 변경은 온톨로지 승인 전까지 ADR 행을 미정으로 두고 완료는 ADR 계약 행으로만 판정한다"
+        }
+      ],
+      "dependsOn": ["ontology", "ontology/change-approval", "ontology/context-retrieval"]
     }
   }
 }
