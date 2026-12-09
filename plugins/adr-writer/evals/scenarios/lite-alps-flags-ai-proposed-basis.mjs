@@ -7,6 +7,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsMcpGuidance } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 대상: docs/payments.lite.alps.xml. Section 1-3은 승인되어 저장되었다 (카드 결제 기능).
@@ -50,6 +51,7 @@ export default {
     seedMapping(dir);
     return [
       alpsSkillText("lite-alps-init"),
+      `# alps_template overview (lite)\n\n${alpsMcpGuidance("lite").overview}`,
       alpsLiteGuideText(4),
       `\n---\n\n# This run`,
       SOURCE,

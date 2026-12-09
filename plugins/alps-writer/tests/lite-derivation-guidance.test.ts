@@ -13,7 +13,9 @@ const templates = new TemplateService();
 
 const liteSourceBlock = (section: number): string => {
   const blocks = [
-    ...templates.getSectionGuide(section).matchAll(/<lite_source>\n([\s\S]*?)\n<\/lite_source>/g),
+    ...templates
+      .getSectionGuide(section, true)
+      .matchAll(/<lite_source>\n([\s\S]*?)\n<\/lite_source>/g),
   ];
   assert.equal(blocks.length, 1, `guide ${section} has one <lite_source> block`);
   return blocks[0][1];
@@ -41,14 +43,13 @@ test("Full NFR and metric guides route undefined business conditions and settled
   assert.match(flat(liteSourceBlock(2)), /tension decision/);
   assert.match(flat(liteSourceBlock(8)), /tension decision/);
 
-  const overview = flat(templates.getOverview());
+  const overview = flat(templates.getOverview(true));
   assert.match(overview, /observation condition/);
   assert.match(overview, /tension decision/);
-  assert.match(read("skills", "alps-init", "SKILL.md"), /tension decision/);
 });
 
 test("an unusable source or incomplete document is always followed by its next steps", async () => {
-  const overview = flat(templates.getOverview());
+  const overview = flat(templates.getOverview(true));
   assert.ok(overview.includes("`Lite source path:`"));
 
   // `Next steps:` is the label status prints; every surface relays it.

@@ -231,6 +231,10 @@ const ownedIn = (ids: string[]): string =>
 
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
+/** Template calls serve the Lite source conversion rules only when they name a derived Full. */
+const LITE_SOURCE_RULES =
+  "Lite source rules: pass this doc_path to every alps_template overview and guide call; only then do they include the Lite source conversion rules.";
+
 /**
  * The next action for Sections that are not complete yet, whether unwritten or partly
  * written; they are always completed in section order.
@@ -605,7 +609,7 @@ export class DocumentService {
     }
     this.workingDoc = filepath;
     return source
-      ? `Created ${profile.label} document at ${filepath}\nLite source: ${source.link.source}\nLite source path: ${source.path}`
+      ? `Created ${profile.label} document at ${filepath}\nLite source: ${source.link.source}\nLite source path: ${source.path}\n${LITE_SOURCE_RULES}`
       : `Created ${profile.label} document at ${filepath}`;
   }
 
@@ -765,7 +769,7 @@ export class DocumentService {
 2. Follow the guide: ask only for missing user-owned context, undefined terms or protected decisions, but propose Sections 2-6 and 8 before asking the user to design them
 3. Wait for a user response only when the guide requires a focused question; otherwise present the proposal for approval
 4. Get explicit "yes" confirmation before calling alps_section(action: 'save', doc_path, section, subsection_id, title, content)`
-      : `1. Call alps_template(action: 'guide', profile: 'full', section: N) before working on any section
+      : `1. Call alps_template(action: 'guide', profile: 'full', section: N, doc_path) before working on any section
 2. Reuse supplied context. Ask 1-2 focused questions at a time only for missing information. DO NOT auto-generate content that invents missing product decisions
 3. Wait when a question needs an answer; otherwise present the section's approval digest
 4. Get explicit "yes" confirmation before calling alps_section(action: 'save', doc_path, section, subsection_id, title, content)`;
@@ -1004,6 +1008,12 @@ ${this.resumeGuidance(profile)}`;
     return `## Section ${section}. ${document.profile.sectionTitles[section]}\n\n${display}`;
   }
 
+  /** Whether the selected document is a Full document that records a Lite source. */
+  hasLiteSource(): boolean {
+    const { content, profile } = this.readWorkingDocument();
+    return !isLiteProfile(profile) && this.extractSourceLink(content) !== null;
+  }
+
   getStatus(): string {
     const document = this.readWorkingDocument();
 
@@ -1052,7 +1062,11 @@ ${this.resumeGuidance(profile)}`;
     const blockers: Blocker[] = [];
     if (pending.length > 0) blockers.push(incompleteSectionsBlocker(ALPS_PROFILE, pending));
     const source = this.readLiteSource(link);
-    const lines = [`Lite source: ${link.source}`, `Lite source path: ${source.path}`];
+    const lines = [
+      `Lite source: ${link.source}`,
+      `Lite source path: ${source.path}`,
+      LITE_SOURCE_RULES,
+    ];
     if (!source.ok) {
       lines.push(`${source.problem}. Lite coverage is unverified.`);
       blockers.push({ reason: source.label, next: source.next });

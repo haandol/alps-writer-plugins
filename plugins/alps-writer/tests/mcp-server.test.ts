@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { test, type TestContext } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { DocumentService } from "../src/tools/documents/service.js";
+import { saveCompleteLite } from "./lite-fixtures.js";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -37,6 +39,88 @@ async function connectServer(context: TestContext) {
   await client.connect(transport);
   return { client, dir };
 }
+
+// Sessions without a Lite source never load the derivation rules; a derived Full gets them
+// on every overview and guide call that names it.
+test("MCP overview and guides add the Lite source rules only for a derived Full document", async (context) => {
+  const { client, dir } = await connectServer(context);
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await client.callTool({ name, arguments: args });
+    assert.notEqual(result.isError, true, `${name} ${JSON.stringify(args)}`);
+    return textContent(result);
+  };
+  const litePath = path.join(dir, "cart.lite.alps.xml");
+  const lite = new DocumentService();
+  lite.initDocument("cart", litePath, "lite");
+  saveCompleteLite(lite);
+  const derived = path.join(dir, "derived.alps.xml");
+  const plain = path.join(dir, "plain.alps.xml");
+  const init = (output_path: string, source?: string) =>
+    call("alps_document", {
+      action: "init",
+      profile: "full",
+      project_name: "cart",
+      output_path,
+      ...(source ? { source_doc_path: source } : {}),
+    });
+  assert.match(await init(derived, litePath), /Lite source rules: pass this doc_path/);
+  assert.doesNotMatch(await init(plain), /Lite source rules/);
+  assert.match(
+    await call("alps_document", { action: "status", doc_path: derived }),
+    /Lite source rules: pass this doc_path/,
+  );
+
+  for (const doc_path of [undefined, plain]) {
+    const target = doc_path ? { doc_path } : {};
+    const overview = await call("alps_template", {
+      action: "overview",
+      profile: "full",
+      ...target,
+    });
+    assert.ok(overview.includes("pass `doc_path` to overview and guide calls"));
+    assert.ok(!overview.includes("<lite_source>"));
+    for (let section = 1; section <= 9; section++) {
+      const guide = await call("alps_template", {
+        action: "guide",
+        profile: "full",
+        section,
+        ...target,
+      });
+      assert.ok(!guide.includes("<lite_source>"), `guide ${section}`);
+    }
+  }
+  const overview = await call("alps_template", {
+    action: "overview",
+    profile: "full",
+    doc_path: derived,
+  });
+  assert.ok(overview.includes("<lite_source>"));
+  for (let section = 1; section <= 9; section++) {
+    const guide = await call("alps_template", {
+      action: "guide",
+      profile: "full",
+      section,
+      doc_path: derived,
+    });
+    assert.equal(guide.split("<lite_source>").length - 1, 1, `derived guide ${section}`);
+  }
+
+  const missing = await client.callTool({
+    name: "alps_template",
+    arguments: {
+      action: "guide",
+      profile: "full",
+      section: 1,
+      doc_path: path.join(dir, "none.alps.xml"),
+    },
+  });
+  assert.equal(missing.isError, true, "a missing target fails instead of serving another document");
+  const misplaced = await client.callTool({
+    name: "alps_template",
+    arguments: { action: "section", profile: "full", section: 1, doc_path: derived },
+  });
+  assert.equal(misplaced.isError, true, "doc_path applies only to overview and guide");
+});
 
 test("MCP template examples are opt-in, reachable from the Full guide, and independent of Lite", async (context) => {
   const { client } = await connectServer(context);
