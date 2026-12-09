@@ -2,6 +2,8 @@
 
 Newest first. Record only major decision changes.
 
+- **2026-12-09 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 결정적으로 비교할 수 있는 대조는 스크립트로 하되 형식 파서·구조화된 출력·관찰 가능한 동작의 값을 비교하고, 소스 코드나 자유 문장을 정규식으로 긁어 판정하지 않게 했다. 문자열 패턴에 기댄 검사가 동작과 무관한 서식·문구 변경에도 깨져 검증을 신뢰할 수 없게 만들기 때문이다.
+
 - **2026-12-04 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 구현 작업 공간과 커밋 시점을 모델 재량에 맡기던 방식 → 기본 브랜치에서 시작하면 새 브랜치의 별도 작업 트리에서 구현하고 검증된 논리 단위마다 로컬 커밋하며, 사용자의 미커밋 변경은 묻기 전에 옮기지 않고 push·PR·merge는 요청으로만 한다. 실행마다 기본 브랜치 직접 수정과 작업 트리가 섞이고 검증된 중간 상태가 커밋되지 않아 중단 뒤 복구 지점이 없었기 때문이다.
 
 - **2026-12-04 — current ADR: [ADR 0001](0001-safe-proportional-development-gates.md)** — 계약 항목 157개를 같은 의미의 정책 78개로 압축하고, Stack 완료 조건을 구현 리뷰에서 완료 확인으로 맞추며 standard/full 리뷰 선택을 전제한 문장을 지운다. 완료 루프 이후 낡은 절차 서술이 남아 ADR을 읽는 비용과 모순을 키웠기 때문이다.
