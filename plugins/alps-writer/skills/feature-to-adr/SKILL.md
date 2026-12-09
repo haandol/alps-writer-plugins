@@ -270,7 +270,10 @@ Pass:
 - the category key
 - the candidate decision and its business motivation
 - discriminating NFRs and architecture constraints
-- requirement values and non-numeric rules verbatim with their basis
+- requirement values and non-numeric rules verbatim with their basis; a value
+  list that repeats per item (for example credits per feature) goes to the
+  owning context's data document, which the ADR links, while the ADR keeps the
+  list's meaning, units and behavior for an unlisted item
 - user-observable behavior, failure guarantees, related non-goals, and
   implementation-independent observable evidence
 - confirmed enrichment answers, realistic alternatives already considered, and

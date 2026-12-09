@@ -67,6 +67,19 @@ Conflicts are resolved before updating entries; unrelated entries are preserved.
 The glossary has no ADR number, Status, or mapping entry. It is not a domain
 classification exercise and never replaces the contract in an ADR body.
 
+Requirement values that repeat per item, such as the credits each feature
+consumes, live in a data document beside the owning ADR: CSV for a flat table,
+YAML or JSON only for nested data. The ADR keeps the meaning, units and the
+behavior for an unlisted item and links the data from the contract row that uses
+it; the data document holds values only and never points back. Features that
+only call the owning context rely on its published behavior instead of the data,
+so adding an item or changing a value does not ripple through other ADRs.
+`adr-structure-lint` parses and checks every data document, and
+`adr-data-compare.mjs` compares one with implementation values read from a
+structured source. With a business ontology, `/adr-review` also checks ADR
+placement and cross-context dependencies against the modeled hand-offs and
+reports model-only mismatches apart from its verdicts.
+
 adr-writer is a removable harness over durable artifacts. ADRs retain admitted
 decisions, rationale, and requirement contracts; code and tests retain
 implementation truth; project conventions remain in README, AGENTS.md, and

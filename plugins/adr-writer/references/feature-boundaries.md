@@ -72,8 +72,14 @@ the received or called element (event, command, query, API) in business terms,
 the meaning and values it relies on, ordering, duplicate and failure assumptions,
 and how this context translates the element into its own language. Record only
 the relied-on part; the providing side stays the owner of its contract, and a
-mismatch is a contradiction resolved against the owner. `dependsOn` orders the
-prerequisite; a Related link or a category key never replaces this content.
+mismatch is a contradiction resolved against the owner. Keep that part minimal: a
+fact stays only when its change would change the dependent decision, it is a
+published element rather than the provider's internal state or data, and it is
+declared there. Narrow a dependency by relying on a more stable published element,
+never by dropping a required value. Requirement values that repeat per item, such
+as the credits each feature consumes, live in the owning context's data document,
+which only ADRs link. `dependsOn` orders the prerequisite; a Related link or a
+category key never replaces this content.
 Apply this when writing or reviewing the dependent ADR; while only grouping
 features, name the dependency and any open question in that feature's grouping.
 

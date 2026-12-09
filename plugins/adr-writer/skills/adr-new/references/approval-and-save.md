@@ -26,6 +26,8 @@ If the user asks to split, offer up to three candidates. Split only independent 
 - Prohibitions: <forbidden states, transitions, actions, or visibility, or omit this row>
 - Failure guarantees: <what remains guaranteed on rejection or failure, or omit this row>
 - Relied-on boundary: <what this decision relies on from another context, repository or external system — element, meaning, values, failure assumptions — or omit this row>
+- Cross-context dependency change: <each dependency on another context this revision adds or removes, with the published element and its basis — or omit this row>
+- Data documents: <each data document this ADR links, and the rows this revision adds or changes — or omit this row>
 - Observable evidence: <one implementation-independent result per obligation; no test or code details>
 <write "none" only when the complete contract is empty>
 **Why this decision**: <the discriminating rationale against the realistic alternatives>

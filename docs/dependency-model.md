@@ -23,6 +23,13 @@ flowchart LR
 
 `.mapping.json` records the ADR index (category → ADRs) plus `dependsOn`, and stores neither code paths nor a PRD reference. The ADR → code link is not stored anywhere: an agent finds the code by reading the ADR and searching the repo. The handoff and re-import reports are also ephemeral; neither becomes a second mapping or authority.
 
+Requirement values that repeat per item live in a data document beside the
+owning ADR (CSV for a flat table, YAML or JSON for nested data). The dependency
+runs from the abstract to the concrete only: the ADR links the data document from
+the contract row that uses it, the data document never points at an ADR, and code
+never reads it. The data's rows share the ADR's requirement authority, and
+deterministic comparison checks the implementation's values against them.
+
 Confirmed term meanings follow the same ownership transfer. ALPS keeps them in an
 optional trailing appendix; handoff moves only definitions needed by the selected
 work into `docs/adr/glossary.md`, without upstream links. Later ADR authoring

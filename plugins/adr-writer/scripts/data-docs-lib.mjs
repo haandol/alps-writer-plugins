@@ -168,7 +168,8 @@ const startsWithFourDigits = (s) => s.length >= 4 && [...s.slice(0, 4)].every(is
 
 /**
  * Whether a field points at an ADR or another Markdown document: a `.md`
- * target, or an ADR number such as `ADR 0003`, `ADR-0003` or `ADR ctx/0003`.
+ * target, or a four-digit ADR number written after the word ADR (with a space,
+ * hyphen or underscore, optionally behind a category path).
  * Data documents hold values only; the owning ADR points at them.
  */
 export function upwardReference(text) {

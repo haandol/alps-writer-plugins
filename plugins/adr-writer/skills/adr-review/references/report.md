@@ -42,6 +42,14 @@ Notice: <the one relationship the reader should verify>
 - [Duplication] <ADR A> ↔ <ADR B> — same decision in two categories, category boundary suspect
 - [Gap] <category> — no ADR for <decision the set implies>
 
+### Business alignment (only with a business ontology)
+- Business context checked: <BC overview and the categories queried, or "not checked — Ontology Writer unavailable">
+- [Placement] <ADR> — realizes steps of <BC> but sits in <context>
+- [Ungrounded dependency] <ADR> → <context>: no hand-off in the model; unnecessary coupling or a missing model hand-off
+- [Against the flow] <ADR> queries or calls <context> where the model's hand-off runs the other way; candidate: rely on <event>
+- [Translation] <ADR> — shared concept <concept> without its meaning in this context
+These observations never change a document verdict.
+
 ### Per-ADR
 - <path> — FIX_REQUIRED — Comprehension load: <N>/10
   - [R18a] <short diagnosis> — <quote>

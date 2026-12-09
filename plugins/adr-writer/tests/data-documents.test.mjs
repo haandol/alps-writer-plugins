@@ -309,3 +309,17 @@ test("a broken data link fails and a link into another context is reported", () 
     assert.ok(rules(result.errors).includes("data-doc-unowned"));
   });
 });
+
+test("the paths that compare or review data name the shipped script and section", () => {
+  const read = (rel) => readFileSync(path.join(PLUGIN_ROOT, rel), "utf8");
+  for (const rel of [
+    "references/implementation-evidence.md",
+    "skills/adr-sync/references/reconciliation-boundary.md",
+    "templates/adr/authoring-rules.md",
+  ])
+    assert.ok(read(rel).includes("adr-data-compare.mjs"), rel);
+  assert.ok(
+    read("references/business-context.md").includes("## Boundary review in document review"),
+  );
+  assert.ok(read("skills/adr-review/SKILL.md").includes('business-context.md` "Boundary review"'));
+});

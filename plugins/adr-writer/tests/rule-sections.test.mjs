@@ -181,9 +181,11 @@ test("the split author sets keep every section of the former single set", () => 
     "authoring-rules.md#ADR review checklist",
     "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
     "README.md#ADR template",
+    // Added after the split: the self-check prints the data document rules.
+    "authoring-rules.md#Data documents — values that repeat per item",
   ])
     assert.ok(split.has(request), request);
-  assert.equal(split.size, 30);
+  assert.equal(split.size, 31);
   const reviewer = new Set([...SECTION_SETS.reviewer, ...SECTION_SETS["reviewer-check"]]);
   assert.equal(reviewer.size, 10);
 });

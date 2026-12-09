@@ -69,6 +69,14 @@ considered edge category's cases or a grounded exclusion. A mock proves only the
 behavior exercised through it, not the provider guarantee or omitted entry path
 it assumes.
 
+A data document an ADR links is part of its contract. Compare its rows with
+the implementation's values using
+`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-data-compare.mjs --expected <data-doc> --actual <values>`,
+taking the values from a structured source — a configuration file read by its
+format parser, or structured output of a run — rather than from source text.
+Code does not read the data document. Without a structured source, report the
+comparison unverified and verify the rows through behavior.
+
 Keep partial evidence visible:
 
 - A compound source row is `PROVEN` only when every clause and derived
