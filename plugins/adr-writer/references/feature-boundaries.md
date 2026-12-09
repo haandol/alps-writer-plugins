@@ -78,7 +78,9 @@ published element rather than the provider's internal state or data, and it is
 declared there. Narrow a dependency by relying on a more stable published element,
 never by dropping a required value. Requirement values that repeat per item, such
 as the credits each feature consumes, live in the owning context's data document,
-which only ADRs link. `dependsOn` orders the prerequisite; a Related link or a
+which only ADRs link. A providing ADR never names its consumers, and a
+cross-cutting decision never carries one feature's rule. `dependsOn` orders only a
+prerequisite that must be implemented first; a Related link or a
 category key never replaces this content.
 Apply this when writing or reviewing the dependent ADR; while only grouping
 features, name the dependency and any open question in that feature's grouping.

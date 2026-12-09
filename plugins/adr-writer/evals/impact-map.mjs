@@ -93,7 +93,7 @@ export const IMPACT_RULES = [
       "impl-reports-business-",
       "author-records-confirmed-unlinked",
       "author-sync-starts-business-query",
-      "review-checks-boundaries-against-model",
+      "review-checks-boundaries-",
     ],
   },
   {

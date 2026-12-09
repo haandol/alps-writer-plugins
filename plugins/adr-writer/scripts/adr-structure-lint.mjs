@@ -210,6 +210,36 @@ function bodyMarkdownLinks(parsed) {
   return bodyLocalLinks(parsed, (target) => /\.md$/i.test(target));
 }
 
+/**
+ * Whether an ADR body carries a Relied-on boundary: a heading of that name, or
+ * the bold group label the ADR template uses, opening a line or list item, alone
+ * or followed by a colon. Only these syntactic forms count; the words inside a
+ * sentence do not.
+ */
+function hasReliedOnBoundary(parsed) {
+  const label = "relied-on boundary";
+  if (parsed.heads.some((h) => h.text.trim().toLowerCase() === label)) return true;
+  let fence = null;
+  return parsed.lines.some((text) => {
+    const marker = text.match(/^\s*(```+|~~~+)/);
+    if (marker) {
+      if (fence && text.trim().startsWith(fence)) fence = null;
+      else if (!fence) fence = marker[1];
+      return false;
+    }
+    if (fence) return false;
+    let line = text.trim().toLowerCase();
+    if (line.startsWith("- ") || line.startsWith("* ")) line = line.slice(2).trim();
+    // The label opens the line: "**Relied-on boundary**", "**…**: text" or "**…:** text".
+    for (const opening of [`**${label}**`, `**${label}:**`])
+      if (line.startsWith(opening)) {
+        const rest = line.slice(opening.length);
+        return rest === "" || rest.startsWith(":") || opening.endsWith(":**");
+      }
+    return false;
+  });
+}
+
 /** Local link targets outside Related and code, kept when `accept(target)` holds. */
 function bodyLocalLinks(parsed, accept) {
   const related = sectionRange(parsed, (h) => h.text.trim() === "Related");
@@ -341,6 +371,7 @@ function main() {
   // the per-ADR loop below independently checks the on-disk DIRECTORY path so a
   // mapping-less repo is still linted.)
   const dataLinks = new Map(); // data document -> [{ adr, where }]
+  const reliedOn = new Map(); // repository-relative ADR path -> has a Relied-on boundary
   for (const file of files) {
     const rel = relFromRepo(file);
     const relFromAdr = path.relative(adrRoot, file).split(path.sep).join("/");
@@ -394,6 +425,7 @@ function main() {
     // mirror the body's ## Status line — adr-impl/adr-sync update both in
     // lockstep. A mismatch means the index went stale.
     const headings = parseHeadings(body);
+    reliedOn.set(rel, hasReliedOnBoundary(headings));
     const status = bodyStatus(headings);
     if (!status.present) rep.error("status-missing", where, "no ## Status section");
     else {
@@ -563,6 +595,31 @@ function main() {
           link.where,
           `links another context's data document (${relFromRepo(doc)}); rely on that context's published behavior under Relied-on boundary instead`,
         );
+
+  // ── cross-context prerequisites declare what they rely on ──────────────
+  // A dependsOn edge into another context orders implementation; what the
+  // dependent decision relies on belongs in its own Relied-on boundary so the
+  // context reads alone. Advisory: the reviewer judges the content.
+  if (mapping?.categories)
+    for (const [key, entry] of Object.entries(mapping.categories)) {
+      const context = key.split("/")[0];
+      const cross = (Array.isArray(entry?.dependsOn) ? entry.dependsOn : []).filter(
+        (dep) => typeof dep === "string" && dep.split("/")[0] !== context,
+      );
+      if (!cross.length) continue;
+      const current = (Array.isArray(entry?.adrs) ? entry.adrs : []).filter(
+        (rec) =>
+          typeof rec?.path === "string" &&
+          reliedOn.has(rec.path) &&
+          !["Deprecated", "Superseded"].includes(statusKind(rec.status ?? "")),
+      );
+      if (current.length && !current.some((rec) => reliedOn.get(rec.path)))
+        rep.warn(
+          "dependson-without-relied-on",
+          mappingPath,
+          `category "${key}" depends on another context (${cross.join(", ")}) but none of its ADRs has a Relied-on boundary; state the relied-on element, meaning, values and failure assumptions there, or drop the edge when nothing must be implemented first`,
+        );
+    }
 
   // ── mapping→disk: every adrs[] path exists ────────────────────────────
   if (mapping?.categories) {

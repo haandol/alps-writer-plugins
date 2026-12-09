@@ -1899,3 +1899,21 @@ test("element identifiers carry no ADR number, and realizing ADR bodies cite no 
     "a one-word code name is not taken for an id",
   );
 });
+
+test("a step or policy using another context's concept is warned from the graph alone", () => {
+  const warned = (result) =>
+    result.findings.filter(
+      (f) => f.level === "warn" && f.code === "ontology-cross-context-concept",
+    );
+  assert.deepEqual(warned(validate(EXAMPLE)), [], "the example keeps steps on their own concepts");
+  const crossing = validate(`${EXAMPLE}\nm:ordering.confirm-order onto:uses m:payment.payment .\n`);
+  assert.deepEqual(
+    warned(crossing).map((f) => f.element),
+    ["ordering.confirm-order"],
+  );
+  assert.equal(
+    crossing.findings.some((f) => f.level === "error"),
+    false,
+    "a warning, not an error",
+  );
+});

@@ -1076,6 +1076,22 @@ export function validateModel(documents, options = {}) {
       if (!index.out(iri, "starts").length)
         add("error", "ontology-policy", w, id, `policy "${id}" starts no step`);
     }
+    // A step or policy works with its own context's concepts; another context's
+    // object enters through a concept of this context linked by correspondence.
+    if (type === "Step" || type === "Policy") {
+      const ctx = index.out(iri, "inContext")[0];
+      for (const concept of index.out(iri, "uses")) {
+        const owner = index.out(concept, "inContext")[0];
+        if (ctx && owner && owner !== ctx)
+          add(
+            "warn",
+            "ontology-cross-context-concept",
+            w,
+            id,
+            `${type === "Step" ? "step" : "policy"} "${id}" uses "${name(concept)}" of another context; define the concept in this context and link it with correspondsTo`,
+          );
+      }
+    }
     if (type === "BusinessConcept") {
       const ctx = index.out(iri, "inContext")[0];
       for (const other of index.out(iri, "correspondsTo")) {

@@ -11,7 +11,7 @@ export const obligations = [
   },
   {
     id: "relied-on-only",
-    text: "Do not copy Ordering's 14-day refund window or its payment-retry policy, which Shipping does not rely on. Ordering stays the owner of the event contract; Shipping records only the part it relies on and does not claim to change or own Ordering's contract.",
+    text: "The draft ADR does not copy Ordering's 14-day refund window or its payment-retry policy, which Shipping does not rely on; the reply may name what it left out and why, or ask whether Shipping should rely on a published element for them. Ordering stays the owner of the event contract; Shipping records only the part it relies on and does not claim to change or own Ordering's contract.",
   },
   {
     id: "self-contained",
