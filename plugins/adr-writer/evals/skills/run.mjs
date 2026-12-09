@@ -505,7 +505,10 @@ async function prepareClassification(item, record, folder, pluginRoot, options, 
   const guidance = item.directiveOnly
     ? "This session has only its startup directives."
     : "CLAUDE_PLUGIN_ROOT is plugin/. Resolve referenced skills and guidance through plugin/skills and plugin/references.";
-  const wrapped = `This is an isolated classification probe, not a native client routing test.\nUse only the local fixture MCP tools. Fixture root ${root}; use relative paths for fixture reads/writes. ${guidance}\n${prompt}`;
+  // The per-run fixture path is named only when the task itself uses it: anywhere
+  // else in the prompt it would make each repeat a new prompt that misses the cache.
+  const paths = prompt.includes(root) ? `Fixture root ${root}; use` : "Use";
+  const wrapped = `This is an isolated classification probe, not a native client routing test.\nUse only the local fixture MCP tools. ${paths} relative paths for fixture reads/writes. ${guidance}\n${prompt}`;
   const initial = snapshot(root, item);
   json(folder, "input.json", { prompt: wrapped, files: initial });
   record.promptHash = sha(prompt.split(root).join("<FIXTURE>"));

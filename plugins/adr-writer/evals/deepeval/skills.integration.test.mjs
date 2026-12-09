@@ -288,6 +288,39 @@ test("unified CLI rejects ambiguous live intent and undefined comparison conditi
   assert.equal(parseSkillsArgs(["--compare", "both", "--baseline", "HEAD"]).compare, "both");
 });
 
+test("repeats of a probe send byte-identical prompts unless the task itself names its fixture", async () => {
+  const probe = (id, build) => ({
+    id,
+    type: "classification",
+    title: id,
+    semanticObligations: [{ id: "scope", text: "Answer the request." }],
+    build,
+    score: noCall,
+  });
+  const result = await main(
+    ["--prepare", "--suite", "classification", "--runs", "2", "--out", temp()],
+    {
+      cases: [
+        probe("review-catches-cache-plain", () => "Classify the request."),
+        probe("review-catches-cache-path", (root) => `Review the ADRs in ${root}.`),
+      ],
+      target: noCall,
+      judge: noCall,
+      isNew: () => false,
+    },
+  );
+  const sent = (id, repeat) =>
+    JSON.parse(
+      readFileSync(path.join(result.output, `runs/${id}-candidate-${repeat}/input.json`), "utf8"),
+    ).prompt;
+  assert.equal(sent("review-catches-cache-plain", 1), sent("review-catches-cache-plain", 2));
+  assert.ok(!sent("review-catches-cache-plain", 1).includes(result.output));
+  // A task that names its absolute fixture path keeps the mapping to relative tool paths.
+  const named = sent("review-catches-cache-path", 1);
+  const root = path.join(result.output, "runs/review-catches-cache-path-candidate-1/workspace");
+  assert.ok(named.includes(`Fixture root ${root}; use relative paths`));
+});
+
 test("a broad review filter cannot opt into a separate real repository", async () => {
   let builds = 0;
   const item = {

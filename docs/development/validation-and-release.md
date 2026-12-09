@@ -110,6 +110,16 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
   scope. On 2026-11-29 the 127-case ADR family cost $39.89, and 31 Opus
   confirmations were $29.22 of it. The closing `Spend:` line reports the known
   target cost and the judge's tokens.
+- **Prompt caching.** A provider reads its cache only for a byte-identical
+  prefix that ends at a cache point, for about five minutes. The `claude` CLI
+  sets that point at the end of the prompt, so only a repeat of the whole first
+  request reads it. The CLI therefore runs in one fixed directory, and a probe
+  names its per-run fixture path only when its task uses it. A case's first run
+  also finishes before its repeats start. The Bedrock judge sets cache points
+  after the fixed evaluation steps and after the case INPUT. Repeats, paired
+  variants and citation repairs read the INPUT prefix. The steps alone are
+  below the judge's minimum cacheable length, so distinct single-run cases share
+  nothing. The `Spend:` line reports cache reads and writes for both stages.
 - **Batch guidance edits.** Prose edits change the fingerprints of every case
   that loads the prose, so batch them before a live run rather than rerunning
   after each edit.
