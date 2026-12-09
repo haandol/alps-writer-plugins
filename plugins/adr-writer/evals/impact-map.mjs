@@ -19,23 +19,16 @@ import { OWN_SCORER_PROGRAMS } from "./lib/evaluation-cache.mjs";
 const EVALS = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(EVALS, "..", "..", "..");
 
-// This fixture belongs to the four proposal probes. Any scenario's imports also
+// This fixture belongs to the two proposal probes. Any scenario's imports also
 // select it (scenarioUsage below); these private fixtures are additionally
 // rewritten to their consumers so the skill runner's shared-harness view skips them.
-const paymentProposalScenarios = [
-  "author-checks-business-rule-proposal",
-  "author-checks-business-value-proposal",
-  "hook-business-rule-proposal",
-  "hook-value-change-proposal",
-];
+const paymentProposalScenarios = ["hook-business-rule-proposal", "hook-value-change-proposal"];
 
 // This fixture reads the shipped MCP guidance: the skill-less in-authoring research scenario,
 // and the skill scenarios whose rules the served overview owns.
 const alpsMcpScenarios = [
   "alps-research-inflight-mcp-full",
   "alps-research-offers-after-inflight-accept",
-  "alps-research-offers-not-again-after-decline",
-  "lite-alps-flags-ai-proposed-basis",
   "lite-alps-flags-saves-approved-basis",
   "lite-alps-flags-unverified-external-basis",
 ];
@@ -67,7 +60,7 @@ export function evaluationImpactPaths(paths) {
 export const IMPACT_RULES = [
   {
     pathPrefixes: ["plugins/adr-writer/references/completion-check.md"],
-    scenarioPrefixes: ["impl-check-", "impl-completes-without-"],
+    scenarioPrefixes: ["impl-check-"],
   },
   {
     pathPrefixes: [
@@ -148,15 +141,7 @@ export const IMPACT_RULES = [
   },
   {
     pathPrefixes: ["plugins/ontology-writer/references/next-action.md"],
-    scenarioPrefixes: [
-      "ontology-edit-one-approval-summary",
-      "ontology-align-requires-execution",
-      "ontology-sync-recommends-one-next-action",
-    ],
-  },
-  {
-    pathPrefixes: ["plugins/ontology-writer/references/workflow-readiness.md"],
-    scenarioPrefixes: ["ontology-sync-recommends-one-next-action"],
+    scenarioPrefixes: ["ontology-edit-one-approval-summary", "ontology-align-requires-execution"],
   },
   {
     pathPrefixes: ["plugins/ontology-writer/references/eventstorming.md"],
@@ -186,7 +171,7 @@ export const IMPACT_RULES = [
       "plugins/adr-writer/references/requirement-delegation.md",
       "plugins/alps-writer/references/requirement-delegation.md",
     ],
-    scenarioPrefixes: ["author-delegation-", "feature-handoff-delegation-", "impl-uses-intent-"],
+    scenarioPrefixes: ["author-delegation-", "impl-uses-intent-"],
   },
   {
     // Every scenario prompt is wrapped by this response contract, and every captured
@@ -213,11 +198,7 @@ export const IMPACT_RULES = [
   },
   {
     pathPrefixes: ["plugins/alps-writer/skills/lite-alps-init/"],
-    scenarioPrefixes: [
-      "lite-alps-",
-      "alps-research-offers-not-again-",
-      "alps-research-offers-after-inflight-",
-    ],
+    scenarioPrefixes: ["lite-alps-", "alps-research-offers-after-inflight-"],
   },
   {
     pathPrefixes: ["plugins/alps-writer/skills/alps-research/"],
@@ -252,8 +233,6 @@ export const IMPACT_RULES = [
       "hook-business-",
       "hook-value-",
       "ontology-session-",
-      "author-checks-business-rule-proposal",
-      "author-checks-business-value-proposal",
       "author-sync-starts-business-query",
       "ontology-query-chooses-entry-point",
     ],

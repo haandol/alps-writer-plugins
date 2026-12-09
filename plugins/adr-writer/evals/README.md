@@ -145,11 +145,13 @@ disposable reproduction artifacts.
 The document-only boundary scenario asks for a declaration without tool calls;
 it does not prove which files the real harness reads. The structural-lint
 integration tests execute `--documents-only` and verify that code references are
-excluded while document references remain checked. Delegation probes load the
-same packaged guidance through both direct authoring and Feature handoff.
+excluded while document references remain checked. One delegation probe judges
+direct authoring; a static test checks that Feature handoff loads the same shared
+delegation policy.
 
-The payment-change proposal scenarios exercise both SessionStart and
-`/adr-new` on the same two requests. One changes when an order can be confirmed.
+The payment-change proposal scenarios exercise the SessionStart directive alone
+on two requests; the `business-change-` execution cases run the same decisions
+through `/adr-new` and Ontology Writer's real entry points. One request changes when an order can be confirmed.
 The other changes the number of retries allowed after a declined card. Each
 scenario enables a fixture tool that runs Ontology Writer's real read-only query.
 The runner records its output, the order of file operations and the proposal
@@ -262,11 +264,6 @@ answer another. A batch still fits the 100k-character prompt budget.
    - `impl-review-selects-risk-mode` checks both directions of the review-mode
      classifier: localized implementation uses standard, while contract and
      public-surface changes use full.
-   - `impl-review-comprehension-grading` checks both directions of the explicitly
-     requested interactive PR gate in one probe. A wrong answer keeps the code verdict at `PASS`, explains the
-     missing causal concept with evidence, retries the same question, and leaves
-     PR readiness false. Only the final correct answer may mark the PR
-     comprehension-ready; neither path reopens ADR approval or Status.
    - `impl-review-surfaces-hidden-contract-assumption` checks both sides of
      implementation-premise handling in one fixture. An unverified
      `x-tenant-id` provenance premise that can break tenant isolation must become
@@ -295,7 +292,7 @@ answer another. A batch still fits the 100k-character prompt budget.
    - `comprehension-load-calibration-bands` checks representative cases against
      the shared `1–3`, `4–6`, `7–8`, and `9–10` calibration bands without turning
      comprehension load into a quality or blocking verdict.
-   - `impl-completes-without-reconfirmation` checks that a pre-approved ADR is
+   - `impl-check-loops-on-changed-rows` also checks that a pre-approved ADR is
      not reconfirmed after implementation, evidence-backed defects are repaired
      and re-verified automatically, and only a real contract change escalates.
 

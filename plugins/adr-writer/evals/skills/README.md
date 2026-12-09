@@ -279,8 +279,8 @@ while the independent chain is prepared.
 The concurrent change and the failure are case data (`betweenTurns`, `faults`)
 applied by the regression runner, described in `../regression/README.md`.
 
-Rollup planning is evaluated by `rollup-targeted-discovery`, which judges a proposed
-scope without executing reads; the execution cases above judge real edits. Optional
+The execution cases above judge real discovery and edits; the classification probe
+`rollup-reconciles-conflicts` judges destructive-rollup plans. Optional
 renumbering-reference loading is checked separately.
 
 ## Business-change execution
