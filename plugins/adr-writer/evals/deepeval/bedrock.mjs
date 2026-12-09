@@ -14,12 +14,38 @@ export function bedrockClientConfig({ profile, region }) {
   };
 }
 
+// Bedrock accepts at most four cache points per request.
+const MAX_CACHE_POINTS = 4;
+
+/**
+ * The user content: the prompt split at each `cacheBreaks` offset, with a cache
+ * point after every reusable prefix. Without one, the judge model reuses only a
+ * byte-identical whole prompt, so calls that share the instructions or a case's
+ * evidence but differ after it never read the cache.
+ */
+export function promptContent(prompt, cacheBreaks = []) {
+  const breaks = [...new Set(cacheBreaks)]
+    .filter((end) => Number.isInteger(end) && end > 0 && end < prompt.length)
+    .sort((a, b) => a - b);
+  if (breaks.length > MAX_CACHE_POINTS)
+    throw new Error(`Bedrock accepts at most ${MAX_CACHE_POINTS} cache points`);
+  const content = [];
+  let start = 0;
+  for (const end of breaks) {
+    content.push({ text: prompt.slice(start, end) }, { cachePoint: { type: "default" } });
+    start = end;
+  }
+  content.push({ text: prompt.slice(start) });
+  return content;
+}
+
 /** The real Bedrock client; a test injects its own `clientFactory`. */
 const bedrockClient = (config) => new BedrockRuntimeClient(config);
 
 export async function invokeBedrock({
   prompt,
   schema,
+  cacheBreaks = [],
   model = BEDROCK_DEFAULTS.model,
   profile = BEDROCK_DEFAULTS.profile,
   region = BEDROCK_DEFAULTS.region,
@@ -36,7 +62,7 @@ export async function invokeBedrock({
     const response = await client.send(
       new ConverseCommand({
         modelId: model,
-        messages: [{ role: "user", content: [{ text: prompt }] }],
+        messages: [{ role: "user", content: promptContent(prompt, cacheBreaks) }],
         ...(schema
           ? {
               system: [

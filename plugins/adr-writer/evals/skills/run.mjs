@@ -1451,8 +1451,10 @@ export async function main(args, injected = {}) {
   if (options.open) (injected.open ?? openReport)(html);
   const spend = summarize(report.runs);
   process.stdout.write(
-    `Spend: known target cost $${spend.knownCostUSD.toFixed(2)}; judge ${spend.judge.calls} call(s), ` +
-      `${spend.judge.total} tokens (${spend.judge.cacheWrite} cache-write, ${spend.judge.output} output)` +
+    `Spend: known target cost $${spend.knownCostUSD.toFixed(2)} ` +
+      `(${spend.target.cacheRead} cache-read, ${spend.target.cacheWrite} cache-write tokens); ` +
+      `judge ${spend.judge.calls} call(s), ${spend.judge.total} tokens ` +
+      `(${spend.judge.cacheRead} cache-read, ${spend.judge.cacheWrite} cache-write, ${spend.judge.output} output)` +
       (spend.judge.estimatedUSD === null
         ? ""
         : `, estimated $${spend.judge.estimatedUSD.toFixed(2)}`) +

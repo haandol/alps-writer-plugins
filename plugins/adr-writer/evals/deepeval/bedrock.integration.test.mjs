@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { BEDROCK_DEFAULTS, bedrockClientConfig, invokeBedrock } from "./bedrock.mjs";
+import { BEDROCK_DEFAULTS, bedrockClientConfig, invokeBedrock, promptContent } from "./bedrock.mjs";
 import { evaluateEvidence } from "./engine.mjs";
 import { parseDeepEvalArgs } from "./run.mjs";
 import { renderDeepEvalReport } from "./report.mjs";
@@ -102,6 +102,34 @@ test("Bedrock adapter preserves prompt, schema, model and usage and closes its c
   assert.deepEqual(result.usage, response.usage);
   assert.equal(result.costUSD, null);
   assert.equal(result.profile, "default");
+});
+
+test("cache points follow each reusable prefix and the blocks keep the prompt unchanged", async () => {
+  const prompt = "shared instructions|case input|run output";
+  const breaks = [prompt.indexOf("|case"), prompt.indexOf("|run")];
+  const content = promptContent(prompt, [breaks[1], breaks[0], breaks[0], 0, prompt.length, 2.5]);
+  assert.deepEqual(content, [
+    { text: "shared instructions" },
+    { cachePoint: { type: "default" } },
+    { text: "|case input" },
+    { cachePoint: { type: "default" } },
+    { text: "|run output" },
+  ]);
+  assert.deepEqual(promptContent(prompt), [{ text: prompt }]);
+  assert.throws(() => promptContent(prompt, [1, 2, 3, 4, 5]), /at most 4 cache points/);
+  let sent;
+  await invokeBedrock({
+    prompt,
+    cacheBreaks: breaks,
+    clientFactory: () => ({
+      async send(command) {
+        sent = command.input.messages[0].content;
+        return { ...response, output: { message: { content: [{ text: "ok" }] } } };
+      },
+      destroy() {},
+    }),
+  });
+  assert.deepEqual(sent, content);
 });
 
 test("incomplete, malformed, tool and denied answers are errors with no provider fallback", async () => {
