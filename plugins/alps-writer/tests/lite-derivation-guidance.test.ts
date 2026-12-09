@@ -46,7 +46,6 @@ test("Full NFR and metric guides route undefined business conditions and settled
   const overview = flat(templates.getOverview(true));
   assert.match(overview, /observation condition/);
   assert.match(overview, /tension decision/);
-  assert.match(read("skills", "alps-init", "SKILL.md"), /tension decision/);
 });
 
 test("an unusable source or incomplete document is always followed by its next steps", async () => {

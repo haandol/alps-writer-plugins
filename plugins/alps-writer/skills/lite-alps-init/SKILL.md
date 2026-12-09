@@ -57,12 +57,7 @@ implementation readiness, or ADR handoff.
    Resolve a conflicting target before saving. A Lite document in another section format is
    rejected unchanged; offer to author a new Lite document using it as reference input.
 3. Call `alps_template(action: 'overview', profile: 'lite')`.
-4. Select the confirmation mode:
-   - Atomic is the default: discuss, approve, and save one Section at a time.
-   - Batch is allowed only when the user explicitly requests it or supplies a complete structured
-     source covering several Sections.
-   - Batch mode still keeps every Section as a separate approval unit and saves each subsection
-     separately.
+4. Select atomic or batch confirmation under the overview's rule.
    - Treat a supplied ticket, incident, PDF, earlier Lite document, or structured source as
      ephemeral input. Preserve only the target problem, intent and outcome, business rules,
      observable behavior, quality expectations, edge cases, success criteria, and explicit
@@ -135,13 +130,8 @@ implementation readiness, or ADR handoff.
    Required or Optional, values and rules, pass/fail criteria, affected later items, and unresolved
    questions. Never save a requirement, exclusion, or Demo result absent from the digest. Show the
    full pending content when requested.
-   When a proposal or answer relies on an external factual claim or figure — a regulation, a market
-   or user figure, or an external service limit — that the document and supplied sources do not
-   establish, list it under unresolved questions as an unverified basis and offer to research only
-   that item with [alps-research](../alps-research/SKILL.md). It adds no question step: approval
-   choices stay available, research starts only on request, an approved basis remains unverified,
-   and the completion invitation in step 11 is unchanged. Do not repeat the offer for the same item
-   in this conversation, and never make it for a chosen goal or policy or an established fact.
+   When a digest lists an unverified basis under the overview's rule and the user asks to research
+   that item, use [alps-research](../alps-research/SKILL.md).
 9. Do not add architecture questions or content beyond the required business-wording `C4Context`.
    Never add `C4Container`, technology stacks, interfaces, storage, deployment, libraries, code
    structure, Feature IDs, implementation plans, or ADR handoff steps to Lite.
@@ -149,14 +139,11 @@ implementation readiness, or ADR handoff.
 11. Lite is complete when `alps_document(action: 'status', doc_path)` reports `Completion: ✅ Complete`
     (every required Section written, no duplicate definitions or undefined references). While it
     reports incomplete, relay the `Next steps:` it lists and offer to do the next one. Once it
-    reports complete, ask once whether the user wants an optional deep-research review of its
-    evidence and errors, and mention once that a completed Lite can be the source of a derived Full ALPS
-    (`/alps-init` with this Lite as source) when implementation preparation is needed. Unwritten
-    optional Section 7 does not block this. Reuse a review request or an answered choice already
-    in the current conversation; an unanswered invitation, decline, or deferral does not start
-    research or change completion. If requested, follow [alps-research](../alps-research/SKILL.md)
-    for source selection and fallbacks. Apply any resulting edits through the existing Section
-    approval boundary.
+    reports complete, close with one message: the overview's optional deep-research review
+    invitation, following [alps-research](../alps-research/SKILL.md) if requested, and a single
+    mention that a completed Lite can be the source of a derived Full ALPS (`/alps-init` with this
+    Lite as source) when implementation preparation is needed. Apply any resulting edits through
+    the existing Section approval boundary.
 
 **Rule**: Lite uses Full ALPS's conversation-led authoring behavior. Do not auto-complete a Section
 before asking for missing context or add persona-selection and method-specific interview layers.

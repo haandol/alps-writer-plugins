@@ -59,9 +59,11 @@ The server accepts only a completed current-format `.lite.alps.xml`, records its
 document and a fingerprint of its content, and never changes the Lite file. A Full document without a
 source is never linked later.
 
-When starting a new Full document without a source, offer once in that task to write a Lite document first
-or to use an existing completed Lite as the source. If the user declines or does not answer, continue
-without a source; the rest of this template applies unchanged.
+When the user starts a new Full document without naming a Lite source, mention once, in the same message
+that opens Section 1 with its first question, that they can write a Lite ALPS first or name a completed Lite
+as the source. Do not wait for a separate answer. Initialize after their reply when possible: from the Lite
+they name, as a Lite document if they choose to write it first, and otherwise without a source, using the
+reply as Section 1 input. The rest of this template then applies unchanged.
 
 When status shows `Lite source:`, pass `doc_path` to overview and guide calls; they then add the Lite
 source conversion rules.
@@ -186,18 +188,7 @@ Every section requires confirmation (see the section-level checkpoint above). Th
 </confirmation-required-sections>
 
 <section-7-rule>
-Section 7 (Feature-Level Specification) is the most common place to cut corners.
-- Atomic mode: present, confirm, and save one Feature before moving to the next.
-- Batch mode: present multiple Features only as separately labeled approval units, then save each approved Feature with a separate call.
-- A Feature `7.x` is the approval and save unit. Its `7.x.1`-`7.x.6` fields stay together.
-- If a Feature's comprehension load is 8/10 or higher, propose up to three independently demonstrable user-behavior splits before approval and include the option to keep the original Feature. The proposal never blocks approval or saving.
-- If the user chooses a split, update the corresponding Section 5 and Section 7 Feature boundaries together. Never split by frontend/backend/data layers.
-- Never skip a Feature because it "looks small", "looks similar to a previous one", or "can be inferred". Each Feature is a separate vertical slice.
-- Write each Feature so a junior developer seeing it for the first time can identify the actor, action, conceptual data, and user-visible result. Explain unfamiliar acronyms and domain or technical terms on first use.
-- When multiple participants or layers make a flow easier to understand visually, recommend a concise Mermaid diagram in `7.x.3`; prefer `sequenceDiagram` for request, data, and response flow across UI, API, data stores, and external systems.
-- Feature diagrams are optional. Their absence never blocks approval, saving, or completion. Keep them at product-requirement resolution and exclude modules, classes, functions, schemas, libraries, and algorithms.
-- Evaluation Rubric uses Ideal Cases, Edge Cases and Automated Evaluation Metrics; connect case evidence to calculations and pair each eval metric with an always-proposed tension metric whose adoption the user decides.
-- Every Feature's Evaluation Rubric ends with one Demo outcome that states its role in the Section 3 end-to-end demo and its observable completion result.
+Section 7 (Feature-Level Specification) is the most common place to cut corners. Each Feature `7.x` is a separate approval and save unit, in batch mode too; never skip a Feature because it looks small, similar or inferable. The Section 7 guide owns the Feature rules.
 </section-7-rule>
 </conversation-flow>
 
@@ -224,9 +215,6 @@ When user provides PDF, ALPS (PRD), or any reference:
 - NEVER proceed without explicit user confirmation
 - ALWAYS confirm at the section level — never skip a section without the user approving it
 - Batch confirmation requires explicit opt-in or a complete structured source
-- For Section 7, ALWAYS preserve each Feature subsection (7.x) as a separate approval and save unit
-- For Section 7, ALWAYS review Sections 3 and 5 first and include one Demo outcome under every Feature's Evaluation Rubric; do not add a duplicate demo subsection
-- For Section 7, ALWAYS use first-reader-friendly language and recommend an optional Mermaid diagram when it materially clarifies a multi-participant or multi-layer flow; prefer `sequenceDiagram` for data flow and never treat the diagram as a completion requirement
 - When information is missing, ask 1-2 questions at a time (1 for complex topics); do not re-ask information already provided
 - When saving, ALWAYS call `alps_section(action: 'save', doc_path, section, subsection_id, title, content)` with action and all five content arguments; `subsection_id` and `title` must match the section's XML template
 - In Section 4.1, ALWAYS include both Mermaid `C4Context` and `C4Container` diagrams. These are the only C4 levels allowed; never generate Component, Dynamic, Deployment, or Code-level C4 diagrams.
@@ -244,15 +232,3 @@ invitation, decline, deferral, or research failure leaves document completion in
 Start only on request and use the bundled `alps-research` skill: built-in deep
 research first, otherwise available web search, with DuckDuckGo MCP when web search
 is unavailable or fails. Keep findings read-only until the user approves specific edits.
-
-## Feature organization
-
-Before grouping an existing project, inspect repository organization
-(monorepo/multirepo) separately from execution and deployment shape
-(monolith/microservices/hybrid); state inaccessible or unknown scope. Organize
-features by DDD bounded contexts (business meaning and rule ownership), then
-vertical user stories from trigger to observable result. Repository/service
-boundaries are not automatically business boundaries. Use this grouping by
-default; propose grounded candidates and clarify only material ambiguity.
-Preserve the profile's existing sections, approval units and diagram levels.
-Keep implementation detail and topology inventories outside the product document.

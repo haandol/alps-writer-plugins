@@ -4,9 +4,6 @@
 - Each subsection must match the feature ID, name, and priority defined in Section 5.1.
 - No additional features beyond those in Section 5.1 may be specified here.
 - Connect every Feature to the Section 3 end-to-end demo with one observable Demo outcome under Evaluation Rubric.
-- Write for a junior developer seeing the Feature for the first time. Use plain language, explain unfamiliar acronyms and domain or technical terms on first use, and make the actor, action, conceptual data, and user-visible result understandable without reading code.
-- When multiple participants or layers make a flow easier to understand visually, recommend a concise Mermaid diagram in 7.x.3. Prefer `sequenceDiagram` for request, data, and response flow across UI, API, data stores, and external systems.
-- Feature diagrams are optional. Their absence never blocks approval, saving, or completion. Keep them at product-requirement resolution and exclude modules, classes, functions, schemas, libraries, and algorithms.
 
 - SCOPE — this section captures REPRODUCIBLE REQUIREMENTS, not implementation decisions:
   - WRITE here (the WHAT, reproducibly): what each user action must do, which layers it crosses (UI → API → data), what must be true for it to be correct (acceptance criteria, edge cases, error responses the user sees), and the VALUES AND RULES the result must honor — limits, quotas, retention periods, size caps, permission rules, allowed value sets and forbidden transitions, mandatory inputs, uniqueness, units — each with its number (where it has one) and basis (pricing policy, security rule, regulation).
@@ -31,7 +28,6 @@
       <description>
 - Describe the user flow for this feature.
 - Keep the flow simple and concise.
-- Use terms a first-time junior developer can follow. Explain unfamiliar terms when they first appear instead of assuming product knowledge.
       </description>
       <example>
 1. Display a sign-up form with:
@@ -48,10 +44,7 @@
       <description>
 - Describe the implementation as a vertical slice: trace each user action end-to-end from UI through API to data store, so this feature can be developed and tested independently.
 - For each key action in the user flow, describe WHAT happens at each layer it touches (UI / API / data) — at the level of behavior and responsibility, not implementation.
-- Make the explanation independently understandable to a junior developer seeing the Feature for the first time: identify the actor, action, conceptual data, and user-visible result, and explain unfamiliar acronyms or domain and technical terms on first use.
-- When multiple participants or layers make the flow easier to understand visually, recommend and normally include a concise Mermaid diagram. Prefer `sequenceDiagram` for request, data, and response flow across the user, UI, API, data store, and external systems. Use another Mermaid type only when state, branching, or conceptual relationships are clearer that way.
-- The diagram is optional and its absence never blocks approval, saving, or completion. It supplements rather than replaces the prose and must not repeat the entire flow.
-- Keep diagram participants and messages at product-requirement resolution. Do not include modules, classes, functions, fields, schemas, libraries, algorithms, or other implementation detail.
+- Follow the Section 7 guide's readability rules: a first-time reader can identify the actor, action, conceptual data, and user-visible result. A concise Mermaid diagram, preferably `sequenceDiagram`, may supplement the prose; the diagram is optional and stays at product-requirement resolution.
 - Stay reproducible, stay decision-free:
   - DO state: the action, the layers it crosses, the data it reads/writes (conceptually), what is returned to the user, any shared interface this feature relies on (e.g., "uses the shared auth session", "writes to the user record"), and any value or rule the result must honor (a limit, quota, retention period, size cap, permission rule, allowed value set, forbidden transition, mandatory input, uniqueness, or unit) with its number — where it has one — and basis.
   - DO NOT state: chosen libraries/algorithms (e.g., bcrypt, JWT), exact column lists, tuning constants (pool sizes, backoff delays, cache lifetimes), or why one approach was picked over another — those are architectural decisions (→ ADR) or implementation details (→ code), and pinning them here makes the PRD churn whenever the code does.

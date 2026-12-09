@@ -621,12 +621,12 @@ test("profile mismatches preserve the original document", () => {
 });
 
 test("Lite guidance proposes evaluable requirements from the business context", () => {
+  // The server instructions point to the overview, which owns these rules.
   const skill = read("skills", "lite-alps-init", "SKILL.md");
-  const runtime = read("src", "index.ts");
   const overview = read("src", "templates", "lite", "overview.md");
   const guides = liteGuides();
 
-  for (const source of [skill, runtime, overview]) {
+  for (const source of [skill, overview]) {
     for (const title of Object.values(LITE_SECTION_TITLES)) assert.match(source, new RegExp(title));
     for (const prefix of ["BR", "FR", "NFR", "EC", "KPI", "TM"]) {
       assert.match(source, new RegExp(`${prefix}-n`));
@@ -669,7 +669,6 @@ test("Lite Section 1 asks for business context without pulling requirements or d
   const chapter = read("src", "templates", "lite", "chapters", "01-business-context.xml");
   const runtime = read("src", "index.ts");
 
-  assert.match(runtime, /same conversational approval pattern as Full ALPS/i);
   assert.match(skill, /ask one focused\s+question or at most two closely related questions/i);
   assert.match(overview, /ask one\s+focused question, or at most two closely related questions/i);
   assert.match(guide, /Who is the main target user, and what core problem/i);

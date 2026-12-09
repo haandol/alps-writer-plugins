@@ -199,15 +199,3 @@ invitation, decline, deferral, or research failure leaves document completion in
 Start only on request and use the bundled `alps-research` skill: built-in deep
 research first, otherwise available web search, with DuckDuckGo MCP when web search
 is unavailable or fails. Keep findings read-only until the user approves specific edits.
-
-## Feature organization
-
-Before grouping an existing project, inspect repository organization
-(monorepo/multirepo) separately from execution and deployment shape
-(monolith/microservices/hybrid); state inaccessible or unknown scope. Organize
-requirements by DDD bounded contexts (business meaning and rule ownership), then
-vertical user stories from trigger to observable result. Repository/service
-boundaries are not automatically business boundaries. Use this grouping by
-default; propose grounded candidates and clarify only material ambiguity.
-Preserve the profile's existing sections, approval units and diagram levels.
-Keep implementation detail and topology inventories outside the product document.

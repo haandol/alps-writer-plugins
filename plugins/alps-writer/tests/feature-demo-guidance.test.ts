@@ -23,7 +23,7 @@ test("Section 7 connects each Feature to Section 3 without a duplicate demo subs
 
   assert.match(service.getSectionGuide(7), /Demo outcome/);
   const skill = fs.readFileSync(path.join(PLUGIN_ROOT, "skills", "alps-init", "SKILL.md"), "utf8");
-  assert.match(skill, /Demo outcome/);
+  assert.match(skill, /Demo outcome/, "alps-init names the Section 7 guide's Demo outcome");
 });
 
 test("the Section 7 guide reads both dependencies before authoring", () => {
@@ -35,12 +35,13 @@ test("the Section 7 guide reads both dependencies before authoring", () => {
   );
 });
 
-// The alps-feature-rubric-mcp-only eval judges a skill-less session's Feature.
-test("the server instructions and the overview name 7.x.6 Evaluation Rubric and Demo outcome", async () => {
+// A skill-less session reaches the Section 7 guide through the instructions' guide step.
+test("the instructions route every Section through its guide and template, which name 7.x.6", async () => {
   const instructions = await serverInstructions();
-  assert.ok(instructions.includes("7.x.6 Evaluation Rubric"));
-  assert.match(instructions, /Demo outcome/);
-  assert.match(new TemplateService().getOverview(), /Demo outcome/);
+  assert.match(instructions, /alps_template\(action: 'guide', profile, section: N, doc_path\)/);
+  const service = new TemplateService();
+  assert.ok(service.getSection(7).includes("7.x.6 Evaluation Rubric"));
+  assert.match(service.getOverview(), /Demo outcome/);
 });
 
 // The alps-evaluates-outcomes-kpi-tension and alps-metrics-section8-tension evals judge

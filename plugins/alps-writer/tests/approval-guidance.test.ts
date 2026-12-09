@@ -53,27 +53,23 @@ test("Lite reuses Full's focused-question authoring in every Lite guide", () => 
   }
 });
 
+// The Section 7 guide owns the Feature rules; alps-init and the overview point to it.
 test("Section 7 keeps Feature-level save units and suggests splits at eight or higher", () => {
   const guide = flat(new TemplateService().getSectionGuide(7));
-  const skill = read("skills/alps-init/SKILL.md");
-
-  for (const source of [guide, skill]) {
-    assert.match(source, /one approval and save unit/);
-    assert.ok(source.includes("`7.x.1`-`7.x.6`"));
-    assert.match(source, /8\/10/);
-    assert.match(source, /never blocks approval or saving/);
-  }
+  assert.match(guide, /one approval and save unit/);
+  assert.ok(guide.includes("`7.x.1`-`7.x.6`"));
+  assert.match(guide, /8\/10/);
+  assert.match(guide, /never blocks approval or saving/);
   assert.match(guide, /Batch approval/);
+  assert.match(read("skills/alps-init/SKILL.md"), /Section 7 guide, which owns the Feature rules/);
 });
 
 // Only the diagram's approval rule is anchored. The first-reader writing rule (junior
-// developer, terms explained on first use) has no deterministic check.
-test("Section 7 recommends an optional sequenceDiagram on every Full writing surface", async () => {
+// developer, terms explained on first use) has no deterministic check. Section 7 material
+// owns it; the always-loaded surfaces do not repeat it.
+test("Section 7 recommends an optional sequenceDiagram where Features are written", () => {
   const service = new TemplateService();
   const surfaces: Record<string, string> = {
-    "server instructions": flat(await serverInstructions()),
-    "alps-init": read("skills/alps-init/SKILL.md"),
-    "Full overview": flat(service.getOverview()),
     "Section 7 guide": flat(service.getSectionGuide(7)),
     "Section 7 template": flat(service.getSection(7, true)),
   };
