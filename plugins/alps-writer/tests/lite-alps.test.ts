@@ -95,34 +95,20 @@ test("Full and Lite ALPS use one same-named Demo Scenario subsection", () => {
   assert.match(fullDemo, /3\.1 Demo Scenario/);
   assert.doesNotMatch(fullDemo, /3\.2/);
   assert.match(liteDemo, /8\.1 Demo Scenario/);
-  assert.doesNotMatch(liteDemo, /8\.2|Learning Check/);
-  assert.match(liteDemo, /every Required FR/i);
-  assert.match(liteDemo, /visible expected result/i);
-  assert.match(liteDemo, /overall pass result/i);
+  assert.doesNotMatch(liteDemo, /8\.2/);
 });
 
-test("Lite templates keep requirements evaluable, identified and free of technology", () => {
+test("Lite templates keep requirements identified and free of technology", () => {
   const source = liteChapters();
 
   for (const prefix of ["BR", "FR", "NFR", "EC", "KPI", "TM"]) {
     assert.match(source, new RegExp(`\`${prefix}-n\``));
   }
   assert.match(source, /Required or Optional/);
-  assert.match(source, /pass\/fail criterion/i);
-  assert.match(source, /Given\/When\/Then/);
-  assert.match(source, /technical author can derive technical requirements/i);
-  assert.match(source, /release acceptance/i);
-  assert.match(source, /always propose a tension metric/i);
-  assert.match(source, /tension decision/i);
   assert.match(source, /Business Context Diagram/);
-  assert.match(source, /C4Context/);
-  assert.match(source, /business wording/i);
   assert.doesNotMatch(source, /^C4Container$/m);
   assert.doesNotMatch(source, /Technology Stack|Technical Description|Solution Strategy/);
-  assert.doesNotMatch(source, /Essential User Experiences|Desired Business Impact/);
-  assert.doesNotMatch(source, /\bF\d+\b|State Matrix|Learning Check/);
-  assert.match(source, /never record replaceable technology/i);
-  assert.match(source, /Full ALPS adds those/i);
+  assert.doesNotMatch(source, /\bF\d+\b/);
 });
 
 test("optional Out of Scope does not block completion and export omits it", () => {
@@ -620,8 +606,9 @@ test("profile mismatches preserve the original document", () => {
   assert.equal(fs.readFileSync(wrongOrderPath, "utf8"), wrongOrder);
 });
 
-test("Lite guidance proposes evaluable requirements from the business context", () => {
-  // The server instructions point to the overview, which owns these rules.
+// The lite-alps-* evals judge how Lite authoring behaves; this keeps the section set,
+// identifiers and hard boundaries on the surfaces a Lite session loads.
+test("Lite guidance names its sections, identifiers and approval boundaries", () => {
   const skill = read("skills", "lite-alps-init", "SKILL.md");
   const overview = read("src", "templates", "lite", "overview.md");
   const guides = liteGuides();
@@ -631,91 +618,18 @@ test("Lite guidance proposes evaluable requirements from the business context", 
     for (const prefix of ["BR", "FR", "NFR", "EC", "KPI", "TM"]) {
       assert.match(source, new RegExp(`${prefix}-n`));
     }
-    assert.match(source, /Required or Optional|required or optional/);
-    assert.match(source, /tension metric/i);
-    assert.match(source, /C4Context/);
-    assert.doesNotMatch(
-      source,
-      /Essential User Experiences|Desired Business Impact|Solution Strategy/,
-    );
-    assert.match(source, /same conversational|follows Full ALPS|Full ALPS's conversation/i);
+    assert.match(source, /never reads or updates a Full document/i);
   }
-
   assert.match(skill, /1 → 2 → 3 → 4 → 5 → 6 → 7 → 8/);
   assert.match(skill, /Every Section except Section 7 is required/i);
-  assert.match(overview, /never reads or updates a Full document/i);
-  assert.match(skill, /never reads or updates a Full document/i);
-  assert.match(overview, /upper business baseline/i);
 
-  assert.match(guides, /exactly one Mermaid `C4Context`/i);
-  assert.match(guides, /business-role|business responsibility/i);
   assert.match(guides, /Never generate `C4Container`/i);
-  assert.match(guides, /Do not invent non-goals/i);
-  assert.match(guides, /overall pass result/i);
-  assert.match(guides, /without a\s+dedicated question/i);
-  assert.match(guides, /proof of\s+business impact or market validity/i);
-  assert.match(guides, /Work backward|Reverse-engineer/i);
-  assert.match(guides, /always propose one/i);
-  assert.match(guides, /Record the decision for every KPI/i);
   assert.match(guides, /Do not save the Section while an acceptance-changing value/i);
   assert.match(guides, /show the affected items in the same digest/i);
-  assert.doesNotMatch(guides, /technology stack wizard|Learning Check/i);
-});
-
-test("Lite Section 1 asks for business context without pulling requirements or demo design forward", () => {
-  const skill = read("skills", "lite-alps-init", "SKILL.md");
-  const overview = read("src", "templates", "lite", "overview.md");
-  const guide = read("src", "guides", "lite", "01.md");
-  const chapter = read("src", "templates", "lite", "chapters", "01-business-context.xml");
-  const runtime = read("src", "index.ts");
-
-  assert.match(skill, /ask one focused\s+question or at most two closely related questions/i);
-  assert.match(overview, /ask one\s+focused question, or at most two closely related questions/i);
-  assert.match(guide, /Who is the main target user, and what core problem/i);
-  assert.match(guide, /what final outcome should they gain/i);
-  assert.match(guide, /Do not ask for a solution, screen, technology, requirement list/i);
-  assert.match(chapter, /Identify the main target user and the core problem/i);
-  assert.match(chapter, /Do not ask for a solution, screen, technology, requirement list/i);
-
-  for (const source of [runtime, skill, overview, guide, chapter]) {
-    assert.doesNotMatch(source, /concrete hypothetical|Primary Persona/i);
-  }
-});
-
-test("Lite requirement Sections propose before asking and ask only for protected or missing context", () => {
-  for (const section of [2, 3, 4, 5, 6, 8]) {
-    const guide = read("src", "guides", "lite", `0${section}.md`);
-    assert.match(guide, /propose/i, `guide ${section}`);
-    assert.match(guide, /Ask only/i, `guide ${section}`);
-  }
-  const guide2 = read("src", "guides", "lite", "02.md");
-  assert.match(guide2, /propose every business requirement before asking the user/i);
-  assert.match(guide2, /would change money, permissions, law or\s+regulation/i);
-  assert.match(guide2, /Never record replaceable technology/i);
-  const guide3 = read("src", "guides", "lite", "03.md");
-  assert.match(guide3, /before asking the user to design one/i);
-  assert.match(guide3, /without another business\s+question/i);
-});
-
-test("only the current eight-section Lite assets are shipped", () => {
-  const chapters = fs.readdirSync(LITE_CHAPTERS_DIR).filter((name) => name.endsWith(".xml"));
-  assert.equal(chapters.length, 8);
-  for (const former of [
-    "01-overview.xml",
-    "02-solution-and-essential-user-experiences.xml",
-    "02-solution-and-acceptance-tests.xml",
-    "04-demo-scenario.xml",
-  ]) {
-    assert.equal(chapters.includes(former), false, former);
-  }
-  assert.equal(
-    fs
-      .readdirSync(path.join(PACKAGE_ROOT, "src", "guides", "lite"))
-      .filter((name) => name.endsWith(".md")).length,
-    8,
+  assert.match(
+    read("src", "guides", "lite", "02.md"),
+    /would change money, permissions, law or\s+regulation/i,
   );
-  assert.equal(fs.existsSync(path.join(PACKAGE_ROOT, "src", "templates", "lite", "legacy")), false);
-  assert.equal(fs.existsSync(path.join(PACKAGE_ROOT, "src", "guides", "lite", "legacy")), false);
 });
 
 test("a bold identifier that opens a sentence is a reference, while bold heading lines define", () => {

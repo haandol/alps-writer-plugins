@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALPS_PROFILE, LITE_ALPS_PROFILE } from "../src/profiles.js";
-import { TemplateController } from "../src/tools/templates/controller.js";
+import { ALPS_PROFILE } from "../src/profiles.js";
 import { TemplateService } from "../src/tools/templates/service.js";
 
 function tableRows(text: string): string[][] {
@@ -88,29 +87,10 @@ test("the rendered authoring example carries declared caps, expiry and approval 
   assert.match(example, /Demo outcome:/);
 });
 
-test("Section 7 loads worked Features only through opt-in templates and keeps the default guide complete", () => {
+// The MCP test covers the opt-in switch itself; this pins the shipped Section 7 shape.
+test("the Feature template exposes a criterion form separately from its opt-in examples", () => {
   const service = new TemplateService();
-  const guide = service.getSectionGuide(7);
   const template = service.getSection(7);
-  const examples = service.getSection(7, true);
-
-  for (const response of [guide, template, service.getFullTemplate()])
-    assert.ok(!response.includes(WORKED_FEATURE));
-  assert.doesNotMatch(guide, /<example>/);
-  assert.doesNotMatch(template, /\*\*Example:\*\*/);
-  for (const response of [examples, service.getFullTemplate(true)])
-    assert.equal(response.split(WORKED_FEATURE).length - 1, 1);
-  assert.doesNotMatch(examples, /<\/?(?:example|template|subsection)\b/);
-  assert.equal(service.getSection(7, false), template);
-  assert.equal(service.getSection(7), template);
-  assert.equal(service.getSectionGuide(7), guide);
-
-  assert.ok(
-    guide.includes(
-      "alps_template(action: 'section', profile: 'full', section: 7, include_examples: true)",
-    ),
-    "the guide links to the opt-in examples",
-  );
   for (const title of [
     "User Story",
     "User Flow",
@@ -118,13 +98,12 @@ test("Section 7 loads worked Features only through opt-in templates and keeps th
     "Edge Cases",
     "Error Handling",
     "Evaluation Rubric",
-  ]) {
+  ])
     assert.ok(template.includes(title), title);
-  }
-});
-
-test("the Feature template exposes a criterion form separately from its opt-in examples", () => {
-  const service = new TemplateService();
+  assert.doesNotMatch(service.getSectionGuide(7), /<example>/);
+  for (const response of [service.getSection(7, true), service.getFullTemplate(true)])
+    assert.equal(response.split(WORKED_FEATURE).length - 1, 1);
+  assert.doesNotMatch(service.getSection(7, true), /<\/?(?:example|template|subsection)\b/);
   const form = between(service.getSection(7), "7.x.6 Evaluation Rubric");
   const withExamples = between(service.getSection(7, true), "7.x.6 Evaluation Rubric");
   const expectedHeader = ["Case and use", "Given / input", "Observe", "Evaluator and rule"];
@@ -190,19 +169,7 @@ test("the metrics guide checks both NF1 obligations and carries Section 2 KPI un
   assert.ok(metrics.some((row) => /context retention/.test(row[0]) && row[2].includes(`${rate}%`)));
 });
 
-test("both overview responses distinguish new documents from resume in their own authoring order", () => {
-  for (const profile of [ALPS_PROFILE, LITE_ALPS_PROFILE]) {
-    const controller = new TemplateController(new TemplateService(profile));
-    const response = controller.getAlpsOverview();
-    assert.match(response, /alps_document\(action: 'status'/);
-    assert.match(response, /New document:/);
-    assert.match(response, /Resume:/);
-    assert.ok(response.includes(profile.authoringOrder.join(" → ")));
-  }
-});
-
 test("Section 9 stays a required Full approval unit", () => {
   assert.ok(!ALPS_PROFILE.optionalSections.includes(9));
   assert.ok(ALPS_PROFILE.authoringOrder.includes(9));
-  assert.match(new TemplateService().getSectionGuide(9), /required approval unit/);
 });

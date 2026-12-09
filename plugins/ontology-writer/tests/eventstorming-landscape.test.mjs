@@ -10,7 +10,7 @@ import {
   validateEventBoard,
 } from "../scripts/eventstorming-board.mjs";
 import { validateModel } from "../scripts/ontology-lib.mjs";
-import { renderView } from "../scripts/ontology-view.mjs";
+import { renderLayeredView } from "../scripts/ontology-layered-view.mjs";
 
 test("a domain groups sourced subdomains while shared and equal-named contexts keep their identities", () => {
   const board = areaBoard(),
@@ -138,7 +138,7 @@ test("invalid model context identities remain visible as validation errors witho
     },
   ]);
   assert.ok(model.findings.some((f) => f.code === "ontology-element-iri"));
-  const html = renderView({ ...model, mapping: { categories: {} } });
+  const html = renderLayeredView({ ...model, mapping: { categories: {} } });
   assert.match(html, /ontology-element-iri/);
   const board = modelEventBoard({ ...model, mapping: { categories: {} } });
   assert.deepEqual(validateEventBoard(board), []);
@@ -146,7 +146,7 @@ test("invalid model context identities remain visible as validation errors witho
   const emptyLabel = validateModel([
     { doc: "example.ttl", text: source.replace('rdfs:label "Ordering"', 'rdfs:label ""') },
   ]);
-  assert.doesNotThrow(() => renderView({ ...emptyLabel, mapping: { categories: {} } }));
+  assert.doesNotThrow(() => renderLayeredView({ ...emptyLabel, mapping: { categories: {} } }));
   const namedById = modelEventBoard({ ...emptyLabel, mapping: { categories: {} } });
   assert.equal(namedById.contexts.find((c) => c.id === "ordering").name, "ordering");
   assert.ok(

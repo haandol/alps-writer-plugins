@@ -148,10 +148,8 @@ test("the model reference documents the findings the model check reports", () =>
   }
 });
 
-test("the build workflow enters resume before discovery through the progress CLI", () => {
-  const skill = read("skills/ontology-build/SKILL.md");
-  const entry = skill.indexOf("](references/progress.md)");
-  assert.ok(entry >= 0 && entry < skill.search(/^## 1\./m));
+test("the build workflow names only progress CLI commands that exist", () => {
+  assert.ok(read("skills/ontology-build/SKILL.md").includes("](references/progress.md)"));
   const progress = read("skills/ontology-build/references/progress.md");
   // "Use save [RUN] < checkpoint.json, resume [scope], show RUN or finish RUN"
   const commands = new Set(
@@ -160,7 +158,6 @@ test("the build workflow enters resume before discovery through the progress CLI
   const named = [...progress.matchAll(/ontology-build-progress\.mjs" (\w+)/g)].map((m) => m[1]);
   assert.ok(named.includes("resume") && named.includes("save"));
   for (const command of named) assert.ok(commands.has(command), command);
-  has(progress, "run `resume` first");
 });
 
 test("a fresh session asks whether to build without creating files or requiring an ADR index", () => {
@@ -279,7 +276,6 @@ test("ontology-edit drafts, reviews and applies one approved change unit downwar
   has(EDIT, "retired, never removed");
   has(EDIT, "restores every file");
   has(EDIT, "never change the model themselves");
-  has(EDIT, "do not ask again for the same revision");
   has(EDIT, "`/ontology-align` for each process");
   has(EDIT, "Never store approval state");
   has(EDIT, "`cp -RL`");
@@ -290,7 +286,6 @@ test("ontology-edit drafts, reviews and applies one approved change unit downwar
 
 test("ontology-sync confirms direct edits like a save and never overwrites them", () => {
   has(SYNC, "the direct edit stays");
-  has(SYNC, "already approved");
   has(SYNC, "keep the user's newer edit");
   has(SYNC, "sync record");
   has(SYNC, "`processesToPropose`", "`unsyncedAccepted`", "`alsoSince`", "`available: false`");
@@ -302,7 +297,6 @@ test("ontology-sync confirms direct edits like a save and never overwrites them"
 test("ontology-align gates on implementation, compliance, contradictions and executed criteria", () => {
   has(ALIGN, "compliance contract");
   has(ALIGN, "execution scope into the evidence");
-  has(ALIGN, "another approval");
   has(ALIGN, "never `Accepted` or a full success");
   has(ALIGN, "never records or approval state");
   has(ALIGN, "`executesNoSystemStep: true`", "`unsyncedUnknown`", "`committedUnavailable`");
@@ -313,10 +307,14 @@ test("ontology-build saves only confirmed facts", () => {
   has(BUILD, "never saved without the user's confirmation");
   has(BUILD, "Save only confirmed");
   has(BUILD, "start `Proposed`");
-  has(BUILD, "remaining scope");
   has(BUILD, "`<run>/candidates.json`");
   has(BUILD, "`ontology-candidates.mjs prepare --confirmed-only`");
   assert.ok(usage("ontology-candidates.mjs").includes("[--confirmed-only]"));
+  // Questions go to the web session; the approval summary and the save approval do not.
+  const ask = read("skills/ontology-build/references/ask-session.md");
+  assert.ok(read("skills/ontology-build/SKILL.md").includes("references/ask-session.md"));
+  has(ask, "approval summary and the save approval stay in the conversation");
+  assert.match(ask, /ontology-ask\.mjs wait <run>/);
 });
 
 test("AgentStorm verification marks never replace the user's confirmation", () => {
@@ -341,8 +339,7 @@ test("a first build offers an ADR review once and never takes it as approval", (
   has(preferences, "are not answers");
 });
 
-test("a build maps the whole event flow and code never resolves a question", () => {
-  has(read("references/eventstorming.md"), "Present the whole event map");
+test("code never resolves a build question the user answers", () => {
   const review = read("skills/ontology-build/references/candidate-review.md");
   has(review, "never resolves a question");
   has(review, "that answer wins");

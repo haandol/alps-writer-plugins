@@ -297,7 +297,7 @@ test("a visible signal changes actual pixels with a readable tail, while pause s
   }
 });
 
-test("saved-model areas keep missing subdomains and views explicit, and reduced-motion status matches playback", async () => {
+test("a model board without domain evidence keeps missing subdomains and views explicit, and reduced-motion status matches playback", async () => {
   const p = await open(views.example);
   try {
     assert.equal(
@@ -315,7 +315,6 @@ test("saved-model areas keep missing subdomains and views explicit, and reduced-
       "reduced",
     );
     assert.equal(await p.$eval(".event-landscape", (e) => e.landscape.flow().frames), 0);
-    assert.equal(await p.$$eval("[data-model-tab]", (es) => es.length), 2);
   } finally {
     await p.close();
   }

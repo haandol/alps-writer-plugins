@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { before, after, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { launch, offline, writeViews, showStructure } from "./view-pages.mjs";
+import { launch, offline, writeViews } from "./view-pages.mjs";
 import { BOARD } from "../tests/eventstorming-fixture.mjs";
 import { eventBoardPage } from "../scripts/eventstorming-board.mjs";
 let browser, page, views;
@@ -28,7 +28,7 @@ after(async () => {
 
 test("subtle story signals follow only recorded event reactions while facts, path geometry and camera stay still", async () => {
   const camera = await page.$eval(".event-timeline", (h) => h.timeline.camera());
-  const original = await page.$eval("#view-data", (e) => e.textContent);
+  const original = await page.$eval(".event-board", (e) => e.textContent);
   const geometry = await page.$$eval(".story-connections path:not(.story-signal)", (es) =>
     es.map((p) => p.getAttribute("d")),
   );
@@ -69,12 +69,14 @@ test("subtle story signals follow only recorded event reactions while facts, pat
     geometry,
   );
   assert.deepEqual(await page.$eval(".event-timeline", (h) => h.timeline.camera()), camera);
-  assert.equal(await page.$eval("#view-data", (e) => e.textContent), original);
+  assert.equal(await page.$eval(".event-board", (e) => e.textContent), original);
   assert.match(await page.$eval(".event-flow-note", (e) => e.textContent), /not live execution/);
   assert.deepEqual(requests, []);
 });
 
-test("story motion pauses on request, while hidden and when out of view, then resumes without moving the viewport", async () => {
+// Pausing while the page is hidden is checked in the shipped view's process frame
+// (ontology-layered-browser.test.mjs).
+test("story motion pauses on request and when out of view, then resumes without moving the viewport", async () => {
   await page.click(".event-flow-toggle");
   const paused = await flow();
   assert.equal(paused.enabled, false);
@@ -87,19 +89,7 @@ test("story motion pauses on request, while hidden and when out of view, then re
     {},
     paused.frames,
   );
-  const scroll = await page.$eval(".document", (e) => e.scrollTop);
-  await showStructure(page);
-  const hidden = await flow();
-  assert.equal(hidden.running, false);
-  await sleep(100);
-  assert.equal((await flow()).frames, hidden.frames);
-  await page.click("#view-events-tab");
-  await page.waitForFunction(
-    (n) => document.querySelector(".event-timeline").timeline.flow().frames > n,
-    {},
-    hidden.frames,
-  );
-  assert.ok(Math.abs((await page.$eval(".document", (e) => e.scrollTop)) - scroll) < 2);
+  assert.equal(await page.evaluate(() => scrollY), 0, "resuming does not move the viewport");
   await page.$eval("#workflow-readiness", (e) => e.scrollIntoView());
   await page.waitForFunction(
     () => !document.querySelector(".event-timeline").timeline.flow().running,

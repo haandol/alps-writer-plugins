@@ -3,6 +3,7 @@
 // queries, with realization computed from the ADR index at generation time.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { gunzipSync } from "node:zlib";
 import {
   MODEL,
   ONTO,
@@ -14,6 +15,8 @@ import {
 } from "../scripts/ontology-lib.mjs";
 import { inFlowOrder, queryContext } from "../scripts/ontology-query.mjs";
 import { realizationOf, renderView } from "../scripts/ontology-view.mjs";
+import { renderLayeredView } from "../scripts/ontology-layered-view.mjs";
+import { layeredData } from "./ontology-layered-helpers.mjs";
 import { EXAMPLE } from "./ontology-helpers.mjs";
 import {
   MAPPING,
@@ -25,9 +28,6 @@ import {
   landscapeOf,
   diagrams,
   UNKNOWN,
-  anchorOf,
-  viewData,
-  treeGroups,
   assertNoUnrealizedStep,
   manyProcesses,
 } from "./ontology-view-helpers.mjs";
@@ -157,39 +157,46 @@ const view = (name) => {
 };
 
 test("the view is one standalone file with no external resources and no editing behavior", () => {
-  assert.ok(
-    !/<(?:script|img|link|iframe)[^>]+(?:src|href)=["']?(?:https?:)?\/\//i.test(HTML),
-    "no external resource",
+  // The page the CLI ships, with every process frame document it unpacks on demand.
+  const shipped = renderLayeredView({ index: v.index, mapping: MAPPING, findings: v.findings });
+  const packed =
+    /<template id="workflow-documents" data-encoding="gzip\+base64">([^<]*)<\/template>/.exec(
+      shipped,
+    )[1];
+  const { shell, boards } = JSON.parse(gunzipSync(Buffer.from(packed, "base64")).toString("utf8"));
+  const frames = Object.values(boards).map(
+    (b) => shell.head + b.content + shell.script + shell.end,
   );
-  assert.match(HTML, /<script data-mermaid-engine>/);
-  const markup = PAGE.replace(/<script\b[\s\S]*?<\/script>/g, "");
-  assert.ok(!/<form|contenteditable|<textarea/i.test(markup), "no editing control");
-  // Search and the element-type filter change only the visible knowledge.
+  assert.ok(frames.length > 0);
+  for (const html of [shipped, ...frames]) {
+    assert.ok(
+      !/<(?:script|img|link|iframe)[^>]+(?:src|href)=["']?(?:https?:)?\/\//i.test(html),
+      "no external resource",
+    );
+    const markup = html
+      .replace(/<script\b[\s\S]*?<\/script>/g, "")
+      .replace(/<template\b[\s\S]*?<\/template>/g, "");
+    assert.ok(!/<form|contenteditable|<textarea/i.test(markup), "no editing control");
+    // The page's own scripts: all but the vendored engine and the data they read.
+    const own = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
+      .filter(([, attrs]) => !/data-mermaid-engine|application\/json/.test(attrs))
+      .map(([, , code]) => code)
+      .join("\n");
+    assert.doesNotMatch(own, /createElement\("(?:input|textarea|select|form)"|contentEditable\s*=/);
+    assert.doesNotMatch(
+      own,
+      /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|showSaveFilePicker/,
+    );
+  }
+  // Search is the only text input; it changes only what is visible.
+  const markup = shipped.replace(/<script\b[\s\S]*?<\/script>/g, "");
   assert.deepEqual(
-    [...markup.matchAll(/<input\b[^>]*>/gi)].map((m) => /type="search"/.test(m[0])),
-    [true, true, true],
+    [...markup.replace(/<template\b[\s\S]*?<\/template>/g, "").matchAll(/<input\b[^>]*>/gi)].map(
+      (m) => /type="search"/.test(m[0]),
+    ),
+    [true],
   );
-  assert.deepEqual(
-    [...markup.matchAll(/<select\b[^>]*id="([^"]+)"/gi)].map((m) => m[1]),
-    ["kw-type"],
-  );
-  // The page's own scripts: all but the vendored engine and the data they read.
-  const own = [...HTML.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
-    .filter(([, attrs]) => !/data-mermaid-engine|application\/json/.test(attrs))
-    .map(([, attrs, code]) => `<script${attrs}>${code}`)
-    .join("\n");
-  assert.match(own, /<script data-view-explorer>/);
-  assert.match(own, /<script data-view-navigation>/);
-  assert.doesNotMatch(own, /createElement\("(?:input|textarea|select|form)"|contentEditable\s*=/);
-  assert.doesNotMatch(
-    own,
-    /fetch\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|indexedDB|showSaveFilePicker/,
-  );
-  assert.equal(
-    (HTML.match(/data-render-state="failed"/g) ?? []).length,
-    0,
-    "every diagram passes the bundled parser",
-  );
+  assert.match(shipped, /<script data-mermaid-engine>/);
 });
 
 test("the landscape shows contexts, processes and every event and policy between processes", () => {
@@ -858,8 +865,10 @@ test("a realization the index cannot be trusted for is shown as undeterminable, 
     articleOf(unreadable, "payment.capture-payment"),
     /outside the system — not realized by a feature/,
   );
-  // No step anywhere on the page is shown as having no realizing feature.
-  assertNoUnrealizedStep(unreadable);
+  // No step anywhere on the shipped page is shown as having no realizing feature.
+  assertNoUnrealizedStep(
+    renderLayeredView({ index: v.index, mapping: MAPPING, findings: [...v.findings, shape] }),
+  );
 });
 
 test("the flow heading carries the process's change mark, and unknown edits are marked apart from changes", () => {
@@ -929,7 +938,7 @@ test("a lifecycle edit of a hidden retired process leaves no empty change sectio
   assert.match(view(true), /<section class="changes" id="changes">[\s\S]*Deprecated is final/);
 });
 
-// ── The explorer (R18), relations in the details (R19) and the 3D business city (R20) ──
+// ── Search and listing (R18) and relations in the details (R19) ──
 
 /** A step of "Place an order" in the payment context, after submitting the order. */
 const CROSS_CONTEXT = `${HEAD}m:ordering.check-funds a onto:Step ;
@@ -942,68 +951,53 @@ m:ordering.submit-order onto:flowsTo m:ordering.check-funds .
 m:payment-provider onto:performs m:ordering.check-funds .
 `;
 
-test("the explorer finds every element by name and identifier and lists it under the bounded context it names, a process's steps in flow order (R18)", () => {
+test("the view finds every element by name and identifier and lists it under the bounded context it names, a process's steps in flow order (R18)", () => {
   const model = validateModel([
     { doc: "docs/ontology/a.ttl", text: EXAMPLE },
     { doc: "docs/ontology/b.ttl", text: CROSS_CONTEXT },
   ]);
   const html = withoutEngine(
-    renderView({ index: model.index, mapping: MAPPING, findings: model.findings }),
+    renderLayeredView({ index: model.index, mapping: MAPPING, findings: model.findings }),
   );
-  const { elements } = viewData(html);
+  const data = layeredData(html);
   const targets = new Set(
     [...html.matchAll(/<(?:article class="element"|section class="process") id="([^"]+)"/g)].map(
       (m) => m[1],
     ),
   );
   const shown = [...model.index.subjects.keys()].filter((iri) => model.index.typeOf(iri));
-  // Every element is found by its name and its identifier and leads to its details, or a
+  // Every element is searchable by its name and its identifier and leads to its details, or a
   // process to its flow.
-  assert.deepEqual(elements.map((e) => e.k).sort(), shown.map(elementId).sort());
-  for (const e of elements) {
+  assert.deepEqual(Object.keys(data.elements).sort(), shown.map(elementId).sort());
+  for (const e of Object.values(data.elements)) {
     const label = model.index.literal(elementIri(e.k), `${RDFS}label`)[0]?.value;
     assert.equal(e.n, label ?? e.k, e.k);
     assert.ok(targets.has(e.h), `${e.k} leads to ${e.h}`);
   }
-  const groups = treeGroups(html);
-  const under = (href) => groups.filter((g) => g.links.includes(href)).map((g) => g.head);
-  for (const iri of shown) {
-    const id = elementId(iri);
-    const type = model.index.typeOf(iri);
-    const contexts = model.index.out(iri, "inContext").map((c) => anchorOf(elementId(c)));
-    if (type === "BoundedContext") assert.deepEqual(under(anchorOf(id)), [anchorOf(id)], id);
-    else if (contexts.length)
-      for (const c of contexts) assert.ok(under(anchorOf(id)).includes(c), `${id} under ${c}`);
-    else if (type !== "Process") assert.deepEqual(under(anchorOf(id)), [null], `${id} apart`);
-  }
-  // A process stands under every context of its steps, each time with all its steps in flow
-  // order, and a step of another context names its own.
-  const flow = `process-${anchorOf("ordering.place-order")}`;
-  assert.deepEqual(under(flow), [anchorOf("ordering"), anchorOf("payment")]);
+  // An element is listed under every context it names.
+  for (const iri of shown)
+    for (const c of model.index.out(iri, "inContext").map(elementId))
+      assert.ok(data.elements[elementId(iri)].contexts.includes(c), `${elementId(iri)} under ${c}`);
+  // A process stands under every context of its steps, with all its steps in flow order, and a
+  // step of another context names its own.
+  const flow = "ordering.place-order";
+  for (const c of ["ordering", "payment"])
+    assert.ok(data.contexts.find((x) => x.id === c).containers.includes(flow), c);
   const q = queryContext({
     index: model.index,
     mapping: MAPPING,
     findings: model.findings,
-    target: { kind: "process", id: "ordering.place-order" },
+    target: { kind: "process", id: flow },
   });
-  const order = inFlowOrder(q.steps).map((c) => anchorOf(c.step.id));
   assert.deepEqual(
-    order,
-    ["ordering.submit-order", "ordering.check-funds", "ordering.confirm-order"].map(anchorOf),
+    data.containers.find((x) => x.id === flow).steps,
+    inFlowOrder(q.steps).map((c) => c.step.id),
   );
-  for (const g of groups.filter((x) => x.links.includes(flow))) {
-    const rest = g.chunk.slice(g.chunk.indexOf(`href="#${flow}"`));
-    const steps = [...rest.slice(0, rest.indexOf("</ol>")).matchAll(/<a href="#([^"]+)"/g)];
-    assert.deepEqual(
-      steps.map((m) => m[1]),
-      order,
-      g.head,
-    );
-  }
-  assert.match(
-    groups.find((g) => g.head === anchorOf("ordering")).chunk,
-    /Check the funds<span class="sr"> — outside the system<\/span><\/a> <span class="where">Payment<\/span>/,
+  assert.deepEqual(
+    inFlowOrder(q.steps).map((c) => c.step.id),
+    ["ordering.submit-order", "ordering.check-funds", "ordering.confirm-order"],
   );
+  assert.deepEqual(data.businessSteps["ordering.check-funds"].contexts, ["payment"]);
 });
 
 test("element details list every relation with its name and direction, each leading to the other element's details (R19)", () => {
@@ -1024,162 +1018,26 @@ test("element details list every relation with its name and direction, each lead
   }
 });
 
-/** A trigger inside "Place an order": a placed order goes on to its own confirmation. */
-const INNER_TRIGGER = `${HEAD}m:ordering.confirm-when-placed a onto:Policy ;
-    rdfs:label "Confirm when placed" ;
-    onto:definition "A placed order goes on to its confirmation." ;
-    onto:reactionCondition "The order is placed." ;
-    onto:basisKind "operating-policy" ;
-    onto:basis "Store policy." ;
-    onto:starts m:ordering.confirm-order ;
-    onto:inContext m:ordering .
-m:ordering.order-placed onto:triggers m:ordering.confirm-when-placed .
-`;
-
-test("the city holds every process with its steps in flow order and their realization, and every hand-off between processes (R20)", () => {
-  const { elements, city } = viewData(PAGE);
-  assert.deepEqual(
-    city.towers.map((t) => elements[t.i].h).sort(),
-    sections(PAGE)
-      .map((s) => s.id)
-      .sort(),
-  );
-  for (const t of city.towers) {
-    const id = elements[t.i].k;
-    const q = queryContext({
-      index: v.index,
-      mapping: MAPPING,
-      findings: v.findings,
-      target: { kind: "process", id },
-    });
-    assert.deepEqual(
-      t.f.map((i) => elements[i].k),
-      inFlowOrder(q.steps).map((c) => c.step.id),
-      id,
-    );
-    for (const i of t.f) {
-      const { k, s } = elements[i];
-      assert.equal(s, realizationOf(v.index, MAPPING, elementIri(k)).state, k);
-      assert.match(articleOf(PAGE, k), new RegExp(`<p class="state-${s}">`), k);
-    }
-  }
-  // Each connection between processes in the landscape is a hand-off: the event beside a
-  // floor of the emitting process, an arc to the policy, the policy beside a floor it starts.
-  const landscape = landscapeOf(PAGE);
-  const listed = landscape.slice(
-    landscape.indexOf("<h3>Connections between processes</h3>"),
-    landscape.indexOf("<h3>Bounded contexts</h3>"),
-  );
-  const placed = [...listed.matchAll(/<li>(.*?)<\/li>/g)].map((m) =>
-    [...m[1].matchAll(/href="#([^"]+)"/g)].map((x) => decodeAnchor(x[1])),
-  );
-  assert.equal(placed.length, 2);
-  const at = new Map(elements.map((e, i) => [e.k, i]));
-  const tower = (id) => city.towers.find((t) => elements[t.i].k === id);
-  for (const [from, event, policy, to] of placed) {
-    assert.ok(
-      city.links.some(([e, p, kind]) => e === at.get(event) && p === at.get(policy) && kind === 1),
-      `${event} → ${policy}`,
-    );
-    const e = city.events.find((x) => x.i === at.get(event));
-    const p = city.policies.find((x) => x.i === at.get(policy));
-    assert.ok(
-      e.from.some((s) => tower(from).f.includes(s)),
-      `${event} beside ${from}`,
-    );
-    assert.ok(
-      p.to.some((s) => tower(to).f.includes(s)),
-      `${policy} beside ${to}`,
-    );
-  }
-  // Every arc is a trigger the event's details list; only the landscape's connections cross.
-  for (const [e, p, kind] of city.links) {
-    assert.match(
-      articleOf(PAGE, elements[e].k),
-      new RegExp(`<li>triggers to <a href="#${anchorOf(elements[p].k)}">`),
-    );
-    const across = placed.some(([, ev, po]) => ev === elements[e].k && po === elements[p].k);
-    assert.equal(kind === 1, across, `${elements[e].k} → ${elements[p].k}`);
-  }
-  // A trigger inside one process is drawn, but not as a hand-off between processes.
-  const inner = validateModel([
-    { doc: "docs/ontology/a.ttl", text: EXAMPLE },
-    { doc: "docs/ontology/b.ttl", text: INNER_TRIGGER },
-  ]);
-  const d = viewData(
-    renderView({ index: inner.index, mapping: MAPPING, findings: inner.findings }),
-  );
-  const of = (id) => d.elements.findIndex((e) => e.k === id);
-  const kinds = (event) =>
-    Object.fromEntries(
-      d.city.links.filter(([e]) => e === of(event)).map(([, p, kind]) => [d.elements[p].k, kind]),
-    );
-  assert.deepEqual(kinds("ordering.order-placed"), {
-    "ordering.confirm-when-placed": 0,
-    "payment.request-on-order": 1,
-  });
-  // Who emits each event and what each policy starts, as the relations say.
-  const ids = (list) => list.map((i) => elements[i].k).sort();
-  for (const e of city.events)
-    assert.deepEqual(
-      ids(e.from),
-      v.index.into(elementIri(elements[e.i].k), "emits").map(elementId).sort(),
-    );
-  for (const p of city.policies)
-    assert.deepEqual(
-      ids(p.to),
-      v.index.out(elementIri(elements[p.i].k), "starts").map(elementId).sort(),
-    );
-});
-
-test("the city leaves retired processes out unless asked, and marks incomplete, changed and retired ones as the document does (R20)", () => {
-  const towersOf = (html) => {
-    const { elements, city } = viewData(html);
-    return new Map(city.towers.map((t) => [elements[t.i].k, elements[t.i].m ?? 0]));
-  };
-  const text = EXAMPLE.replace(
-    'onto:status "Proposed" ;\n    onto:hasStep m:payment',
-    'onto:status "Deprecated (2020-01-20)" ;\n    onto:hasStep m:payment',
-  );
-  const r = validateModel([{ doc: "d.ttl", text }]);
-  const plain = renderView({ index: r.index, mapping: MAPPING, findings: r.findings });
-  assert.deepEqual([...towersOf(plain).keys()], ["ordering.place-order"]);
-  const all = renderView({
-    index: r.index,
-    mapping: MAPPING,
-    findings: r.findings,
-    includeRetired: true,
-  });
-  assert.equal(towersOf(all).get("payment.take-payment") & 1, 1);
-  // A process validation errors reach is incomplete in the city as in its flow.
-  const { html } = view("danglingEmit");
-  const marks = towersOf(html);
-  for (const s of sections(html))
-    assert.equal(
-      Boolean(marks.get(decodeAnchor(s.id)) & 8),
-      s.body.includes('class="incomplete"'),
-      s.id,
-    );
-  assert.ok(marks.get("ordering.place-order") & 8);
-  const changes = flagsWith({ uncommitted: new Set(["ordering.submit-order"]) });
-  const changed = viewData(
-    renderView({ index: v.index, mapping: MAPPING, findings: v.findings, changes }),
-  );
-  assert.equal(changed.elements.find((e) => e.k === "ordering.submit-order").m & 2, 2);
-});
-
 test("model text cannot end the page's data or scripts, and the same model renders the same page", () => {
   const sly = "Place </script><script>alert(1)</script><!-- an order";
+  const dangerous = '</script><img src=x onerror="globalThis.knowledgeExecuted=1">';
   const r = validateModel([
     {
       doc: "docs/ontology/a.ttl",
-      text: EXAMPLE.replace('rdfs:label "Place an order"', `rdfs:label "${sly}"`),
+      text: EXAMPLE.replace('rdfs:label "Place an order"', `rdfs:label "${sly}"`).replace(
+        'rdfs:label "Ordering"',
+        `rdfs:label ${JSON.stringify(dangerous)}`,
+      ),
     },
   ]);
-  const html = renderView({ index: r.index, mapping: MAPPING, findings: r.findings });
+  const html = renderLayeredView({ index: r.index, mapping: MAPPING, findings: r.findings });
   assert.ok(!html.includes("<script>alert(1)"));
-  assert.equal(viewData(html).elements.find((e) => e.k === "ordering.place-order").n, sly);
-  assert.equal(renderView({ index: v.index, mapping: MAPPING, findings: v.findings }), HTML);
+  assert.ok(!html.includes(dangerous));
+  const data = layeredData(html);
+  assert.equal(data.elements["ordering.place-order"].n, sly);
+  assert.equal(data.contexts.find((c) => c.id === "ordering").name, dangerous);
+  const input = { index: v.index, mapping: MAPPING, findings: v.findings };
+  assert.equal(renderLayeredView(input), renderLayeredView(input));
 });
 
 test("a large landscape is drawn on request with its source closed, while a small one and the flows are drawn as they come near", () => {
@@ -1200,26 +1058,4 @@ test("a large landscape is drawn on request with its source closed, while a smal
   assert.match(landscape, /<details class="diagram-source">/);
   assert.ok(sections(html).length > 70);
   for (const s of sections(html)) assert.doesNotMatch(s.body, /data-draw=/, s.id);
-});
-
-test("element details sit in groups of at most 40, so the browser follows few of them to skip their layout", () => {
-  const model = validateModel([
-    { doc: "docs/ontology/a.ttl", text: EXAMPLE },
-    { doc: "docs/ontology/b.ttl", text: manyProcesses(30) },
-  ]);
-  const html = withoutEngine(
-    renderView({ index: model.index, mapping: MAPPING, findings: model.findings }),
-  );
-  const elements = html.slice(html.indexOf('<section id="elements">'));
-  const groups = elements.split('<div class="element-group">').slice(1);
-  const counts = groups.map((g) => (g.match(/<article class="element" /g) ?? []).length);
-  assert.ok(groups.length > 1, `${groups.length} groups`);
-  assert.ok(
-    counts.every((n) => n > 0 && n <= 40),
-    counts.join(),
-  );
-  assert.equal(
-    counts.reduce((a, b) => a + b, 0),
-    (elements.match(/<article class="element" /g) ?? []).length,
-  );
 });

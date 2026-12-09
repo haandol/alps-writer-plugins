@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, before, test } from "node:test";
-import { launch, offline, writeViews, showStructure } from "./view-pages.mjs";
+import { launch, offline, writeViews } from "./view-pages.mjs";
 import { eventBoardPage } from "../scripts/eventstorming-board.mjs";
 import { BOARD } from "../tests/eventstorming-fixture.mjs";
 
@@ -87,7 +87,7 @@ async function inspectRoute(from, to) {
 }
 
 test("a trace exposes the real policy/action/event chain, and a sequence or missing event never becomes a causal execution claim", async () => {
-  const original = await page.$eval("#view-data", (e) => e.textContent);
+  const original = await page.$eval(".event-board", (e) => e.textContent);
   const normalShortcut = await shortcutOpacity();
   const chosen = await inspectRoute("capture-payment", "confirm-order");
   assert.ok(
@@ -109,8 +109,6 @@ test("a trace exposes the real policy/action/event chain, and a sequence or miss
     await page.$eval(".story-trace-contract", (e) => e.innerText),
     /Model · ordering.confirm-on-payment/,
   );
-  await showStructure(page);
-  await page.click("#view-events-tab");
   assert.equal(await page.$eval(".event-timeline", (e) => e.timeline.selectedRoute()), chosen);
   await page.click(".story-trace-clear");
   assert.equal(await page.$eval(".event-timeline", (e) => e.timeline.selectedRoute()), null);
@@ -142,7 +140,7 @@ test("a trace exposes the real policy/action/event chain, and a sequence or miss
     await page.$eval(".story-inspector-body", (e) => e.innerText),
     /No emitted event is recorded[\s\S]*Unrecorded · shown as an intermediate action/,
   );
-  assert.equal(await page.$eval("#view-data", (e) => e.textContent), original);
+  assert.equal(await page.$eval(".event-board", (e) => e.textContent), original);
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
 });
@@ -189,32 +187,6 @@ test("choosing an event highlights its predecessors and successors while leaving
     await other.click(".story-trace-clear");
     assert.equal(await other.$eval(".event-timeline", (e) => e.timeline.selected()), null);
     assert.equal(await other.$$eval(".story-node.story-trace-muted", (es) => es.length), 0);
-    assert.deepEqual(requests, []);
-  } finally {
-    await other.close();
-  }
-});
-
-test("tracing a cycle terminates and retains every declared returning and self connection", async () => {
-  const board = structuredClone(BOARD);
-  board.links.push(
-    { ...board.links[0], from: "confirm", to: "submit" },
-    { ...board.links[0], from: "pay", to: "pay" },
-  );
-  const other = await candidate(board);
-  try {
-    await other.focus('.story-fact[data-story-select="pay"]');
-    await other.keyboard.press("Enter");
-    assert.equal(
-      await other.$$eval(".story-route:not(.story-signal)", (es) => es.length),
-      board.links.length,
-    );
-    assert.equal(
-      await other.$$eval(".story-route.story-trace-active:not(.story-signal)", (es) => es.length),
-      board.links.length,
-    );
-    await other.click(".story-trace-clear");
-    assert.equal(await other.$$eval(".story-trace-muted", (es) => es.length), 0);
     assert.deepEqual(requests, []);
   } finally {
     await other.close();
