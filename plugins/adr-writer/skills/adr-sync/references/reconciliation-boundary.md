@@ -27,6 +27,14 @@ identifiers and wire representation are implementation facts; the allowed set an
 transition rules are requirement contracts. Adding or removing an allowed state, or
 allowing a formerly forbidden transition, is a contract change.
 
+A data document the ADR links holds requirement values with the same authority.
+Compare it with the implementation's values through
+`adr-data-compare.mjs`, reading those values from a structured source; report a
+row mismatch as requirement value drift naming the data document and key. An
+intended change confirms the row, then changes the data document and the code;
+the owning ADR changes only when the data's structure, unit or unlisted-item
+behavior changes.
+
 On a mismatch, for example ADR "max 20 turns" against code 30, record:
 
 `[Requirement value drift] <category> — ADR "20 turns" ↔ code "30 turns"`

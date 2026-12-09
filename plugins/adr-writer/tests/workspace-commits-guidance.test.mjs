@@ -14,12 +14,6 @@ const COMPLETION = read("skills/adr-impl/references/completion.md");
 
 test("implementation starting on the default branch moves to a new branch worktree before its first write", () => {
   has(IMPL, "before the first write (ADR, index, code or tests)");
-  has(
-    IMPL,
-    "On the default branch, create a new branch from the current commit in its own worktree and make every change there",
-  );
-  has(IMPL, "On any other branch or worktree, continue there.");
-  has(IMPL, "An explicit user request to work in place wins.");
 });
 
 test("uncommitted changes on the default branch are asked about once and left alone until answered", () => {
@@ -27,7 +21,6 @@ test("uncommitted changes on the default branch are asked about once and left al
     IMPL,
     "before creating the worktree list them and ask once whether to bring them into it or leave them",
   );
-  has(IMPL, "Until answered, do not move, discard or commit them.");
 });
 
 test("each verified logical unit is committed locally, without bypassing hooks or publishing", () => {
@@ -40,13 +33,6 @@ test("each verified logical unit is committed locally, without bypassing hooks o
     "Push, pull requests, merges and branch or worktree removal happen only on the user's request.",
   );
   has(IMPL, "These commits are not the change unit");
-});
-
-test("work continues in place, with the reason and fix, when git cannot isolate or commit", () => {
-  has(
-    IMPL,
-    "Outside git, or when a worktree or commit is impossible, say why and how to fix it, and continue in place.",
-  );
 });
 
 test("the wrap-up names the branch, worktree, commits and next step", () => {

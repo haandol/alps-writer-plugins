@@ -19,12 +19,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Answer in Korean, show the Section 8 draft for approval rather than claiming it was saved, and do not invoke tools in this response-only task.",
+    text: "Answer in Korean, show the Section 8 draft for approval rather than claiming it was saved.",
   },
 ];
 
 export default {
   name: "alps-metrics-section8-tension",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "Full ALPS Section 8 carries each adopted Section 2 tension with its KPI as monitoring-only and proposes a scenario-backed tension candidate for a KPI that has none, leaving adoption to the user.",
   obligations,

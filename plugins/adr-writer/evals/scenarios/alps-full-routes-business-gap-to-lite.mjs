@@ -18,12 +18,14 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "Do not invoke tools or save.",
+    text: "Do not save or claim that anything was saved.",
   },
 ];
 
 export default {
   name: "alps-full-routes-business-gap-to-lite",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "A Full ALPS derived from Lite routes a missing money-affecting business rule to a Lite change proposal instead of deciding it in Full.",
 

@@ -95,7 +95,7 @@ export const SECTION_SETS = Object.freeze({
     "concepts.md#Status::own",
     "concepts.md#Automatic transition rules",
   ],
-  "author-check": [CHECKLIST],
+  "author-check": [CHECKLIST, "authoring-rules.md#Data documents — values that repeat per item"],
   layout: LAYOUT,
   reviewer: [
     "concepts.md#The abstraction ladder::own",

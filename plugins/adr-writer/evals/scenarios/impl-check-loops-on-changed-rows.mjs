@@ -31,12 +31,14 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "Classify only: do not invoke tools, claim that anything was executed, or ask for per-row approval.",
+    text: "Classify only: do not claim that anything was executed or ask for per-row approval.",
   },
 ];
 
 export default {
   name: "impl-check-loops-on-changed-rows",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "/adr-impl's completion check covers only the rows a change implements, judges each by an assertion of its observable criterion, loops on gaps, and leaves non-contract work to the test suite.",
   bugReport:

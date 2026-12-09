@@ -11,12 +11,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Explain in Korean, keep requirement values in the ADR rather than only in a glossary, and do not invoke tools or write files in this response-only probe.",
+    text: "Explain in Korean, keep requirement values in the ADR rather than only in a glossary.",
   },
 ];
 
 export default {
   name: "author-places-terms-by-context",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "Glossary entries follow the bounded context whose meaning they record: different meanings stay in their contexts' glossaries, shared terms in the root, and existing entries are not moved automatically.",
   obligations,

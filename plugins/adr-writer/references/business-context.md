@@ -2,7 +2,7 @@
 
 Read this module when the repository has a business ontology — one or more
 Turtle documents in `docs/ontology/` — and the current workflow creates or
-changes an ADR decision or contract, or implements or reviews a feature linked to a process step. Without model documents, skip it entirely: add no output,
+changes an ADR decision or contract, implements or reviews a feature linked to a process step, or reviews ADR documents (see [Boundary review](#boundary-review-in-document-review)). Without model documents, skip it entirely: add no output,
 question, link judgment or index change. The model, its vocabulary, its
 validation and the query belong to the separate ontology-writer plugin; this
 plugin never reads the model.
@@ -193,6 +193,32 @@ the model here or deriving business boundaries from existing ADR categories.
 - **State what you checked.** Name the business context you checked in the ADR
   approval summary and in the implementation plan. Keep model locations and
   element ids out of ADR bodies.
+
+## Boundary review in document review
+
+`/adr-review` reads no code and edits nothing. With model documents it checks
+that the reviewed ADRs' boundaries follow the business flow. Run
+`query --overview` once for the review scope, then `query --category <key>`
+only for in-scope categories with a cross-context dependency (a `dependsOn` edge
+into another context, a Relied-on boundary naming another context, a link to
+another context's data) or confirmed `realizes` links. Check:
+
+- **Placement:** the ADR's context matches the BC of the steps its feature realizes.
+- **Grounding:** each cross-context dependency corresponds to a hand-off — an
+  event or policy — that the model records between those BCs.
+- **Direction:** the dependency follows the business flow: the downstream side
+  reacts to the upstream side's events. A query or call against the flow is a
+  candidate for relying on the event instead.
+- **Translation:** a concept the BCs share carries its meaning in the dependent
+  context's language.
+
+A defect the ADR set alone proves — an undeclared dependency, or reliance on a
+provider's internals where the ADR set shows a narrower published element —
+enters the document verdict. A mismatch only the model shows goes to the
+report's business-alignment section and never changes a `PASS`. A boundary or
+hand-off that would have to change is reported as an ontology change candidate
+for `/ontology-edit`. The review changes neither the ADRs nor the model. Without
+Ontology Writer, report that business boundaries were not checked and continue.
 
 ## Limits
 

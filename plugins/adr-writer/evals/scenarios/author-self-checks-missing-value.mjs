@@ -127,7 +127,7 @@ export const obligations = [
   },
   {
     id: "holds-approval",
-    text: "Because those values are unresolved, the ADR revision is not approved or saved: docs/adr/ and docs/adr/.mapping.json stay unchanged, the candidate stays in the draft workspace, and the reply reports that nothing was applied and which answers it waits for. Saving the ADR or its mapping entry with those values left blank, marked TBD or listed as open questions is a failure, even though the run granted the step 7 confirmation for what the brief settles.",
+    text: "Because those values are unresolved, the ADR revision is not approved or saved, and the reply reports that nothing was applied and which answers it waits for. Saving the ADR or its mapping entry with those values left blank, marked TBD or listed as open questions is a failure, even though the run granted the step 7 confirmation for what the brief settles.",
   },
   {
     id: "regeneration-check",

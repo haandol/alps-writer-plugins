@@ -82,6 +82,19 @@ Keep partial evidence visible:
   missing required obligation; finite tests support a bounded completion claim,
   not a proof over every execution.
 
+### Only when a check compares text or a data document
+
+Apply this only to an obligation whose evidence compares values or whose
+values live in a data document; it adds no obligation and changes no count.
+An assertion that matches source code or prose against a string pattern proves
+wording, not the obligation. A data document an ADR links holds that ADR's
+contract values: compare its rows with the implementation's values using
+`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-data-compare.mjs --expected <data-doc> --actual <values>`,
+taking the values from a structured source — a configuration file read by its
+format parser, or structured output of a run — rather than from source text.
+Code does not read the data document. Without a structured source, report the
+comparison unverified and verify the rows through behavior.
+
 ## Review classification
 
 - `Best practice` weighted `now`, preventing `PASS`: missing or inadequate

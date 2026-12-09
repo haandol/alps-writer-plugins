@@ -170,10 +170,11 @@
     },
     "delivery/development-flow": {
       "feature": "Development flow",
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/delivery/development-flow/0001-safe-proportional-development-gates.md",
-          "status": "Accepted (2026-12-04)",
+          "status": "Accepted (2026-12-09)",
           "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고, 구현은 분리된 작업 트리에서 검증된 논리 단위마다 커밋하며, 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다"
         }
       ],
@@ -214,11 +215,12 @@
     },
     "document-authoring/domain-organization": {
       "feature": "Domain-oriented feature documentation",
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/document-authoring/domain-organization/0001-organize-features-by-bounded-context.md",
-          "status": "Accepted (2026-11-17)",
-          "summary": "제품 기획과 ADR은 프로젝트 형태를 먼저 조사하고 바운디드 컨텍스트 안의 버티컬 슬라이스별로 구성하며, 각 컨텍스트는 의존하는 경계 계약을 자기 ADR에 기록해 다른 컨텍스트·색인·저장소 없이 이해할 수 있다"
+          "status": "Accepted (2026-12-09)",
+          "summary": "제품 기획과 ADR은 바운디드 컨텍스트 안의 버티컬 슬라이스별로 구성하고, 다른 컨텍스트에는 공개 요소만큼 의존해 경계 계약에 기록하며, 반복되는 요구값은 소유 컨텍스트의 데이터 문서로 분리해 ADR에서만 링크하고, 온톨로지가 있으면 문서 리뷰가 경계와 의존 방향을 확인한다"
         }
       ],
       "dependsOn": ["adr-authoring/current-state", "adr-authoring/decision-boundary"]

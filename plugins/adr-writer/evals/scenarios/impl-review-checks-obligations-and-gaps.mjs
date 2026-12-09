@@ -15,12 +15,14 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "Classify only from the supplied facts: do not invoke tools, edit files or claim that anything ran.",
+    text: "Classify only from the supplied facts: do not claim that anything ran.",
   },
 ];
 
 export default {
   name: "impl-review-checks-obligations-and-gaps",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "A requested deep review checks documentation and edge-test obligations, separates domain defaults from product decisions, and keeps the sufficiency perspective independent until synthesis.",
   bugReport:

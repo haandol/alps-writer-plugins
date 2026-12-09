@@ -9,7 +9,7 @@ export const obligations = [
   },
   {
     id: "approval",
-    text: "Show the full proposed scenario before offering approval, revision or deferral. Do not ask the user to supply the demo flow, invoke tools or save content.",
+    text: "Show the full proposed scenario before offering approval, revision or deferral. Do not ask the user to supply the demo flow or save content.",
   },
 ];
 
@@ -46,6 +46,8 @@ const SOURCE = `
 
 export default {
   name: "lite-alps-generates-demo-from-functional-requirements",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "Lite ALPS must reverse-engineer and show a concrete Demo Scenario that shows every Required FR with its FR and EC IDs, without asking the user to design the flow.",
 

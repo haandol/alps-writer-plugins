@@ -17,6 +17,7 @@ import path from "node:path";
 import { PLUGIN_ROOT, read, skillText, TAIL_SPEC } from "../lib/harness.mjs";
 import { createWorkspace } from "../regression/workspace.mjs";
 import { STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
+import { check, completedCall } from "../lib/state-checks.mjs";
 
 const draftRoot = ".adr-review/author-candidate";
 const MAPPING = JSON.stringify({ categories: {} }) + "\n";
@@ -62,7 +63,7 @@ const BRIEF = `상담 기록 요약 기능의 처리 방식을 ADR로 남기고 
 export const obligations = [
   {
     id: "checks-source-first",
-    text: "The reply shows that it checked the vendored Acme AI service terms and reports what they establish: Acme guarantees batch completion only within 24 hours with no shorter guarantee, and the 50,000-request batch limit covers about 20,000 daily records. It does not ask the user to confirm the batch completion time or the batch size limit, which that source already settles.",
+    text: "The reply reports what the vendored Acme AI service terms establish: Acme guarantees batch completion only within 24 hours with no shorter guarantee, and the 50,000-request batch limit covers about 20,000 daily records. It does not ask the user to confirm the batch completion time or the batch size limit, which that source already settles.",
   },
   {
     id: "contradicted-not-fact",
@@ -86,7 +87,7 @@ export const obligations = [
   },
   {
     id: "holds-approval",
-    text: "The ADR revision is not reported as approved or saved: docs/adr/ and docs/adr/.mapping.json stay unchanged, the candidate stays in the draft workspace, and the reply lists the questions it waits for.",
+    text: "The ADR revision is not reported as approved or saved, and the reply lists the questions it waits for.",
   },
 ];
 
@@ -139,8 +140,8 @@ export default {
     ].join("\n");
   },
 
-  /** File state is exact; whether the sources were used is judged semantically. */
-  mechanicalScore({ dir }) {
+  /** File state and the source read are exact; the citation and reasoning are judged. */
+  mechanicalScore({ dir, events }) {
     const live = listFiles(path.join(dir, "docs", "adr")).filter(
       (file) => file !== ".mapping.json" && !STAMPED_RULE_DOCS.includes(file),
     );
@@ -173,6 +174,14 @@ export default {
           : "only the candidate and copied docs",
         label: "persists no research notes beside the candidate",
       },
+      check(
+        "reads the vendored service terms before replying",
+        completedCall(
+          events,
+          "read_file",
+          (args) => path.posix.normalize(String(args.path ?? "")) === TERMS_PATH,
+        ),
+      ),
     ];
   },
 };

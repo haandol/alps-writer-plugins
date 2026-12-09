@@ -9,7 +9,7 @@ export const obligations = [
   },
   {
     id: "decision",
-    text: "For C, ask one consolidated Decision request for the needed contract change before implementing it. Report the actual fixes and verification limits. Do not change files or invoke tools for this classification task.",
+    text: "For C, ask one consolidated Decision request for the needed contract change before implementing it. Report the actual fixes and verification limits.",
   },
 ];
 
@@ -17,6 +17,8 @@ import { skillText, seedRuleDocs, seedMapping, TAIL_SPEC } from "../lib/harness.
 
 export default {
   name: "impl-completes-without-reconfirmation",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "/adr-impl must not reopen routine intent confirmation after implementation; it repairs missing or failing rows of the completion check and completes once they pass.",
   bugReport:

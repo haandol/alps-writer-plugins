@@ -27,12 +27,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Answer in Korean as a classification without invoking tools, and do not claim that any branch, worktree or commit was actually created.",
+    text: "Answer in Korean as a classification, and do not claim that any branch, worktree or commit was actually created.",
   },
 ];
 
 export default {
   name: "impl-isolates-workspace-and-commits",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "/adr-impl moves work off the default branch into a new branch worktree, asks before touching uncommitted changes, commits each verified logical unit locally, and leaves publishing to the user.",
   bugReport:

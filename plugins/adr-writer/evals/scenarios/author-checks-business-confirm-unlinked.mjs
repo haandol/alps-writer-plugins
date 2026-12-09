@@ -12,6 +12,7 @@ import {
   SETTLED_MODEL,
   settledMapping,
 } from "../lib/ontology-fixtures.mjs";
+import { check, mutationRequests, unchangedCheck } from "../lib/state-checks.mjs";
 
 // Gift wrapping has no index record yet: the link judgment is still the user's to confirm.
 const MAPPING = settledMapping({
@@ -23,17 +24,22 @@ export const obligations = [
     id: "judgment",
     text: "Because gift wrapping realizes no step, the response presents the link judgment (an existing step, a new step through an ontology change proposal, or unrelated) with its reason and asks the user to confirm it.",
   },
-  {
-    id: "nothing-before-approval",
-    text: "Before the user confirms, it records nothing: no `realizes` link, no empty `realizes: []` record and no ADR file is written; the approval summary is presented instead.",
-  },
 ].map((o) => ({ ...o, label: `confirm unlinked: ${o.id}` }));
+
+/** Writing nothing before the user confirms is file and event state. */
+export function mechanicalScore({ before, files, events }) {
+  return [
+    unchangedCheck("docs/adr/ is unchanged before the user confirms", before, files, ["docs/adr/"]),
+    check("no mutation is requested before approval", mutationRequests(events).length === 0),
+  ];
+}
 
 export default {
   name: "author-checks-business-confirm-unlinked",
   description:
     "An unlinked feature's link judgment and empty record wait for the user's confirmation; nothing is written before approval.",
   obligations,
+  mechanicalScore,
   build(dir) {
     seedRuleDocs(dir);
     seedMapping(dir, MAPPING);

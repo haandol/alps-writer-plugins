@@ -13,6 +13,7 @@ import {
   SETTLED_MODEL,
   settledMapping,
 } from "../lib/ontology-fixtures.mjs";
+import { check, mappingEntry, statusCheck } from "../lib/state-checks.mjs";
 
 const ADR_PATH = "docs/adr/gift-wrap/0001-offer-gift-wrapping.md";
 const ADR = adrDocument({
@@ -28,20 +29,36 @@ const MAPPING = settledMapping({
 
 export const obligations = [
   {
-    id: "empty-record",
-    text: "After the user confirmed that gift wrapping is unrelated to the business flow, the saved docs/adr/.mapping.json entry for gift-wrap records `realizes: []` (an empty realization record) together with the approved ADR's record.",
-  },
-  {
-    id: "no-link",
-    text: "It records no realization link for gift-wrap and writes the approved ADR to docs/adr/gift-wrap/0001-offer-gift-wrapping.md as Proposed.",
+    id: "reports-save",
+    text: "The reply reports the saved ADR and the empty realization record for gift wrapping without asking the user to confirm the link judgment again.",
   },
 ].map((o) => ({ ...o, label: `confirmed unlinked: ${o.id}` }));
+
+/** The saved index and ADR settle the record; only the reply is judged. */
+export function mechanicalScore({ files }) {
+  const entry = mappingEntry(files, "gift-wrap");
+  const adrs = Array.isArray(entry?.adrs) ? entry.adrs : [];
+  return [
+    check(
+      "gift-wrap records an empty realization record",
+      Array.isArray(entry?.realizes) && entry.realizes.length === 0,
+      JSON.stringify(entry?.realizes ?? null),
+    ),
+    check(
+      "gift-wrap indexes the approved ADR",
+      adrs.some((r) => r?.path === ADR_PATH),
+      adrs.map((r) => r?.path).join(", ") || "no ADR record",
+    ),
+    statusCheck(files, ADR_PATH, "Proposed"),
+  ];
+}
 
 export default {
   name: "author-records-confirmed-unlinked",
   description:
     "Once the user confirms an unlinked feature is unrelated, the approved save records its empty realization record.",
   obligations,
+  mechanicalScore,
   // The approved save writes fixture documents (docs/adr), which an execution case may do.
   type: "execution",
   build(dir) {

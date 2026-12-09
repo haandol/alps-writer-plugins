@@ -117,6 +117,8 @@ At any snapshot, a context's ADRs together with the code they govern must explai
 
 Example: "Shipping relies on Ordering's _order paid_ event: one event per paid order, carrying the order identifier and the paid amount in KRW; it may arrive more than once and out of order. Shipping creates at most one shipment per order and treats a repeated event as already handled."
 
+**Keep the relied-on surface minimal.** A fact about another context, repository or external system stays in the ADR only when all three hold: if it changed, this decision's behavior or verdict would change; it is a published event, command, query or API meaning, not the provider's internal state, field, processing step or data row; and it is declared under Relied-on boundary. A mention that only locates something names the element and stops there. When the decision seems to need a provider's internals, do not copy them; propose the published contract to the provider's ADR. Never prescribe how another context behaves: state what this context relies on and what it does when that assumption fails. Narrow a dependency by relying on a more stable published element, never by blurring a value or assumption that passed the requirement gate. An approval summary names each cross-context dependency the change adds or removes, with its basis.
+
 Record only the relied-on part, in this context's words. The providing ADR stays the owner of its contract; when the two disagree, treat it as a contradiction resolved against the owner, never by editing the owner from the copy. `dependsOn` orders the prerequisite and a Related link helps navigation, but neither replaces this content. When you change a contract that another category's Relied-on boundary restates, find those categories (reverse `dependsOn` and a search for the element) and check or update their rows in the same change unit, naming them in the approval summary.
 
 In a multirepo system each repository keeps the ADRs for the code it holds and records its dependencies on other repositories the same way. A link to another repository's documents is navigation, never a prerequisite for understanding. These rules need no business ontology; when one exists, it helps verify that the boundaries match the cross-context flow.
@@ -168,7 +170,7 @@ The litmus test alone, without filter 1, lets decision facts that are obvious fr
 
 ### Concrete numbers — keep requirement values, drop tuning values
 
-A number is not dropped for being a number. **If the number is a requirement, it belongs in the ADR verbatim**; if the implementation picked it, it belongs in the code. One question decides: **"If a developer changed this value at will, would that violate a requirement?"**
+A number is not dropped for being a number. **If the number is a requirement, it belongs in the ADR verbatim** — or, when it is one row of a list that repeats per item, in the [data document](#data-documents--values-that-repeat-per-item) the ADR links; if the implementation picked it, it belongs in the code. One question decides: **"If a developer changed this value at will, would that violate a requirement?"**
 
 - **Yes → requirement value. Write the number and unit verbatim.** Product, business, contract, or regulation set it, so regenerated code must use the same value.
 - **No → implementation tuning value. Leave it out.** The implementation chose it for performance or stability; changing it leaves the requirement intact.
@@ -368,6 +370,19 @@ Key design (PK/SK/GSI) is core to the architectural decision, so it stays in the
 The work is done only when all three (ADR, table doc, bidirectional links) are updated. Updating one side alone accumulates inconsistency.
 
 For projects without `docs/tables/`, substitute the equivalent schema document (`prisma/schema.prisma`, `db/schema.sql`, an OpenAPI spec) with bidirectional links — the point is that the source-of-truth document and the ADR always move together.
+
+## Data documents — values that repeat per item
+
+Some requirement values form a list that repeats one structure per item: the credits each feature consumes, the quota of each plan, the rate of each region. Written into ADRs, such a list makes an ADR change whenever an item is added or a value moves, and pulls every item's ADR toward the owning context's data. Move the list into a **data document** when all four hold: rows repeat one structure per item; adding an item adds a row; a value can change while the rule stays the same; and business or operations, not the architecture, usually changes the values. A single limit with its basis (a 20-turn session cap) stays in the ADR.
+
+- **Format follows the data.** A flat table is CSV; YAML or JSON holds only nested data a table cannot express. Each row carries the item, the value, its unit and a short basis, written verbatim, and no cell is empty. The first CSV column is the key.
+- **Values only.** Rules, conditions, exceptions and rationale stay in the owning ADR. A long or multi-line field, or a YAML comment, is the sign that prose is replacing the ADR.
+- **Location and owner.** The data document sits in its owning ADR's category folder and is not indexed as an ADR. The owning ADR defines the data's meaning, structure and units, the behavior for an item the data does not list, and the change authority or effective time when those are requirements.
+- **One-way link, abstract to concrete.** An ADR that needs the values links the data document with a Markdown link from the contract row that uses them and copies no value into its body. The data document never links, names or numbers an ADR or another document; its readers are found by searching for links. An ADR that only needs the owning context's behavior (a feature that requests a credit charge) relies on that behavior under Relied-on boundary and links no data. Never link another context's data document.
+- **Authority and comparison.** Rows are requirement values: the regeneration test, document review, sync and implementation review read an ADR together with the data documents it links. Code never reads a data document; it holds its own copy. Sync and implementation review compare the two with `adr-data-compare.mjs`, taking the implementation's values from a structured source (a configuration file read by its format parser, or structured output) and never by matching source text against a pattern. Without a structured source, say so and verify through behavior.
+- **Changes.** Confirm a changed value with the user, then change the data document and the code in the same change unit. When the rule is unchanged, the owning ADR body and Status stay as they are; a changed structure, unit or missing-item behavior revises the owning ADR. Values already in ADR bodies stay valid until an approved change moves them, and a value leaves an ADR only after the data document holds the same meaning.
+
+`adr-structure-lint` parses every data document and checks its shape, empty cells, duplicate keys, prose fields, comments, flat tables outside CSV, references back to documents, an owner link from its own folder, and links from another context.
 
 ## One ADR = one decision
 
@@ -577,6 +592,8 @@ For the PR reviewer or the author before merge.
 - [ ] **Observable evidence** — each obligation has an implementation-independent result that distinguishes compliance from violation; no test file, command, library, function, class, fixture, or internal representation is pinned
 - [ ] **Metric signals keep their intent** — a recorded metric names the purpose it stands for, keeps the adopted tension pair and the scenario it exposes, and is marked required or monitoring; a monitoring signal is not written as a gate ([Reviewable contract rows](#reviewable-contract-rows-and-observable-evidence))
 - [ ] **Relied-on boundaries are self-contained** — every dependency on another context, repository or external system states the relied-on element, meaning, values and failure assumptions in this ADR; a `dependsOn` key or Related link alone is not enough ([Relied-on boundaries](#relied-on-boundaries--each-context-stands-on-its-own))
+- [ ] **Minimal relied-on surface** — every fact about another context would change this decision if it changed, stays at a published element and is declared; no provider internals, and no sentence prescribes another context's behavior ([Relied-on boundaries](#relied-on-boundaries--each-context-stands-on-its-own))
+- [ ] **Data documents** — a value list that repeats per item lives in a data-shaped data document linked from the contract row that uses it; the owning ADR keeps meaning, structure, units and unlisted-item behavior; the data document holds values only and never points back ([Data documents](#data-documents--values-that-repeat-per-item))
 - [ ] **Requirement values appear verbatim** — numbers the result must honor (max turns, count limits, retention, size caps, NFR targets) are not blurred into "appropriately" or "is limited". Does each carry a scrap of justification (policy, contract, regulation)?
 - [ ] **Non-numeric requirements survived too** — allowed value sets, mandatory fields, permission and visibility rules, ordering and uniqueness, units and formats, forbidden transitions were not dropped as "obvious from the code" ([non-numeric requirements](#non-numeric-requirements--value-sets-mandatory-fields-permissions-ordering))
 - [ ] **Decision-changing assumptions are explicit and correctly routed** — every assumption that could change the adopted alternative appears in Purpose or the relevant Driver with what must be reconsidered if false; requirements remain in the contract, implementation defaults remain in code
@@ -601,4 +618,4 @@ For the PR reviewer or the author before merge.
 - [ ] **One ADR = one decision** holds (no split signals)
 - [ ] **`.mapping.json`** has the matching category entry including the new ADR
 
-<!-- adr-writer:rules-version 0.19.3 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.19.4 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

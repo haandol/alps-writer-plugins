@@ -36,7 +36,8 @@ docs/adr/
 │   ├── decision-log.md             # (optional) this category's major decision-change history — a convention file, not in the mapping
 │   ├── glossary.md                 # (optional) the meanings this context uses — keeps the context readable on its own
 │   ├── login/                      # feature (vertical slice — includes UI/API/Data)
-│   │   └── NNNN-kebab-title.md
+│   │   ├── NNNN-kebab-title.md
+│   │   └── lockout-thresholds.csv  # (optional) data document — values that repeat per item, linked from the owning ADR; not in the mapping
 │   └── signup/                     # feature
 │       └── NNNN-kebab-title.md
 ├── ordering/                       # BOUNDED CONTEXT (core subdomain)
@@ -234,6 +235,14 @@ Each category folder (`docs/adr/<category>/`) may optionally hold one `decision-
 - **The reference direction is one-way, log → ADR** — the log holds only the `current ADR` link and never references code or the PRD. An ADR body (Related included) never links back to the log.
 - Who creates and updates it: `/adr-impl` and `/adr-sync` (append or harvest on a major decision change), and `/adr-rollup` (harvesting a chain's major transitions). For the detailed flow see each skill.
 
+### Data documents — values beside their owning ADR
+
+A category folder may hold data documents (`authoring-rules.md` "Data documents"): CSV for a flat table, YAML or JSON for nested data, holding requirement values that repeat per item.
+
+- **Do not register them in `.mapping.json`** and do not number them; they are not ADRs and `adr-structure-lint` never treats them as ADRs.
+- **The reference direction is one-way, ADR → data document.** The owning ADR in the same folder links it from the contract row that uses its values; the data document holds values only and never points at an ADR or another document. Code never reads it.
+- **The harness checks them**: every data document parses with its format's parser; its shape, empty cells, duplicate keys, prose fields, comments, flat tables outside CSV and references back up are reported; a data document no ADR in its folder links is an error (`data-doc-unowned`), and a link from another context is a warning (`data-doc-cross-context-link`).
+
 ### Finding the related code
 
 When `/adr-sync`, `/adr-impl`, `/adr-rollup`, and others verify an ADR's code alignment, they narrow down the code that ADR governs on every run as follows (the reason paths are not stored in the mapping: to keep a code-structure change from dragging along the stable layers, the mapping and the ADR):
@@ -244,4 +253,4 @@ When `/adr-sync`, `/adr-impl`, `/adr-rollup`, and others verify an ADR's code al
 
 **No guessing**: never assert a scope without having looked at the codebase — always confirm the real structure with `Glob`/`Grep` before verifying.
 
-<!-- adr-writer:rules-version 0.19.3 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.19.4 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

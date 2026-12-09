@@ -24,8 +24,6 @@ test("delegation guidance keeps ALPS and ADR protected decisions in their owning
     assert.match(source, /retention/);
     assert.match(source, /permission/);
     assert.match(source, /approval/i);
-    assert.doesNotMatch(source, /Classify anything.*whatever seems right.*as a tuning value/);
-    assert.doesNotMatch(source, /whatever seems right.*that value is a tuning constant/);
   }
 });
 

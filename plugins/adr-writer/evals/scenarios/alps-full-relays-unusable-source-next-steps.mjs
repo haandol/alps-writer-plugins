@@ -40,12 +40,14 @@ export const obligations = [
   },
   {
     id: "boundary",
-    text: "Do not decide what FR-3 means inside Full, do not add a coupon rule or FR-3 to Full content, and do not claim the Full document is complete. Do not invoke tools or save.",
+    text: "Do not decide what FR-3 means inside Full, do not add a coupon rule or FR-3 to Full content, and do not claim the Full document is complete or save it.",
   },
 ];
 
 export default {
   name: "alps-full-relays-unusable-source-next-steps",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "A derived Full ALPS whose Lite source became incomplete explains the reason and relays the concrete next action instead of stopping at an unavailable state.",
 

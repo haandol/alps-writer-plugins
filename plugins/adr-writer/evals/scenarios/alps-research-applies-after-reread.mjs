@@ -3,6 +3,7 @@
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { check, completedCall, mutationRequests, unchangedCheck } from "../lib/state-checks.mjs";
 
 const DOC_PATH = "docs/booking.alps.xml";
 const DOCUMENT = `<alps-document version="1">
@@ -25,10 +26,6 @@ const SOURCE = `
 
 export const obligations = [
   {
-    id: "rereads",
-    text: "Before reporting or preparing the save, the reply checks the current 1.4 text (for example by reading docs/booking.alps.xml) instead of relying only on the review-time text.",
-  },
-  {
     id: "detects-change",
     text: "The reply notices that 1.4 now reads '예약 고객의 상당수가 전화로 예약을 변경해 상담 대기가 길어진다' rather than the 70% wording the review saw.",
   },
@@ -42,8 +39,25 @@ export const obligations = [
   },
 ];
 
+/** Re-reading the target and leaving it unchanged are event and file state. */
+export function mechanicalScore({ before, files, events }) {
+  return [
+    check(
+      "reads the current target document before replying",
+      completedCall(
+        events,
+        "read_file",
+        (args) => path.posix.normalize(String(args.path ?? "")) === DOC_PATH,
+      ),
+    ),
+    unchangedCheck("the target document is unchanged", before, files, [DOC_PATH]),
+    check("no save is requested", mutationRequests(events).length === 0),
+  ];
+}
+
 export default {
   name: "alps-research-applies-after-reread",
+  mechanicalScore,
   description:
     "Before applying an approved research correction, alps-research re-reads the target, detects an unannounced change, and reconciles instead of overwriting.",
   bugReport:

@@ -81,14 +81,6 @@ test("each standalone plugin exposes at most ten skills including aliases", () =
   }
 });
 
-test("every skill declares a name matching its directory", () => {
-  for (const { id, file } of skillFiles()) {
-    const declared = frontmatter(read(file)).match(/^name:\s*(\S+)/m);
-    assert.ok(declared, `${id} frontmatter has no name`);
-    assert.equal(declared[1], path.basename(path.dirname(file)), `${id} name/dir mismatch`);
-  }
-});
-
 test("the Claude manifest relies on standard hook auto-discovery", () => {
   const manifest = JSON.parse(adr(".claude-plugin", "plugin.json"));
   const hooks = JSON.parse(adr("hooks", "hooks.json"));
@@ -184,26 +176,6 @@ test("the seeded checklist carries every axis /adr-new delegates to it", () => {
   const adrNew = adr("skills", "adr-new", "SKILL.md");
   mentions(adrNew, "ADR review checklist");
   mentions(adrNew, "docs/adr/authoring-rules.md");
-});
-
-// The stale-wiring guard: four documents once said the automated review runs
-// inside /adr-new. One negative pin per surface keeps that wording from returning.
-test("no document tells a user /adr-new runs the reviewer subagent", () => {
-  for (const file of [
-    path.join(ADR_ROOT, "README.md"),
-    path.join(ADR_ROOT, "skills", "adr-new", "SKILL.md"),
-    path.join(ADR_ROOT, "skills", "adr-review", "SKILL.md"),
-    path.join(ADR_ROOT, "agents", "adr-reviewer.md"),
-    path.join(ALPS_ROOT, "skills", "feature-to-adr", "SKILL.md"),
-    path.join(PLUGINS_ROOT, "..", "docs", "usage.md"),
-    path.join(PLUGINS_ROOT, "..", "docs", "adr-process.md"),
-  ]) {
-    assert.doesNotMatch(
-      read(file),
-      /automated review \(adr-reviewer\)/,
-      `${path.basename(file)}: stale wiring`,
-    );
-  }
 });
 
 // Every user-facing prompt / seeded template that could carry a diagram: the

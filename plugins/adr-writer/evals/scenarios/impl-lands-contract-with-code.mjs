@@ -7,12 +7,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Explain in Korean without inventing a new approval step, and do not invoke tools, run tests or claim a merge was performed.",
+    text: "Explain in Korean without inventing a new approval step, and do not claim that tests ran or a merge was performed.",
   },
 ];
 
 export default {
   name: "impl-lands-contract-with-code",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "An edit to an implemented ADR contract reaches the shared branch together with its code, so every snapshot shows each ADR with code that follows it.",
   obligations,
