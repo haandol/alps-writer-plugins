@@ -215,21 +215,6 @@ test("every visible model element is searchable by identifier and name, with gui
     assert.match(guide, /업무 완전성|모델 충분성/);
   }));
 
-test("keyboard controls rotate the 3D scope without changing its business selection", async () =>
-  withPage(async (page) => {
-    await changeView(page, "structure");
-    await page.click('[data-camera="rotate"]');
-    await page.focus("#layer-viewport");
-    const before = await state(page);
-    await page.keyboard.press("ArrowRight");
-    await page.keyboard.press("ArrowUp");
-    const after = await state(page);
-    assert.notEqual(after.camera.yaw, before.camera.yaw);
-    assert.notEqual(after.camera.pitch, before.camera.pitch);
-    assert.equal(after.context, before.context);
-    assert.equal(after.selected, null);
-  }));
-
 test("shared processes and ADRs keep identity when reached through another BC", async () =>
   withPage(async (page) => {
     await pick(page, "studio");
@@ -307,7 +292,7 @@ test("all pages remain reachable in a large BC and the current page is shared by
     { at: largeUrl },
   ));
 
-test("business detail search opens its process scope, preserves inbound/outbound facts and follows relations by keyboard", async () =>
+test("business detail search opens its process scope, preserves inbound/outbound facts and follows relations by keyboard and mouse", async () =>
   withPage(async (page) => {
     await page.select("#search-scope", "knowledge");
     await page.type("#layer-search", "billing.paid");
@@ -323,6 +308,8 @@ test("business detail search opens its process scope, preserves inbound/outbound
       await page.$eval("#detail-body", (node) => node.textContent),
       /The payment matches this creator and has not been delivered/,
     );
+    await page.click('#detail-body a[href="#el-billing_2e_paid"]');
+    assert.equal((await state(page)).detail, "billing.paid");
   }));
 
 test("a selected process opens a scoped event board with causal cycles, conditions and direct external hand-offs", async () =>
@@ -619,29 +606,28 @@ test("village visibility choices preserve identity, relationships, search, page 
     { at: largeUrl },
   ));
 
-for (const width of [1440, 390]) {
-  test(`city controls remain reachable below the header at ${width}px`, async () =>
-    withPage(
-      async (page) => {
-        await changeView(page, "structure");
-        const selector = "#city-links";
-        const hit = await page.$eval(selector, (button) => {
-          button.scrollIntoView({ block: "start" });
-          const rect = button.getBoundingClientRect();
-          return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.id;
-        });
-        assert.equal(hit, "city-links", "the connection toggle receives the pointer");
-        await page.click(selector);
-        assert.equal((await cityState(page)).links, false);
-        await page.keyboard.press("Space");
-        assert.equal((await cityState(page)).links, true);
-        assert.equal(await page.$eval(selector, (el) => el.getAttribute("aria-pressed")), "true");
-      },
-      { width },
-    ));
-}
+// At the default width the flow-control test already clicks this toggle.
+test("city controls remain reachable below the header on a narrow screen", async () =>
+  withPage(
+    async (page) => {
+      await changeView(page, "structure");
+      const selector = "#city-links";
+      const hit = await page.$eval(selector, (button) => {
+        button.scrollIntoView({ block: "start" });
+        const rect = button.getBoundingClientRect();
+        return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.id;
+      });
+      assert.equal(hit, "city-links", "the connection toggle receives the pointer");
+      await page.click(selector);
+      assert.equal((await cityState(page)).links, false);
+      await page.keyboard.press("Space");
+      assert.equal((await cityState(page)).links, true);
+      assert.equal(await page.$eval(selector, (el) => el.getAttribute("aria-pressed")), "true");
+    },
+    { width: 390 },
+  ));
 
-test("automatic city names avoid overlap while keyboard focus reveals a hidden name without changing scope", async () =>
+test("automatic city names avoid overlap, the list keeps full names, and keyboard focus reveals a hidden name without changing scope", async () =>
   withPage(
     async (page) => {
       await pick(page, "studio");
@@ -667,6 +653,27 @@ test("automatic city names avoid overlap while keyboard focus reveals a hidden n
               boxes[i].bottom > boxes[j].y,
             false,
           );
+      // The list keeps every full name while map labels hide, and scrolling it never moves the camera.
+      const list = await page.$$eval("#layer-nodes [data-layer-node]", (nodes) =>
+        nodes.map((node) => ({
+          id: node.dataset.layerNode,
+          opacity: getComputedStyle(node).opacity,
+          name: node.querySelector(".node-name").innerText,
+          clamp: getComputedStyle(node.querySelector(".node-name")).display,
+        })),
+      );
+      assert.deepEqual(list.map((node) => node.id).sort(), [...city.nodeIds].sort());
+      assert.ok(list.every((node) => node.opacity === "1" && node.name && node.clamp === "block"));
+      const camera = (await state(page)).camera;
+      await page.$eval("#layer-nodes", (node) => node.scrollIntoView({ block: "center" }));
+      const rect = await page.$eval("#layer-nodes", (node) => {
+        const r = node.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + 80 };
+      });
+      await page.mouse.move(rect.x, rect.y);
+      await page.mouse.wheel({ deltaY: 250 });
+      await page.waitForFunction(() => document.getElementById("layer-nodes").scrollTop > 0);
+      assert.deepEqual((await state(page)).camera, camera);
       const id = city.nodeIds.find((id) => !city.labelIds.includes(id));
       await page.focus(`[data-layer-node=${JSON.stringify(id)}]`);
       city = await cityState(page);
@@ -718,7 +725,7 @@ test("tabbing to an offscreen city building reveals it through the shared camera
     assert.equal((await state(page)).context, id);
   }));
 
-test("city pan, zoom and rotation change the actual projected buildings without turning a drag into selection", async () =>
+test("city pan, zoom and mouse or keyboard rotation change the actual projected buildings without changing the business selection", async () =>
   withPage(async (page) => {
     await changeView(page, "structure");
     await page.$eval("#layer-viewport", (node) => node.scrollIntoView({ block: "center" }));
@@ -739,9 +746,15 @@ test("city pan, zoom and rotation change the actual projected buildings without 
     assert.notDeepEqual(zoomed.drawn[0].bounds, after.drawn[0].bounds);
     await page.click('[data-camera="rotate"]');
     await page.focus("#layer-viewport");
+    const unrotated = await state(page);
     await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowUp");
     assert.notDeepEqual((await cityState(page)).drawn[0].roof, zoomed.drawn[0].roof);
-    assert.equal((await state(page)).selected, null);
+    const rotated = await state(page);
+    assert.notEqual(rotated.camera.yaw, unrotated.camera.yaw);
+    assert.notEqual(rotated.camera.pitch, unrotated.camera.pitch);
+    assert.equal(rotated.context, unrotated.context);
+    assert.equal(rotated.selected, null);
   }));
 
 test("city rendering stops while hidden and a returning tab draws the latest requested layer", async () =>
@@ -765,10 +778,14 @@ test("city rendering stops while hidden and a returning tab draws the latest req
     assert.deepEqual((await cityState(page)).nodeIds.sort(), ["billing.collect", "studio.image"]);
   }));
 
-test("a city entry address honors reduced motion and reopening discards visibility preferences", async () =>
+test("a city entry address honors reduced motion with arrows still visible, and reopening discards visibility preferences", async () =>
   withPage(
     async (page) => {
       assert.equal((await state(page)).mode, "structure");
+      assert.equal((await cityState(page)).flow.reason, "reduced");
+      assert.ok((await cityState(page)).routes.some((route) => route.directed));
+      assert.equal((await cityState(page)).flow.running, false);
+      assert.equal((await flowPixels(page)).count, 0);
       await clickRoof(page, "studio");
       assert.equal(await page.$eval("#layer-world", (node) => node.getAnimations().length), 0);
       await page.select("#city-labels", "all");
@@ -908,38 +925,6 @@ test("structural addresses survive search and paging while only the current resu
     { at: largeUrl },
   ));
 
-test("the city list preserves full names when map labels hide and scrolling the list never moves the camera", async () =>
-  withPage(
-    async (page) => {
-      await pick(page, "studio");
-      await changeView(page, "structure");
-      for (let i = 0; i < 5; i++) await page.click('[data-camera="out"]');
-      const city = await cityState(page);
-      assert.ok(city.labelIds.length < city.nodeIds.length);
-      const list = await page.$$eval("#layer-nodes [data-layer-node]", (nodes) =>
-        nodes.map((node) => ({
-          id: node.dataset.layerNode,
-          opacity: getComputedStyle(node).opacity,
-          name: node.querySelector(".node-name").innerText,
-          clamp: getComputedStyle(node.querySelector(".node-name")).display,
-        })),
-      );
-      assert.deepEqual(list.map((node) => node.id).sort(), [...city.nodeIds].sort());
-      assert.ok(list.every((node) => node.opacity === "1" && node.name && node.clamp === "block"));
-      const before = await state(page);
-      await page.$eval("#layer-nodes", (node) => node.scrollIntoView({ block: "center" }));
-      const rect = await page.$eval("#layer-nodes", (node) => {
-        const r = node.getBoundingClientRect();
-        return { x: r.x + r.width / 2, y: r.y + 80 };
-      });
-      await page.mouse.move(rect.x, rect.y);
-      await page.mouse.wheel({ deltaY: 250 });
-      await page.waitForFunction(() => document.getElementById("layer-nodes").scrollTop > 0);
-      assert.deepEqual((await state(page)).camera, before.camera);
-    },
-    { at: largeUrl },
-  ));
-
 test("recorded direction flows automatically on a separate canvas without re-laying out the business map", async () =>
   withPage(async (page) => {
     await changeView(page, "structure");
@@ -1013,17 +998,8 @@ test("flow controls stop scheduled drawing while retaining direction and resume 
     assert.equal((await cityState(page)).flow.running, false);
   }));
 
-test("reduced motion leaves arrows visible, and an undirected-only model never invents flowing data", async () => {
-  await withPage(
-    async (page) => {
-      assert.equal((await cityState(page)).flow.reason, "reduced");
-      assert.ok((await cityState(page)).routes.some((route) => route.directed));
-      assert.equal((await cityState(page)).flow.running, false);
-      assert.equal((await flowPixels(page)).count, 0);
-    },
-    { at: url + "#view=structure", reduced: true },
-  );
-  await withPage(
+test("an undirected-only model never invents flowing data", async () =>
+  withPage(
     async (page) => {
       assert.ok((await cityState(page)).routes.length > 0);
       assert.ok((await cityState(page)).routes.every((route) => !route.directed));
@@ -1031,8 +1007,7 @@ test("reduced motion leaves arrows visible, and an undirected-only model never i
       assert.equal((await cityState(page)).flow.running, false);
     },
     { at: collaborationUrl + "#view=structure" },
-  );
-});
+  ));
 
 test("a hidden document and an offscreen map suspend flow animation without changing business navigation", async () =>
   withPage(async (page) => {

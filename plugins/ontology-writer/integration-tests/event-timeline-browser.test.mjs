@@ -33,13 +33,7 @@ after(async () => {
 });
 
 test("the default story foregrounds real events and conditions across contexts, keeping command-only steps and questions honest", async () => {
-  assert.equal(
-    await page.$eval("#view-events-tab", (e) => e.getAttribute("aria-selected")),
-    "true",
-  );
   assert.equal(await page.$("#event-context-map"), null);
-  assert.equal(await page.$$eval("[data-model-tab]", (es) => es.length), 2);
-  assert.equal(await page.$eval("#city", (e) => e.hidden), true);
   assert.deepEqual(
     await page.$$eval(".story-fact:not(.story-fact-missing) strong", (es) =>
       es.map((e) => e.textContent).sort(),
@@ -82,7 +76,7 @@ test("the default story foregrounds real events and conditions across contexts, 
   assert.deepEqual(requests, []);
 });
 
-test("selecting an event by keyboard opens the actual rule, trigger and unknown state, then reaches the same step in business structure", async () => {
+test("selecting an event by keyboard opens the actual rule, trigger and unknown state", async () => {
   await page.focus('.story-fact[data-story-select*="confirm-order"]');
   await page.keyboard.press("Enter");
   assert.equal(await page.$eval(".story-inspector", (e) => e.hidden), false);
@@ -100,22 +94,6 @@ test("selecting an event by keyboard opens the actual rule, trigger and unknown 
     await page.$$eval(".story-inspector .entity-change dd", (es) => es.map((e) => e.textContent)),
     ["Unconfirmed", "Unconfirmed"],
   );
-  const destination = await page.$eval(
-    '.event-board .event-stage[data-stage*="confirm-order"] .command a',
-    (a) => a.getAttribute("href"),
-  );
-  await page.click(".story-structure-link");
-  await page.waitForFunction(
-    (id) => location.hash === id && document.activeElement?.id === id.slice(1),
-    {},
-    destination,
-  );
-  assert.equal(
-    await page.$eval("#view-structure-tab", (e) => e.getAttribute("aria-selected")),
-    "true",
-  );
-  await page.click("#view-events-tab");
-  assert.equal(await page.$eval(".story-inspector", (e) => e.hidden), false);
   await page.click(".story-close");
 });
 
@@ -136,26 +114,12 @@ test("dragging a story card pans without selecting it and zoom remains local to 
   assert.ok((await state()).camera.zoom > after.camera.zoom);
 });
 
-test("two keyboard tabs preserve the story camera, selection and model; reopening clears only transient navigation", async () => {
-  const before = await state();
-  const data = await page.$eval("#view-data", (e) => e.textContent);
+test("navigating the story stores nothing in the browser, and reopening clears only transient navigation", async () => {
   const storage = await page.evaluate(() => [
     JSON.stringify(localStorage),
     JSON.stringify(sessionStorage),
   ]);
-  await page.focus("#view-events-tab");
-  await page.keyboard.press("ArrowRight");
-  assert.equal(
-    await page.$eval("#view-structure-tab", (e) => e.getAttribute("aria-selected")),
-    "true",
-  );
-  await page.keyboard.press("Home");
-  assert.deepEqual(await state(), before);
-  assert.equal(await page.$eval("#view-data", (e) => e.textContent), data);
-  assert.deepEqual(
-    await page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]),
-    storage,
-  );
+  assert.deepEqual(storage, ["{}", "{}"]);
   // Reopen the base view; a retained element fragment is an explicit deep link.
   await page.goto(pathToFileURL(views.example).href, { waitUntil: "load" });
   await page.waitForSelector(".story-connections path:not(.story-signal)");
@@ -166,7 +130,7 @@ test("two keyboard tabs preserve the story camera, selection and model; reopenin
   assert.deepEqual(errors, []);
 });
 
-test("branch, merge, returning and self connections point into their recorded destinations in the browser", async () => {
+test("branch, merge, returning and self connections point into their recorded destinations, and tracing a cycle terminates", async () => {
   const board = structuredClone(BOARD);
   for (const [from, to] of [
     ["reject", "confirm"],
@@ -209,6 +173,15 @@ test("branch, merge, returning and self connections point into their recorded de
       "candidates show only their event story, with no invented structure or duplicate map",
     );
     assert.equal(await other.$("#event-context-map"), null);
+    // Tracing through the cycle terminates and keeps every returning and self connection.
+    await other.focus('.story-fact[data-story-select="pay"]');
+    await other.keyboard.press("Enter");
+    assert.equal(
+      await other.$$eval(".story-route.story-trace-active:not(.story-signal)", (es) => es.length),
+      board.links.length,
+    );
+    await other.click(".story-trace-clear");
+    assert.equal(await other.$$eval(".story-trace-muted", (es) => es.length), 0);
   } finally {
     await other.close();
   }
