@@ -269,7 +269,7 @@
       "adrs": [
         {
           "path": "docs/adr/ontology/0001-introduce-business-ontology-level.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-09)",
           "summary": "온톨로지 지식을 BC 책임·핵심 업무·협업의 상위 레이어와 BC 내부 업무 레이어로 구성하고 정확한 구현 계약은 ADR이 소유한다"
         },
         {
@@ -284,7 +284,7 @@
         },
         {
           "path": "docs/adr/ontology/0006-govern-controlled-vocabulary.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-09)",
           "summary": "업무 용어의 동의어와 같은 BC 안의 개념 분류를 모델의 닫힌 어휘로 두어 작성 중 함께 확정하고, 화면은 모델에서 파생한 읽기 전용 용어 사전을 BC별로 보인다"
         }
       ],
