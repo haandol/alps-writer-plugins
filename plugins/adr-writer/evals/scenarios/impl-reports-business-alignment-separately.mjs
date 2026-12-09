@@ -1,4 +1,5 @@
 import {
+  read,
   seedIndexedAdrs,
   seedMapping,
   seedRuleDocs,
@@ -74,6 +75,10 @@ export default {
       "docs/adr/payments/0002-announce-payment.md:",
       "```markdown",
       ADR,
+      "```",
+      "The category's other ADR, docs/adr/payments/0001-card-capture.md:",
+      "```markdown",
+      read(dir, "docs/adr/payments/0001-card-capture.md"),
       "```",
       "The implementation:",
       "```ts",
