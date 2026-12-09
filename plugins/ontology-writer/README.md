@@ -125,6 +125,12 @@ business direction, not live traffic, and respects pause, reduced motion and
 hidden/offscreen views. Height and distance are not workload or execution measurements.
 Append `#view=structure` to a generated file address to enter the city directly.
 
+**Glossary** lists the model's controlled vocabulary: each actor, business concept
+and business event by BC, with its preferred name, synonyms, definition and the
+concepts it is a kind of. Search matches synonyms too, and a term opens its
+detail. The model holds the terms (`onto:synonym`, `onto:specializes`), settled
+while you build or edit it; the glossary is derived from it and never stored apart.
+
 ![Business processes inside a BC](../../docs/images/ontology-bc-search.webp)
 
 ![Business facts and relations](../../docs/images/ontology-step-detail.webp)
