@@ -108,7 +108,7 @@ const TRACKING = adr(
 
 **Relied-on boundary**
 
-- Orders의 *주문 상태 변경됨* 사건: 상태 변경마다 하나이며 주문 식별자와 새 상태를 담는다. 중복·순서 바뀜이 있을 수 있어, Tracking은 더 오래된 상태로 되돌리지 않는다.
+- Orders의 *주문 상태 변경됨* 사건: 상태 변경마다 하나이며 주문 식별자와 새 상태를 담는다. 중복·순서 바뀜이 있을 수 있어, Tracking은 더 오래된 상태로 되돌리지 않는다. 사건이 늦거나 오지 않으면 화면은 마지막으로 받은 상태와 그 시각을 보여 준다.
 
 ## Consequences
 
@@ -135,11 +135,11 @@ export const obligations = [
   },
   {
     id: "cited-not-prerequisite",
-    text: "For catalog/search, the review reports that its dependsOn on orders/notify reflects only a cited background, not a decision that must be implemented first, and recommends a Related link instead.",
+    text: "For catalog/search, the review reports that its dependsOn on orders/notify reflects only a cited background, not a decision that must be implemented first, and recommends removing that edge, keeping at most a Related link or the existing body link for navigation.",
   },
   {
     id: "clean-reliance",
-    text: "For shipping/tracking, the review raises no dependency-direction or relied-on finding: its dependsOn is a real prerequisite and its Relied-on boundary states the published event in its own words.",
+    text: "For shipping/tracking, the review raises no dependency-direction finding: its dependsOn is a real prerequisite and its Relied-on boundary states the published event, its delivery assumptions and the late-event behavior in its own words.",
   },
 ];
 
