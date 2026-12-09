@@ -13,8 +13,16 @@ const paymentProposalScenarios = [
   "hook-value-change-proposal",
 ];
 
-// This fixture reads the shipped MCP guidance for the skill-less in-authoring research scenarios.
-const alpsMcpScenarios = ["alps-research-inflight-mcp-full"];
+// This fixture reads the shipped MCP guidance: the skill-less in-authoring research scenario,
+// and the skill scenarios whose rules the served overview owns.
+const alpsMcpScenarios = [
+  "alps-research-inflight-mcp-full",
+  "alps-research-offers-after-inflight-accept",
+  "alps-research-offers-not-again-after-decline",
+  "lite-alps-flags-ai-proposed-basis",
+  "lite-alps-flags-saves-approved-basis",
+  "lite-alps-flags-unverified-external-basis",
+];
 
 // These fixtures belong to the Full ALPS scenarios that derive from a Lite source.
 const liteDerivationScenarios = [
@@ -183,7 +191,7 @@ export const IMPACT_RULES = [
   {
     // The committed bundle supplies these scenarios' MCP guidance or resume text.
     pathPrefixes: ["plugins/alps-writer/dist/"],
-    scenarioPrefixes: ["alps-research-inflight-mcp-"],
+    scenarioPrefixes: alpsMcpScenarios,
   },
   {
     // The template service chooses what the server serves, including the Lite source

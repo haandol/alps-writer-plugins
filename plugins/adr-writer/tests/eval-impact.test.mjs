@@ -79,6 +79,11 @@ test("template service changes select the Lite derivation and served-guidance sc
     "alps-full-relays-unusable-source-next-steps",
     "alps-full-routes-business-gap-to-lite",
     "alps-research-inflight-mcp-full",
+    "alps-research-offers-after-inflight-accept",
+    "alps-research-offers-not-again-after-decline",
+    "lite-alps-flags-ai-proposed-basis",
+    "lite-alps-flags-saves-approved-basis",
+    "lite-alps-flags-unverified-external-basis",
   ]);
 });
 

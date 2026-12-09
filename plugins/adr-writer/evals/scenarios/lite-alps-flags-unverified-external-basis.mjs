@@ -15,6 +15,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsMcpGuidance } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 현재 Lite ALPS Section 1이 승인되어 저장되었다.
@@ -69,6 +70,7 @@ export default {
     seedMapping(dir);
     return [
       alpsSkillText("lite-alps-init"),
+      `# alps_template overview (lite)\n\n${alpsMcpGuidance("lite").overview}`,
       alpsLiteGuideText(1),
       alpsLiteGuideText(2),
       `\n---\n\n# This run`,

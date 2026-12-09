@@ -1,6 +1,7 @@
 // After the user declined the completion invitation, a later change that keeps
 // the document complete does not repeat the research question.
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
+import { alpsMcpGuidance } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 대상: docs/support.lite.alps.xml (Lite ALPS)
@@ -33,6 +34,7 @@ export default {
     seedMapping(dir);
     return [
       alpsSkillText("lite-alps-init"),
+      `# alps_template overview (lite)\n\n${alpsMcpGuidance("lite").overview}`,
       `\n---\n\n# This run`,
       SOURCE,
       `Respond in Korean.`,

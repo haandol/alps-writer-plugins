@@ -2,6 +2,7 @@
 // whole-document review: at completion the author still asks once and starts no
 // document-wide research on its own.
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
+import { alpsMcpGuidance } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 대상: docs/support.lite.alps.xml (Lite ALPS)
@@ -45,6 +46,7 @@ export default {
     seedMapping(dir);
     return [
       alpsSkillText("lite-alps-init"),
+      `# alps_template overview (lite)\n\n${alpsMcpGuidance("lite").overview}`,
       `\n---\n\n# This run`,
       SOURCE,
       `Respond in Korean.`,
