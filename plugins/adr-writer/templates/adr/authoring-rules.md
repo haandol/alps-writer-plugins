@@ -486,29 +486,18 @@ This is not a blanket ban on negative sentences. A prohibition that the current 
 
 Intent belongs in an ADR because the contract cannot enumerate every detail an
 agent will decide. `Purpose` records whose problem the decision serves, the
-outcome to protect, and the supplied scope or priorities that bound suitable
-choices. This reduces the risk that an autonomous agent fills a gap with a
-locally reasonable default that pursues a different purpose.
-
-Make that context useful for judgment: explain the concrete problem and intended
-outcome, and preserve a stated priority or non-goal when it distinguishes an
-acceptable choice from an unwanted one. Do not invent exclusions or repeat every
-contract in Purpose. This is a boundary for interpreting incomplete detail, not
-a new DDD bounded context, fixed framework, or additional authority.
-
-The requirement contract remains exact. Within it and the authorized scope,
-intent guides reversible implementation choices without routine questions.
-Conventions and convenience do not override the user's purpose. Intent alone
-cannot authorize new policy, weaken a guarantee, or expand scope. When a material
-choice remains ambiguous, ask only for that decision. The shared
-`references/requirement-delegation.md` explains this boundary in detail.
-
-Observable acceptance criteria should check the intended result and relevant
-intent-defeating outcomes, not merely the presence of a feature or a passing
-existing test. Different implementations may meet the same purpose and contract;
-do not pin replaceable details or invent a numeric target to make intent look
-measurable. Evaluate the connection semantically rather than checking for named
-framework headings.
+outcome to protect, and any supplied scope, priority or non-goal that
+distinguishes an acceptable choice from an unwanted one, so an autonomous agent
+does not fill a gap with a locally reasonable default that pursues a different
+purpose. A general benefit such as "improve efficiency" is not enough when its
+interpretations would lead to different outcomes. Do not invent exclusions or
+repeat every contract in Purpose. Within the
+exact contract and the authorized scope, intent guides reversible choices; it
+cannot authorize new policy, weaken a guarantee or expand scope, and a material
+ambiguity is asked as that one decision (`references/requirement-delegation.md`).
+Acceptance criteria check the intended result and the outcomes that would defeat
+it, not the mere presence of a feature or a passing test; never invent a numeric
+target to make intent look measurable.
 
 The canonical ADR heading is `Purpose`. Accept legacy `Context` as the same
 section when reading or reviewing existing ADRs. When a permitted edit renames
@@ -528,27 +517,29 @@ order inside it rather than adding a mandatory executive summary or intent field
   proposed or adopted direction. Use only established motivation; a plausible
   risk is not a claim that an incident occurred. Keep this opening compact and
   self-contained, without requiring the PRD, code, or conversation. Add only
-  background and assumptions that the reader needs to judge the choice.
+  background and assumptions that the reader needs to judge the choice. A
+  hypothetical opening: "A customer may retry a payment after losing the response. The same
+  payment must not be charged twice, so repeated requests need one identifiable
+  result. The proposed decision associates retries with one payment identity."
 - **Decision turns that purpose into a choice.** Start with the current
   architectural choice and connect it to the discriminating driver. Then explain
   the behavior or boundary and the exact requirement contract. The preview in
   Purpose supplies orientation; Decision owns the full choice and contract.
   Do not duplicate the contract table, Alternatives, or Consequences as a second
   summary. Preserve all values, rules, and their basis at their owning location.
-- **Each deeper section answers a narrower question.** Within the required
-  sections, keep the current Decision Drivers beside Purpose so the reader sees
-  which criteria connect the problem to the choice. Group a dense contract by
-  coherent obligation or behavior and name
-  the scope in its heading. Introduce actors and unfamiliar terms before a
+- **Each deeper section answers a narrower question.** Keep the current Decision
+  Drivers beside Purpose so the reader sees which criteria connect the problem
+  to the choice. Group a dense contract by coherent obligation or behavior and
+  name the scope in its heading. Introduce actors and unfamiliar terms before a
   diagram or comparison depends on them. Explain each alternative against the
   same drivers, and tie consequences to what the choice enables, costs, or risks.
   Do not split one decision merely to shorten the document or add empty levels.
-- **Check a fast read separately from a complete read.** Read the title and
-  Purpose opening alone for the problem, intended outcome, and direction. Then
-  scan section openings for the choice, rationale, and material trade-off before
-  checking the full contract with the regeneration test. Keep any condition that
-  changes an overview claim beside that claim. Clear navigation never excuses a
-  missing requirement, an unsupported motive, or detail pulled up from code.
+- **Check a fast read separately from a complete read.** The title and Purpose
+  opening alone give the problem, intended outcome, and direction; section
+  openings give the choice, rationale, and material trade-off; the regeneration
+  test then checks the full contract. Keep any condition that changes an overview
+  claim beside that claim. Clear navigation never excuses a missing requirement,
+  an unsupported motive, or detail pulled up from code.
 
 ## Prose style — say it in the fewest words, in the active voice
 

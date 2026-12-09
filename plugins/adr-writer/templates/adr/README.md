@@ -30,18 +30,7 @@ An ADR first has to pass the **ADR admission gate**: its core subject must chang
 
 ## ADR template
 
-Use `Purpose` for the ADR's motivation section. Existing ADRs headed `Context`
-remain readable and pass structure checks; a heading-only rename preserves the
-section's content and Status. Agent context, bounded contexts, and C4 Context
-views keep their distinct meanings.
-
-Intent gives later agents a basis for decisions the ADR does not spell out.
-`Purpose` explains whose problem is being solved, the intended outcome, and any
-supplied priorities or scope that distinguish suitable choices from unwanted
-ones. `Decision` and its exact contract turn that purpose into architectural
-behavior; observable acceptance criteria check whether the outcome is met.
-Intent guides autonomous choices within the contract and authorized scope. It
-does not authorize a new policy or an expanded goal.
+The parenthesized prompts name what each section holds; the rule that governs it lives in [`authoring-rules.md`](./authoring-rules.md) under the section named in quotes.
 
 ```markdown
 # ADR XXXX: title
@@ -56,59 +45,49 @@ Backlog | Proposed | Accepted (YYYY-MM-DD) | Deprecated (YYYY-MM-DD) | Supersede
 
 ## Purpose
 
-Give an agent enough context to choose unspecified details without drifting from
-the user's purpose: whose problem matters, the outcome to protect, and any
-supplied priority, scope, or non-goal that distinguishes acceptable choices.
-Use confirmed information. A general benefit such as "improve efficiency" is
-insufficient when different interpretations would lead to different outcomes.
-
-Open with the affected actor or system, the concrete problem or condition, and why it matters. State the outcome this decision protects and briefly preview the proposed or adopted direction, so the reader understands the intent before reaching the drivers and contract. Add only decision-relevant background after that opening. Follow `authoring-rules.md` "Reading order — intent before detail"; do not add a second contract summary or invent an incident to motivate the decision. _Absorb_ the PRD's business motivation and explain it here — never write an ALPS file path, section number, or feature ID in the body. Never point at the PRD (adr-writer does not reference ALPS).
-
-When the adopted alternative depends on an assumption, add one short line here or under the relevant Decision Driver: `Assumption: <fact> — reconsider <decision> if false`. Do not add a separate assumptions section or confidence table. Requirement values and rules belong in the requirement contract below. Replaceable libraries, SDKs, adapters, internal structures, and tuning defaults belong in code and the implementation review's ephemeral Notable implementation choices.
+(Whose problem this decision serves, the concrete condition and why it matters, the outcome to protect and a brief preview of the direction — "Reading order — intent before detail". The PRD's motivation is absorbed here, never linked. An assumption the adopted alternative depends on is one line here or under its Driver: `Assumption: <fact> — reconsider <decision> if false` — "Decision-changing assumptions".)
 
 ## Decision Drivers
 
-- Keep all currently governing decision criteria here, beside Purpose, including still-valid criteria from earlier revisions. The current adoption rationale must be understandable from this ADR alone; `decision-log.md` preserves how and why it changed over time.
-- The 3-5 pressures, constraints, and requirements that discriminate this decision. Not generic quality attributes ("maintainability") but only what genuinely decides between the options.
-- Examples: "handle 10k concurrent users", "PII must not leave the system", "the team has Go experience only".
+- (Every currently governing fact or constraint that discriminates between the options, kept understandable without `decision-log.md` — "Decision Drivers". Example: "PII must not leave the system".)
 
 ## Decision
 
-State the currently valid architectural choice first and connect it to the driver that explains why it addresses the problem in Purpose. Then explain the behavior or boundary and its exact contract below. State the result directly; do not describe it as a transition from a previous identifier, value, or approach.
+(The current architectural choice first, tied to the driver that explains it, then the behavior or boundary and its exact contract — final state, not a transition.)
 
 ### Requirement contract
 
-(What the result must honor — so it can be rebuilt from this alone once the code is gone. Record **requirement values with their number and basis verbatim**, such as limits, quotas, cycles, retention periods, and allowed ranges. Example: "a chat session is capped at 20 turns — pricing policy". **Record non-numeric requirements here too** — allowed value sets and forbidden transitions, mandatory fields, permissions and visibility, ordering and uniqueness, units. Example: "an order is paid, shipping, delivered, or cancelled, and a cancelled order never moves to shipping". Do not record implementation tuning values (pool sizes, backoff, cache TTL) or enum identifier names.)
+(What the result must honor, so it can be rebuilt from this alone once the code is gone — "Requirements — what the result must honor". Example: "a chat session is capped at 20 turns — pricing policy".)
 
-Group populated contract rows under **Required guarantees**, **Prohibitions**, **Failure guarantees**, **Relied-on boundary**, and **Observable evidence** so a reader can recover what must happen, what must never happen, what remains guaranteed when an operation fails, what this decision relies on from another context, repository or external system, and what result shows whether each obligation was met. Relied-on boundary states the relied-on element, meaning, values and failure assumptions in this context's words, so the ADR stays understandable without the providing side's documents (`authoring-rules.md` "Relied-on boundaries"). Write one independently reviewable obligation per row. Observable evidence is implementation-independent: record the result to observe, never a test file, command, function, class, library, fixture, or internal data representation. Omit an empty group instead of writing filler. This grouping changes presentation only: preserve every exact value, allowed state, permission, ordering rule, uniqueness rule, and basis. When a metric judges or improves this decision's outcome, list it under Observable evidence with the purpose it stands for, its tension metric (always proposed; adopted by the user) with the abuse or opposite-failure scenario it exposes, and whether it is required or monitoring (`authoring-rules.md` "Metric signals keep their intent").
+Group populated rows under **Required guarantees**, **Prohibitions**, **Failure guarantees**, **Relied-on boundary** and **Observable evidence**, one independently reviewable obligation per row, and omit an empty group. Grouping changes presentation only: every exact value, allowed state, permission, ordering rule, uniqueness rule and basis stays ("Reviewable contract rows and observable evidence", "Relied-on boundaries").
 
 ### Sequence diagram
 
-If a flow, state, boundary, or alternative relationship is clearer visually, add a grounded Mermaid diagram. Draw only relationships that belong at architectural resolution; never copy a code call graph or add a decorative diagram.
+(Optional: a grounded Mermaid diagram where a flow, state, boundary or alternative relationship is clearer visually — "Diagram selection".)
 
 ### Alternatives
 
-Compare realistic alternatives against the Decision Drivers. One credible rejected alternative, or an explanation of why policy, regulation, or an external boundary left no other valid path, is sufficient. Preserve the actual rationale; never invent an option to satisfy a count. Whether the decision needs an ADR follows the ADR admission gate, not the number of alternatives.
+(Realistic alternatives weighed against the Decision Drivers, or the constraint that left one valid path — "Alternatives — realistic comparison, not a quota".)
 
 ## Consequences
 
 ### Positive / Negative / Risks
 
-Connect the benefits, costs, and material risks to the chosen direction. Keep conditions that change a claim beside it; omit empty subsections.
+(Benefits, costs and material risks of the chosen direction, with any condition that changes a claim beside it; omit empty subsections.)
 
 ## Implementation Notes
 
-(An optional section — keep it only when there are architecture-level implementation considerations, and omit it otherwise.) Architecture-level considerations only. Do not include code snippets, file paths, per-field schemas, or implementation tuning values. Requirement values go in the Decision's requirement contract, not here.
+(Optional: architecture-level considerations only. No code snippets, file paths, per-field schemas or tuning values.)
 
 ## Related
 
-- Related ADRs: [...] (links to ADRs in the same or a depended-upon category — ADR ↔ ADR references are fine; a link is navigation, so what this ADR relies on stays in its Relied-on boundary)
+- Related ADRs: [...] (ADR ↔ ADR links are navigation; what this ADR relies on stays in its Relied-on boundary)
 - Schema/table documents: [...] (when there is a DB change)
 
-> adr-writer is standalone, so an ADR body never points at the PRD — do not write an ALPS feature link here either. The mapping stores no PRD reference.
+> No PRD link: adr-writer is standalone, and the mapping stores no PRD reference either.
 ```
 
-> The template's section headings are illustrative. Write ADR bodies in the language the user writes in (`authoring-rules.md` "Conventions") — the harness accepts either an English "Alternatives" heading or its localized equivalent.
+> The template's section headings are illustrative. Write ADR bodies in the language the user writes in (`authoring-rules.md` "Conventions") — the harness accepts either an English "Alternatives" heading or its localized equivalent. Existing ADRs headed `Context` instead of `Purpose` stay readable and pass structure checks.
 
 ## Where the ADR index lives
 

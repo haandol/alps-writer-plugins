@@ -18,30 +18,13 @@ Connect the concrete problem and intended outcome to the answer before supportin
 detail. Keep an urgent finding visible immediately; supply only the context the
 reader needs to interpret it. Put prerequisites where they first matter.
 
-For ADRs, apply `authoring-rules.md` "Reading order — intent before detail"
-(from the repository's ADR rules, falling back to the plugin templates). Purpose
-orients the reader to the problem and direction; the adjacent Decision Drivers
-state all currently applicable selection criteria; Decision states the choice,
-why it fits, and its exact contract. Keep current rationale in the body even
-when it also explains a transition in `decision-log.md`. Keep the required schema.
-The Decision Digest follows the same intent-to-choice order before classification
-or scoring.
-
-Intent is needed because agents must choose details the document cannot fully
-specify. Explain the user's original problem and intended outcome, and preserve
-supplied scope and priorities so those choices remain directed toward that
-purpose. For ADRs, Purpose and the exact contract bound autonomy. For reports,
-explain how a material autonomous choice serves that intent and what evidence
-supports the result. A familiar framework or tidy heading order is not evidence
-that this judgment context exists.
-
-For example, a **hypothetical** ADR about repeated payments could open Purpose
-with: "A customer may retry a payment after losing the response. The same payment
-must not be charged twice, so repeated requests need one identifiable result.
-The proposed decision associates retries with one payment identity." Decision
-then specifies the actual guarantee, its conditions, and failure behavior. This
-opening illustrates the purpose; it does not supply an approved contract or
-assert that duplicate charges occurred.
+For ADR bodies, `authoring-rules.md` "Reading order — intent before detail" and
+"Prose style" own the section order and sentence rules (from the repository's
+ADR rules, falling back to the plugin templates); keep the required schema. The
+Decision Digest follows the same intent-to-choice order before classification
+or scoring. For reports, explain how a material autonomous choice serves the
+user's intent and what evidence supports the result; a familiar framework or
+tidy heading order is not evidence that this judgment context exists.
 
 ## Prefer a causal path to a catalog
 
