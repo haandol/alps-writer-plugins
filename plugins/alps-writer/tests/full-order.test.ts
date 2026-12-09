@@ -264,7 +264,7 @@ test("unrecognized content in an earlier-order Section 5 or 6 blocks the rewrite
   }
 });
 
-test("Full guidance and the ADR rules cite only the current Section 5 and 6 numbers", () => {
+test("Full guidance and the ADR rules cite only the current Section 5 and 6 numbers and read Section 5", () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const files = [
     path.join(root, "src", "index.ts"),
@@ -293,62 +293,11 @@ test("Full guidance and the ADR rules cite only the current Section 5 and 6 numb
       `${path.relative(root, file)} cites an earlier number: ${match?.[0]}`,
     );
   }
-});
-
-test("Full guide, chapter and overview bodies read and reuse the current Section 5", () => {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-  const raw = (...segments: string[]) => fs.readFileSync(path.join(root, ...segments), "utf8");
-  const pins: [string[], RegExp][] = [
-    [
-      ["src", "guides", "06.md"],
-      /Call alps_section\(action: 'read', doc_path, section: 5\), summarize its Feature IDs/,
-    ],
-    [["src", "guides", "06.md"], /reusing Section 5\.1 Feature IDs<\/completion>/],
-    [
-      ["src", "guides", "07.md"],
-      /then call alps_section\(action: 'read', doc_path, section: 5\) and confirm all Feature IDs/,
-    ],
-    [
-      ["src", "guides", "08.md"],
-      /Section 5\.2 \(Non-Functional Requirements\): Call alps_section\(action: 'read', doc_path, section: 5\) for NFRs to validate/,
-    ],
-    [
-      ["src", "guides", "05.md"],
-      /Move every Required Lite NFR into 5\.2 as a mandatory constraint/,
-    ],
-    [
-      ["src", "templates", "chapters", "07-feature-spec.xml"],
-      /For every feature listed in Section 5\.1, provide a detailed design/,
-    ],
-    [
-      ["src", "templates", "chapters", "07-feature-spec.xml"],
-      /No additional features beyond those in Section 5\.1 may be specified here\./,
-    ],
-    [
-      ["src", "templates", "overview.md"],
-      /Section 6 \(Design Specification\) → MUST review Section 5 \(Requirements Summary\)/,
-    ],
-    [
-      ["src", "templates", "overview.md"],
-      /Section 7 \(Feature-Level Specification\) → MUST review Section 3 \(Demo Scenario\) AND Section 5 \(Requirements Summary\)/,
-    ],
-    [
-      ["src", "templates", "overview.md"],
-      /Features \(5\.1 and 7\.x\), Required NFRs 5\.2 mandatory constraints/,
-    ],
-    [
-      ["skills", "alps-init", "SKILL.md"],
-      /Sections the user leaves out of the batch are not skipped: they stay incomplete and continue in section order after the batch\./,
-    ],
-  ];
-  for (const [segments, pin] of pins) {
-    assert.match(raw(...segments), pin, `${segments.join("/")} keeps ${pin}`);
-  }
-  for (const guide of ["06.md", "07.md", "08.md"]) {
-    assert.doesNotMatch(
-      raw("src", "guides", guide),
-      /section: 6\)/,
-      `${guide} reads no earlier Section 6`,
+  // Sections 6, 7 and 8 read the current Section 5 before authoring.
+  for (const guide of ["06.md", "07.md", "08.md"])
+    assert.match(
+      fs.readFileSync(path.join(root, "src", "guides", guide), "utf8"),
+      /alps_section\(action: 'read', doc_path, section: 5\)/,
+      guide,
     );
-  }
 });

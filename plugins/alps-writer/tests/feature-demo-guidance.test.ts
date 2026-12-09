@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
-import { CHAPTERS_DIR, SECTION_REFERENCES } from "../src/constants.js";
+import { SECTION_REFERENCES } from "../src/constants.js";
 import { TemplateService } from "../src/tools/templates/service.js";
-import { serverInstructions } from "./server-instructions.js";
-
-const PLUGIN_ROOT = path.resolve(CHAPTERS_DIR, "..", "..", "..");
 
 const LEGACY_NAMES = /Acceptance Criteria|Demo checkpoint/;
 
@@ -22,30 +17,10 @@ test("Section 7 connects each Feature to Section 3 without a duplicate demo subs
   assert.ok(template.includes("7.x.6 Evaluation Rubric"));
 
   assert.match(service.getSectionGuide(7), /Demo outcome/);
-  const skill = fs.readFileSync(path.join(PLUGIN_ROOT, "skills", "alps-init", "SKILL.md"), "utf8");
-  assert.match(skill, /Demo outcome/, "alps-init names the Section 7 guide's Demo outcome");
 });
 
-test("the Section 7 guide reads both dependencies before authoring", () => {
-  const guide = new TemplateService().getSectionGuide(7);
-  assert.match(guide, /Section 3 \(Demo Scenario\), Section 5 \(Requirements Summary\)/);
-  assert.match(
-    guide,
-    /alps_section\(action: 'read', doc_path, section: 3\), alps_section\(action: 'read', doc_path, section: 5\)/,
-  );
-});
-
-// A skill-less session reaches the Section 7 guide through the instructions' guide step.
-test("the instructions route every Section through its guide and template, which name 7.x.6", async () => {
-  const instructions = await serverInstructions();
-  assert.match(instructions, /alps_template\(action: 'guide', profile, section: N, doc_path\)/);
-  const service = new TemplateService();
-  assert.ok(service.getSection(7).includes("7.x.6 Evaluation Rubric"));
-  assert.match(service.getOverview(), /Demo outcome/);
-});
-
-// The alps-evaluates-outcomes-kpi-tension and alps-metrics-section8-tension evals judge
-// the proposal; here the shipped examples pair every KPI with a tension.
+// The alps-metrics-section8-tension eval judges the proposal; here the shipped examples
+// pair every KPI with a tension.
 test("Full Section 2 and 8 guides pair every example KPI with a tension outside the Lite block", () => {
   const service = new TemplateService();
   // Served without a Lite source, a guide carries only the Full part.

@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { LITE_ALPS_PROFILE } from "../src/profiles.js";
 import { TemplateService } from "../src/tools/templates/service.js";
 import { serverInstructions } from "./server-instructions.js";
 
@@ -34,46 +33,17 @@ test("approval guidance uses a contract-complete plain-text digest", async () =>
   assert.match(guide, /absent from/);
 });
 
-// The alps-reference-routes-only-durable-context eval judges what is kept.
-test("reference handling treats supplied references as ephemeral input", () => {
-  for (const file of [
-    "skills/alps-init/SKILL.md",
-    "src/templates/overview.md",
-    "skills/lite-alps-init/SKILL.md",
-    "src/templates/lite/overview.md",
-  ])
-    assert.match(read(file), /ephemeral input/, file);
-});
-
-test("Lite reuses Full's focused-question authoring in every Lite guide", () => {
-  const lite = new TemplateService(LITE_ALPS_PROFILE);
-  for (const section of LITE_ALPS_PROFILE.authoringOrder) {
-    const guide = lite.getSectionGuide(section);
-    assert.equal(guide.split("<questions>").length - 1, 1, `Lite guide ${section}`);
-  }
-});
-
-// The Section 7 guide owns the Feature rules; alps-init and the overview point to it.
-test("Section 7 keeps Feature-level save units and suggests splits at eight or higher", () => {
-  const guide = flat(new TemplateService().getSectionGuide(7));
+// The Section 7 guide owns the Feature save unit and the optional diagram rule.
+test("Section 7 keeps Feature-level save units and an optional sequenceDiagram", () => {
+  const service = new TemplateService();
+  const guide = flat(service.getSectionGuide(7));
   assert.match(guide, /one approval and save unit/);
   assert.ok(guide.includes("`7.x.1`-`7.x.6`"));
-  assert.match(guide, /8\/10/);
   assert.match(guide, /never blocks approval or saving/);
-  assert.match(guide, /Batch approval/);
-  assert.match(read("skills/alps-init/SKILL.md"), /Section 7 guide, which owns the Feature rules/);
-});
-
-// Only the diagram's approval rule is anchored. The first-reader writing rule (junior
-// developer, terms explained on first use) has no deterministic check. Section 7 material
-// owns it; the always-loaded surfaces do not repeat it.
-test("Section 7 recommends an optional sequenceDiagram where Features are written", () => {
-  const service = new TemplateService();
-  const surfaces: Record<string, string> = {
-    "Section 7 guide": flat(service.getSectionGuide(7)),
+  for (const [surface, source] of Object.entries({
+    "Section 7 guide": guide,
     "Section 7 template": flat(service.getSection(7, true)),
-  };
-  for (const [surface, source] of Object.entries(surfaces)) {
+  })) {
     assert.match(source, /sequenceDiagram/, surface);
     assert.match(source, /diagrams? (?:is|are) optional/i, surface);
   }

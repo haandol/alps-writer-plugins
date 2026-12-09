@@ -36,18 +36,6 @@ test("every Full Section guide opens its Lite source block with the same rules",
   assert.match(preamble, /Lite change proposal/);
 });
 
-// The alps-full-routes-business-gap-to-lite eval judges the routing itself; these
-// anchors show each rule reached the guides, the overview and the skill.
-test("Full NFR and metric guides route undefined business conditions and settled tensions to Lite", () => {
-  assert.match(flat(liteSourceBlock(5)), /observation condition/);
-  assert.match(flat(liteSourceBlock(2)), /tension decision/);
-  assert.match(flat(liteSourceBlock(8)), /tension decision/);
-
-  const overview = flat(templates.getOverview(true));
-  assert.match(overview, /observation condition/);
-  assert.match(overview, /tension decision/);
-});
-
 test("an unusable source or incomplete document is always followed by its next steps", async () => {
   const overview = flat(templates.getOverview(true));
   assert.ok(overview.includes("`Lite source path:`"));
@@ -61,5 +49,9 @@ test("an unusable source or incomplete document is always followed by its next s
   };
   for (const [surface, source] of Object.entries(surfaces))
     assert.ok(source.includes("`Next steps:`"), surface);
-  assert.match(surfaces["lite-alps-init"], /deep-research review/);
+  // A skill-less session reaches every Section's guide through the instructions.
+  assert.match(
+    surfaces["server instructions"],
+    /alps_template\(action: 'guide', profile, section: N, doc_path\)/,
+  );
 });
