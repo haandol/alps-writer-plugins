@@ -129,7 +129,7 @@ model, client and judge are recorded, not reuse keys; --no-reuse runs fresh.
 --changed adds cases whose prompt carries a changed hunk or whose cached
 fingerprints changed, and reports the omitted rest.
 --runs N runs N fresh repeats (defect reproduction); comparisons default to 3.
-Execution and judging errors repeat on the routine model up to ${AUTO_MAX_RUNS} runs, except a
+Execution and judging errors repeat up to ${AUTO_MAX_RUNS} runs on the model that hit them, except a
 timeout or judge evidence over budget, which recur under the same limits.
 --changed selects by what each case loads; harness code no case loads selects none. It
 defers cases that have no evidence and that only a broad rule selected; --no-defer runs them.
@@ -1215,7 +1215,12 @@ export async function main(args, injected = {}) {
     const required = options.confirm || isNew(item) ? 2 : 1;
     if (!cache || options["no-reuse"] || !cache.entries(item.id).length)
       return { count: required, reuse: [], rejudge: [] };
-    const { reusable, rejudgeable } = await samplesOf(item);
+    // A cached confirmation belongs to the sample only while its model confirms this
+    // run; with confirmation off or on another model it would settle nothing here.
+    const own = (e) => !e.confirmation || e.confirmation === options["confirm-model"];
+    const samples = await samplesOf(item);
+    const reusable = samples.reusable.filter(own);
+    const rejudgeable = samples.rejudgeable.filter(own);
     // Every cached run with this behaviour stays in the sample once a failure is
     // known or the scoring changed: current ones are reused, the rest rejudged,
     // so neither a later pass nor a new scoring hides an earlier failure.
@@ -1249,10 +1254,10 @@ export async function main(args, injected = {}) {
       deferred,
       omitted,
     },
-    // One confirmation run can follow the routine runs.
+    // A confirmation run can follow the routine runs, retried after a repeatable error.
     runsPerCase: auto
       ? Math.max(AUTO_MAX_RUNS, ...[...plans.values()].map((plan) => plan.count)) +
-        (options["confirm-model"] ? 1 : 0)
+        (options["confirm-model"] ? AUTO_MAX_RUNS : 0)
       : options.runs,
     confirmModel: auto ? (options["confirm-model"] ?? null) : null,
     repeatPolicy: auto ? "auto" : "fixed",
@@ -1492,11 +1497,15 @@ export async function main(args, injected = {}) {
         }
         // A semantic failure on the routine model is confirmed once on the confirmation
         // model; a pass there passes the case (regressionOutcome), and both runs stay
-        // in the results.
-        if (
+        // in the results. A confirmation that ends in a repeatable error is tried again,
+        // up to the same ceiling.
+        const confirmations = () =>
+          report.runs.filter((r) => r.caseId === item.id && r.confirmation);
+        while (
           confirmModel &&
           failed(routine()) &&
-          !report.runs.some((r) => r.caseId === item.id && r.confirmation)
+          confirmations().length < AUTO_MAX_RUNS &&
+          confirmations().every(repeatable)
         ) {
           const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
             mode: "execute",
@@ -1525,10 +1534,14 @@ export async function main(args, injected = {}) {
     const outcomes = Object.entries(report.outcomes);
     const count = (verdict) => outcomes.filter(([, o]) => o.verdict === verdict).length;
     const confirmed = outcomes.filter(([, o]) => o.confirmedAfterFailure);
+    // The routine run's recorded model; --release names none, and a reused run kept its own.
+    const failedOn = (id) =>
+      report.runs.find((r) => r.caseId === id && !r.confirmation && r.verdict === "NOT_PROVEN")
+        ?.targetModels?.[0] ?? "routine model";
     process.stdout.write(
       `Regression: ${count("PASS")} passed` +
         (confirmed.length
-          ? ` (${confirmed.length} confirmed after a ${options.model} failure: ${confirmed.map(([id, o]) => `${id} on ${o.confirmation}`).join(", ")})`
+          ? ` (${confirmed.length} confirmed after a routine failure: ${confirmed.map(([id, o]) => `${id} (${failedOn(id)}) on ${o.confirmation}`).join(", ")})`
           : "") +
         `; ${count("NOT_PROVEN")} not proven; ${count("ERROR")} errors; ${count("NOT_RUN")} not run.\n`,
     );

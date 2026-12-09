@@ -464,7 +464,9 @@ function outcomeText(report, runs) {
   if (outcome.confirmedAfterFailure)
     return `회귀 결과: 충족(확인 실행). 회귀 모델 실행은 미충족·미검증이었고 ${outcome.confirmation} 확인 실행에서 충족해 사례를 충족으로 판정했습니다. 두 실행의 판정은 아래와 원본 결과에 모두 남아 있습니다.`;
   if (outcome.confirmation)
-    return `회귀 결과: 미충족·미검증. 회귀 모델 실패 후 ${outcome.confirmation} 확인 실행도 ${outcome.confirmationVerdict === "ERROR" ? "오류로 끝났습니다" : "충족하지 못했습니다"}.`;
+    return outcome.confirmationVerdict === "ERROR"
+      ? `회귀 결과: 오류(확인 미완료). 회귀 모델 실행은 미충족·미검증이었지만 ${outcome.confirmation} 확인 실행이 오류로 끝나 판정하지 못했습니다.`
+      : `회귀 결과: 미충족·미검증. 회귀 모델 실패 후 ${outcome.confirmation} 확인 실행도 충족하지 못했습니다.`;
   return `회귀 결과: ${statuses[outcome.verdict]}.`;
 }
 

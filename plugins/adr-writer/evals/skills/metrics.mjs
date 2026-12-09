@@ -33,7 +33,8 @@ export function summarize(runs) {
  * the routine model is settled by its confirmation run: a pass there passes the
  * case, marked as confirmed after the routine failure, and every run stays in
  * the results. Without a confirmation, one failure is not outweighed by passes.
- * An error is no judgment: it decides the case only when nothing was scored.
+ * An error is no judgment: it decides the case only when nothing was scored, and
+ * a confirmation that never scored leaves the routine failure unconfirmed (ERROR).
  */
 export function regressionOutcome(runs) {
   const routine = runs.filter((r) => !r.confirmation);
@@ -44,10 +45,11 @@ export function regressionOutcome(runs) {
     const model = confirmation[0].confirmation;
     if (has(confirmation, "PASS"))
       return { verdict: "PASS", confirmation: model, confirmedAfterFailure: true };
+    const scored = has(confirmation, "NOT_PROVEN");
     return {
-      verdict: "NOT_PROVEN",
+      verdict: scored ? "NOT_PROVEN" : "ERROR",
       confirmation: model,
-      confirmationVerdict: has(confirmation, "NOT_PROVEN") ? "NOT_PROVEN" : "ERROR",
+      confirmationVerdict: scored ? "NOT_PROVEN" : "ERROR",
     };
   }
   for (const verdict of ["PASS", "ERROR"])

@@ -119,8 +119,10 @@ case and the HTML summary name it, and both runs stay in the results.
 Execution and judging errors still repeat on the routine model, except a timeout
 or judge evidence over budget; an error that turns into a semantic failure is
 then confirmed. A named `--model`, `--release` and `--runs N` get no default
-confirmation. A cached confirmation is reused with its routine failure and never
-stands in for a routine run.
+confirmation. A confirmation that ends in a repeatable error is tried again up to
+three times; if none is judged, the case's regression result is an error, not a
+semantic failure. A cached confirmation is reused with its routine failure only
+while the same confirmation model is active, and never stands in for a routine run.
 
 `--changed` selects by what each case loads: its own source and the files that
 source imports or embeds, as `impact-map.mjs` derives them for scenarios and the

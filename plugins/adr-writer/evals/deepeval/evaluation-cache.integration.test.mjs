@@ -670,7 +670,7 @@ test("a regression outcome lets a confirmation settle only a routine semantic fa
   });
   assert.equal(regressionOutcome([run("NOT_PROVEN"), run("PASS", "opus")]).verdict, "PASS");
   assert.deepEqual(regressionOutcome([run("NOT_PROVEN"), run("ERROR", "opus")]), {
-    verdict: "NOT_PROVEN",
+    verdict: "ERROR",
     confirmation: "opus",
     confirmationVerdict: "ERROR",
   });
@@ -744,4 +744,150 @@ test("a harness-only edit selects no case and calls no model", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("a cached confirmation counts only while the same confirmation model is active", async () => {
+  const { CONFIRM_MODEL, REGRESSION_MODEL } = await import("../skills/run.mjs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-cached-"));
+  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+  const cache = openCache(path.join(root, "cache"));
+  const models = [];
+  let outputs = 0;
+  const run = (args = []) =>
+    main(["--live", "--out", path.join(root, `run-${++outputs}`), ...args], {
+      cases: [item],
+      cache,
+      isNew: () => false,
+      clientVersion: "client-test",
+      target: async ({ model }) => {
+        models.push(model);
+        return { text: response, models: [model ?? "default"], costUSD: 0.1 };
+      },
+      // Only the default confirmation model passes.
+      judge: async () => judgeReply(item, models.at(-1) === CONFIRM_MODEL),
+    });
+  try {
+    const first = await run();
+    assert.deepEqual(models, [REGRESSION_MODEL, CONFIRM_MODEL]);
+    assert.equal(first.report.outcomes[item.id].verdict, "PASS");
+    for (const args of [
+      ["--confirm-model", "none"],
+      ["--model", "haiku-stub"],
+    ]) {
+      const off = await run(args);
+      assert.ok(
+        off.report.runs.every((r) => !r.confirmation),
+        `${args.join(" ")}: a cached confirmation is not part of the sample`,
+      );
+      assert.deepEqual(
+        off.report.outcomes[item.id],
+        { verdict: "NOT_PROVEN", confirmation: null },
+        `${args.join(" ")}: without confirmation the routine failure stands`,
+      );
+    }
+    models.length = 0;
+    const other = await run(["--confirm-model", "other-stub"]);
+    assert.deepEqual(models, ["other-stub"], "another confirmation model confirms afresh");
+    assert.deepEqual(
+      other.report.runs.filter((r) => r.confirmation).map((r) => r.confirmation),
+      ["other-stub"],
+    );
+    assert.equal(other.report.outcomes[item.id].verdict, "NOT_PROVEN");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a confirmation that errors is retried, and one that never scores leaves the case an error", async () => {
+  const { AUTO_MAX_RUNS } = await import("../skills/run.mjs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-error-"));
+  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+  const models = [];
+  let confirmationErrors = 1;
+  let error = "provider unavailable";
+  let outputs = 0;
+  const run = () =>
+    main(
+      [
+        "--live",
+        "--no-reuse",
+        "--model",
+        "sonnet-stub",
+        "--confirm-model",
+        "opus-stub",
+        "--out",
+        path.join(root, `run-${++outputs}`),
+      ],
+      {
+        cases: [item],
+        isNew: () => false,
+        clientVersion: "client-test",
+        target: async ({ model }) => {
+          models.push(model);
+          if (model === "opus-stub" && confirmationErrors-- > 0) throw new Error(error);
+          return { text: response, models: [model], costUSD: 0.1 };
+        },
+        judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
+      },
+    );
+  try {
+    const retried = await run();
+    assert.deepEqual(models, ["sonnet-stub", "opus-stub", "opus-stub"], "one retry after an error");
+    assert.deepEqual(retried.report.outcomes[item.id], {
+      verdict: "PASS",
+      confirmation: "opus-stub",
+      confirmedAfterFailure: true,
+    });
+
+    models.length = 0;
+    confirmationErrors = Infinity;
+    const unconfirmed = await run();
+    assert.equal(models.filter((m) => m === "opus-stub").length, AUTO_MAX_RUNS, "bounded retries");
+    assert.deepEqual(unconfirmed.report.outcomes[item.id], {
+      verdict: "ERROR",
+      confirmation: "opus-stub",
+      confirmationVerdict: "ERROR",
+    });
+
+    // A timeout recurs under the same limits, so it is not retried.
+    models.length = 0;
+    error = "agent timed out after 120s";
+    const timedOut = await run();
+    assert.deepEqual(models, ["sonnet-stub", "opus-stub"]);
+    assert.equal(timedOut.report.outcomes[item.id].verdict, "ERROR");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the regression summary names the routine model a confirmation followed", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-summary-"));
+  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+  const models = [];
+  const lines = [];
+  const write = process.stdout.write;
+  process.stdout.write = (chunk) => (lines.push(String(chunk)), true);
+  try {
+    // A release check has no --model; the model the target reported is named instead.
+    await main(
+      ["--live", "--release", "--confirm-model", "opus-stub", "--out", path.join(root, "r")],
+      {
+        cases: [item],
+        isNew: () => false,
+        clientVersion: "client-test",
+        target: async ({ model }) => {
+          models.push(model);
+          return { text: response, models: [model ?? "default-stub"], costUSD: 0.1 };
+        },
+        judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
+      },
+    );
+  } finally {
+    process.stdout.write = write;
+    rmSync(root, { recursive: true, force: true });
+  }
+  const summary = lines.find((line) => line.startsWith("Regression:"));
+  assert.ok(summary, lines.join(""));
+  assert.ok(!summary.includes("undefined"), summary);
+  assert.match(summary, /default-stub/);
 });
