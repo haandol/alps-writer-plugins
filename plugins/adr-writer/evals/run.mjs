@@ -77,8 +77,12 @@ function parseArgs(argv) {
     else if (a === "--live") o.live = true;
     else if (a === "--out") o.out = argv[++i];
     else if (a === "--cmd") o.cmd = argv[++i];
-    else if (a === "--confirm-model") o.confirmModel = argv[++i];
-    else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
+    else if (a === "--confirm-model") {
+      // A missing value must not fall back to the default confirmation silently.
+      if (!argv[i + 1] || argv[i + 1].startsWith("--"))
+        die("--confirm-model requires a value (<model|none>)");
+      o.confirmModel = argv[++i];
+    } else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
       o.judge[a.slice(8)] = argv[++i];
       o.judgeArgs.push(a, argv[i]);
     } else if (a === "--include-transcript") o.includeTranscript = true;

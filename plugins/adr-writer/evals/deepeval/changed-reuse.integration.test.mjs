@@ -86,6 +86,25 @@ test("a custom agent command cannot stand in for the cache-aware regression", ()
   assert.match(result.stderr, /reproduce one scenario with --only <name> --cmd/);
 });
 
+test("--confirm-model without a value is a usage error, not the default confirmation", () => {
+  // --list calls no model whichever way the argument is read.
+  for (const args of [
+    ["--list", "--confirm-model"],
+    ["--confirm-model", "--list"],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      [path.resolve(import.meta.dirname, "../run.mjs"), ...args],
+      {
+        encoding: "utf8",
+        env: { ...process.env, ADR_EVAL_OFFLINE: "1" },
+      },
+    );
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, /--confirm-model requires a value/);
+  }
+});
+
 // A linked worktree's results are content-keyed like the main checkout's, so the
 // default cache is the main checkout's and a new worktree starts with its evidence.
 test("every worktree of a repository shares the main checkout's result cache", () => {

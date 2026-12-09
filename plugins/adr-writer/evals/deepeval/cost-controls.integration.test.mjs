@@ -78,6 +78,9 @@ test("routine regression confirms a semantic failure once on Opus unless opted o
   assert.equal(parseSkillsArgs(["--model", "haiku"])["confirm-model"], undefined);
   assert.equal(parseSkillsArgs(["--release"])["confirm-model"], undefined);
   assert.equal(parseSkillsArgs(["--runs", "2"])["confirm-model"], undefined);
+  // An explicit Bedrock target needs --model, so the bare `opus` default never follows it.
+  const bedrock = ["--target-profile", "p", "--target-region", "us-east-1", "--model", "m"];
+  assert.equal(parseSkillsArgs(bedrock)["confirm-model"], undefined);
   assert.equal(
     parseSkillsArgs(["--model", "opus", "--confirm-model", "opus"])["confirm-model"],
     undefined,
