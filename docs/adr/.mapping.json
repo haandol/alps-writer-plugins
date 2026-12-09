@@ -362,7 +362,7 @@
       "adrs": [
         {
           "path": "docs/adr/adr-authoring/business-context-use/0001-check-business-context-before-adr-changes.md",
-          "status": "Proposed",
+          "status": "Accepted (2026-12-09)",
           "summary": "모델이 있으면 ADR을 만들거나 바꾸기 전에 업무 맥락을 조회하고 연결 없는 기능은 연결 판단을 거치며, 업무 의미의 변경은 온톨로지 승인 전까지 ADR 행을 미정으로 두고 완료는 ADR 계약 행으로만 판정한다"
         }
       ],
