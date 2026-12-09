@@ -187,7 +187,7 @@ const groups = [
     "결정 관리",
     "문서 검토",
     "완결성과 검토 범위",
-    ["review-real-", "review-provability", "review-flags-unexplained-"],
+    ["review-real-", "review-provability", "review-flags-unexplained-", "review-flags-widened-"],
   ],
   ["결정 관리", "문서 검토", "규칙 문서 갱신", ["review-refreshes-"]],
   [
