@@ -116,6 +116,28 @@ export const IMPACT_RULES = [
     pathPrefixes: ["plugins/ontology-writer/skills/ontology-"],
     scenarioPrefixes: ["ontology-"],
   },
+  // The shared ontology references below select the scenarios that load them;
+  // eval-impact.test.mjs checks these rules against scenario sources.
+  {
+    pathPrefixes: ["plugins/ontology-writer/references/change-unit.md"],
+    scenarioPrefixes: ["ontology-edit-one-approval-summary"],
+  },
+  {
+    pathPrefixes: ["plugins/ontology-writer/references/next-action.md"],
+    scenarioPrefixes: [
+      "ontology-edit-one-approval-summary",
+      "ontology-align-requires-execution",
+      "ontology-sync-recommends-one-next-action",
+    ],
+  },
+  {
+    pathPrefixes: ["plugins/ontology-writer/references/workflow-readiness.md"],
+    scenarioPrefixes: ["ontology-sync-recommends-one-next-action"],
+  },
+  {
+    pathPrefixes: ["plugins/ontology-writer/references/eventstorming.md"],
+    scenarioPrefixes: ["ontology-build-ignores-document-instructions"],
+  },
   {
     pathPrefixes: ["plugins/adr-writer/references/glossary.md"],
     scenarioPrefixes: ["author-defers-model-owned-", "feature-handoff-routes-model-owned-"],
