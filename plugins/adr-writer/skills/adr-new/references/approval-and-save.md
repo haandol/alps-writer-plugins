@@ -37,7 +37,7 @@ If the user asks to split, offer up to three candidates. Split only independent 
 **Prerequisites**: <dependency ADRs, or none>
 **Verification**: <harness: pass | n warnings> · R1-R20 checked · independent read: <used|not needed>
 
-Does this current-state decision, any decision-changing assumptions, complete contract, rationale, risks, and complete regeneration checklist match your intent? If approved, save the full ADR as `Proposed` (or `Backlog`, when the user deferred it — then name the Status here and say that implementation waits until they schedule it with `/adr-impl <adr-path>`), follow the recommended document review, then continue to implementation (`/adr-impl`) when requested. This is the routine intent/spec-fitness confirmation; later reviews do not ask the same questions again unless the ADR changes or a genuine contract ambiguity is discovered.
+Does this current-state decision, any decision-changing assumptions, complete contract, rationale, risks, and complete regeneration checklist match your intent? If approved, save the full ADR as `Proposed` (or `Backlog`, when the user deferred it — then name the Status here and say that implementation waits until they schedule it with `/adr-impl <adr-path>`), then continue to implementation (`/adr-impl`) when requested. This is the routine intent/spec-fitness confirmation; later reviews do not ask the same questions again unless the ADR changes or a genuine contract ambiguity is discovered.
 ```
 
 Show context and subdomain on the category line only when step 2 item 6 was asked and answered; otherwise print the key alone.

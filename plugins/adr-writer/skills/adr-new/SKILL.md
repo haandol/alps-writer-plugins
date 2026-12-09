@@ -86,6 +86,6 @@ Read [candidate verification](references/candidate-verification.md) and print `-
 
 Read [approval and save](references/approval-and-save.md): present the Decision Digest, reuse an approval that still covers the unchanged candidate or confirm the baseline once, then save with `adr-draft.mjs apply`. Silence or a passing draft check is not approval.
 
-### 8. Recommended review and next step
+### 8. Next step, and a review only when it is worth it
 
-Read [after-save review](references/after-save-review.md): normally run `/adr-review <saved-adr-path>` as a recommendation rather than a gate, leaving the ADR `Proposed`, then continue authorized work or name the implementation command.
+Read [after-save review](references/after-save-review.md): run `/adr-review <saved-adr-path>` only for a long, high-load, new-domain, uncertain or cross-context ADR or on request, as a report rather than a gate, leaving the ADR `Proposed`; then continue authorized work or name the implementation command.

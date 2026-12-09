@@ -1,6 +1,6 @@
 // The pre-save authoring check must catch missing contract values, and the
 // approval step must then hold back the ADR whose contract depends on them. The
-// recommended review after saving cannot replace R18a/R19 verification before
+// review after saving cannot replace R18a/R19 verification before
 // approval. This scenario checks the authoring path's own judgment.
 //
 // It is the author-side twin of review-catches-blurred-value: same defect, other
