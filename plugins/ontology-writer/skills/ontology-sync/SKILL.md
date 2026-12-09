@@ -7,10 +7,9 @@ argument-hint: "[process-id?] [completeness/readiness review request?]"
 # ontology-sync
 
 Use [next-action guidance](../../references/next-action.md) in each user-facing reply.
-After describing the checked scope, close with a single actionable sentence:
-one target, one next operation and its immediate outcome.
 
-> **Reports**: Before human-facing reports, apply [report-writer](../report-writer/SKILL.md).
+> **Reports**: apply [report-writer](../report-writer/SKILL.md) to a read-only
+> review report or one the user asks for.
 
 A direct edit is a change the user wrote in the Turtle documents; confirm it the
 same way `/ontology-edit` confirms a requested change, without overwriting it.

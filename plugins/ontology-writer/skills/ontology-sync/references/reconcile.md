@@ -101,29 +101,21 @@ bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology.mjs lifecycle --json
   its change-log line the `ontology-lifecycle-needs-approval` warning; one whose
   gates fail is an error. When the user says a promotion, re-dating or retirement
   was made by hand, treat it as a lifecycle edit. No save goes in while the working
-  tree holds a lifecycle edit made by hand or a retirement it did not approve:
-  commit an earlier approved unit first, or report the edit. Nor does one go in
-  while HEAD's model cannot be read, because such an edit could not be told from
-  an approved one: make HEAD's model readable as the refusal says first.
+  tree holds a hand-made lifecycle edit or an unapproved retirement, or while
+  HEAD's model cannot be read; the change unit's apply step says how to resolve
+  each refusal.
 - An alignment difference that arose without a model change is a lower-level
   alignment issue for the ADRs or the code; it changes no process Status.
 
 ## Report disagreements
 
-- **Glossary coexistence.** When a business term is defined both in the model and
-  in `docs/adr/glossary.md` or a context's `docs/adr/<context>/glossary.md`
-  (`ontology-glossary-overlap`), propose removing the
-  glossary entry if the meanings are the same; otherwise ask which meaning stays.
-  When the entry is a heading that only organizes other terms, propose rewording that
-  heading instead of removing its section; when it is a detail of another term's entry
-  (a facet line or a details-table row), propose rewording its label instead of
-  removing the detail.
-  `ontology-glossary-mention` names the term in a table column that may hold other
-  content: ask the user whether that cell defines the term, and if it does, treat it
-  as an entry; if not, leave it.
-  The warning covers the layouts the reader recognizes, so also read the glossary
-  yourself for every concept and context the model owns: a direct edit of the
-  glossary can create a coexistence no model change touches.
+- **Glossary coexistence.** Report each term the model and `docs/adr/glossary.md`
+  or a context's `docs/adr/<context>/glossary.md` both define
+  (`ontology-glossary-overlap`), and each name in a table column that may hold
+  other content (`ontology-glossary-mention`), and resolve them with the change
+  unit's glossary cleanup. A direct edit of the glossary can create a coexistence
+  no model change touches, so read the glossary yourself for every concept and
+  context the model owns.
 - **Pending rows.** Search the realizing ADRs of the affected features for
   contract rows marked pending on a business change, and report each with the
   change it awaits.
@@ -142,17 +134,14 @@ drafted `--mapping` and `--glossary` and the same `--same-meaning` list — with
 changed against any of them and binds every ADR any of them affects — because a
 transition rewrites a Status line and changes the bound state, and without that
 list a renewed process would show as becoming `Proposed`. The save accepts
-Ontology Writer's own transitions above and refuses the lifecycle edits named above: one
-made by hand, a retirement it did not approve, and any while HEAD's model cannot
-be read. The model edit is already the user's: save the
+Ontology Writer's own transitions above. The model edit is already the user's: save the
 approved index, glossary and change-log changes with
 `apply --base <ref> [--also-base <commit>]... [--process <id>] --base-hash <hash>`,
 passing the same bases, process, `--mapping`, `--glossary` and `--same-meaning`
 list as the `impact` run the summary showed.
 It never rewrites the model, and its base hash binds the commits those bases
-named and the ADRs that run listed as `affectedAdrs`. When `apply` refuses because the bound state changed, compare
-each affected ADR with the version the draft started from, keep the user's newer
-edit, and re-present only the changed range.
+named and the ADRs that run listed as `affectedAdrs`. A refusal follows the change
+unit's recovery.
 
 If the user rejects the summary, the direct edit stays, the process stays
 `Proposed`, and no ADR changes. Never store a sync record; the next run derives

@@ -1,7 +1,8 @@
 # Process completeness and workflow readiness
 
-Use for a requested completeness/readiness review, before a build or edit is
-presented, or when new evidence exposes a gap. This is a semantic review using
+Use for a requested completeness/readiness review of the whole requested scope,
+for the scope a build proposes, for the events, policies and hand-offs an edit
+touches, or when new evidence exposes a gap. This is a semantic review using
 existing tools, not a new CLI command, lifecycle state or universal development
 gate. Completeness means enough accurate business context to understand,
 implement and verify the requested workflow, not a perfect graph or inference
@@ -14,11 +15,11 @@ names or a valid link alone do not establish that business structure reached cod
 
 ## Three separate conclusions
 
-| Question                                              | Evidence and conclusion                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Is the business model sufficient for this scope?      | Review start/end and normal flow, performers and rules, exceptions/rejections/hand-offs, and evidence conflicts. For each axis give sufficient, insufficient or unconfirmed, with evidence and the next action. Check event producers/consumers and responsibility boundaries; do not limit review to changed elements. |
-| Are the ADR contracts ready for the intended work?    | Trace system steps and observation criteria to realizing ADRs, including both sides of a hand-off and the contexts' shared contracts. Name missing links, missing compliance obligations, contradictions, pending decisions and prerequisite status. A valid link alone does not establish a complete contract.         |
-| Has the business behavior been verified by execution? | Report the actual criterion/entry-point evidence from an alignment review. Without it, say unverified. A mechanical alignment plan, an Accepted label or an ADR review PASS is not that evidence.                                                                                                                       |
+| Question                                              | Evidence and conclusion                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is the business model sufficient for this scope?      | Review start/end and normal flow, performers and rules, exceptions/rejections/hand-offs, and evidence conflicts. For each axis give sufficient, insufficient or unconfirmed, with evidence and the next action. Check event producers/consumers and responsibility boundaries throughout the reviewed scope, unchanged elements included. |
+| Are the ADR contracts ready for the intended work?    | Trace system steps and observation criteria to realizing ADRs, including both sides of a hand-off and the contexts' shared contracts. Name missing links, missing compliance obligations, contradictions, pending decisions and prerequisite status. A valid link alone does not establish a complete contract.                           |
+| Has the business behavior been verified by execution? | Report the actual criterion/entry-point evidence from an alignment review. Without it, say unverified. A mechanical alignment plan, an Accepted label or an ADR review PASS is not that evidence.                                                                                                                                         |
 
 Structure validation proves only the checks it implements. An `openScope` value
 of `none` is a model assertion to review, not proof of semantic completeness.

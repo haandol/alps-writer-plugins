@@ -157,6 +157,27 @@ test("embedded hook output and loaded references select every scenario that uses
   }
 });
 
+// An ontology scenario lists the plugin-relative references it loads beside the skill;
+// editing any of them must select that scenario.
+test("every ontology reference a scenario loads selects that scenario", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { loadScenarios } = await import(path.join(EVALS, "run.mjs"));
+  const { scenarioNamesForChangedPaths } = await import(path.join(EVALS, "impact-map.mjs"));
+  const scenarios = await loadScenarios();
+  let checked = 0;
+  for (const scenario of scenarios) {
+    const text = readFileSync(path.join(EVALS, "scenarios", scenario.file), "utf8");
+    if (!/\bontologySkillText\(/.test(text)) continue;
+    for (const [, reference] of text.matchAll(/"((?:references|skills)\/[\w./-]+\.md)"/g)) {
+      const changed = `plugins/ontology-writer/${reference}`;
+      const selected = scenarioNamesForChangedPaths([changed], scenarios);
+      assert.ok(selected.has(scenario.name), `${changed}: missing ${scenario.name}`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 0, "some ontology scenario loads a reference");
+});
+
 test("each private fixture routes to exactly the scenarios that import it", async () => {
   const { readdirSync, readFileSync } = await import("node:fs");
   const { PRIVATE_FIXTURE_SCENARIOS, evaluationImpactPaths } = await import(
