@@ -29,7 +29,14 @@ checks decide required behavior, so a high aggregate cannot erase a failed or
 unverified required case. An empty population, missing observation or judgment
 error is neither zero nor a pass; show missingness and coverage.
 
-Use code for known values, state, permission, order, counts and boundaries. A
+Use code for known values, state, permission, order, counts and boundaries. Run
+a comparison code can decide as a deterministic script that reads values through
+a format parser, structured output or observable behavior. Never decide it by
+matching source code or free text against regular expressions or other string
+patterns: the same inputs must give the same result, and a formatting, wording
+or layout change that keeps the behavior must not fail it. When no structured
+source exists, say so and verify through the behavior itself or a narrow
+semantic judgment. A
 user-interface obligation needs evidence through that actual entry point from
 input to required result; API or unit tests, a build, markup or a screenshot
 alone do not establish a working UI flow. CLI and API products use their own

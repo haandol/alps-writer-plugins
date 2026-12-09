@@ -58,7 +58,8 @@ For each obligation, connect input and starting state, observable result and
 pass/fail criterion to the enforcing code path and to the test's actual setup,
 assertions, mocks and skipped branches, including before/after state (an error
 response does not show that nothing was written). Derive expected results from
-the contract, not current output. Ask whether a contract-breaking implementation
+the contract, not current output. An assertion that matches source code or prose
+against a string pattern proves wording, not the obligation. Ask whether a contract-breaking implementation
 could still pass, including through interacting obligations, bypass entry
 points and shared state, and confirm a concrete counterexample with existing
 tools or a non-destructive reproduction when feasible, without new mutation
