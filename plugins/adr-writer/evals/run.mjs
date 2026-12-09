@@ -13,7 +13,9 @@
 //   node evals/run.mjs                          # prepare only, no model calls
 //   node evals/run.mjs --live --runs 10                # 10 runs each (rates)
 //   node evals/run.mjs --live --only requirement-value # one scenario (substring match)
-//   node evals/run.mjs --changed main            # scenarios affected since main
+//   node evals/run.mjs --changed main --list     # candidates affected since main
+//   node evals/run.mjs --live --changed main     # regression: reuse current evidence,
+//                                                # run the rest once on the low-cost model
 //   node evals/run.mjs --list                   # names, no agent calls
 //   node evals/run.mjs --dry-run                # build fixtures + print prompts
 //   node evals/run.mjs --live --out report.md          # write a shareable report
@@ -58,13 +60,16 @@ function parseArgs(argv) {
     out: null,
     cmd: process.env.ADR_EVAL_CMD ?? null,
     judge: { ...BEDROCK_DEFAULTS },
+    judgeArgs: [],
     includeTranscript: false,
     includeFixturePaths: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--runs") o.runs = Number(argv[++i]);
-    else if (a === "--jobs") o.jobs = Number(argv[++i]);
+    if (a === "--runs") {
+      o.runs = Number(argv[++i]);
+      o.runsGiven = true;
+    } else if (a === "--jobs") o.jobs = Number(argv[++i]);
     else if (a === "--only") o.only = argv[++i];
     else if (a === "--changed") o.changed = argv[++i];
     else if (a === "--list") o.list = true;
@@ -72,9 +77,10 @@ function parseArgs(argv) {
     else if (a === "--live") o.live = true;
     else if (a === "--out") o.out = argv[++i];
     else if (a === "--cmd") o.cmd = argv[++i];
-    else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a))
+    else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
       o.judge[a.slice(8)] = argv[++i];
-    else if (a === "--include-transcript") o.includeTranscript = true;
+      o.judgeArgs.push(a, argv[i]);
+    } else if (a === "--include-transcript") o.includeTranscript = true;
     else if (a === "--include-fixture-paths") o.includeFixturePaths = true;
     else if (a === "-h" || a === "--help") {
       process.stdout.write(readHelp());
@@ -87,6 +93,16 @@ function parseArgs(argv) {
   if (o.changed != null && !o.changed.trim()) die(`--changed requires a Git base`);
   if (o.live && (o.dryRun || o.list))
     die(`--live cannot be combined with free preparation/listing`);
+  if (o.live && o.changed && o.cmd)
+    die(
+      `--live --changed reuses cached evidence, which a custom --cmd/ADR_EVAL_CMD target cannot ` +
+        `provide. Unset it for the regression check, or reproduce one scenario with --only <name> --cmd.`,
+    );
+  if (o.live && o.changed && (o.includeTranscript || o.includeFixturePaths))
+    die(
+      `--live --changed writes the HTML evidence report; reproduce one scenario with --only <name> ` +
+        `for a Markdown report with transcripts or fixture paths.`,
+    );
   if (!o.live) o.dryRun = true;
   return o;
 }
@@ -98,6 +114,13 @@ function readHelp() {
                      [--list] [--dry-run | --live]
                      [--out report.md] [--cmd '<agent command>']
                      [--include-transcript] [--include-fixture-paths]
+
+--live --changed is the routine regression check. It hands the classification
+suite to the cache-aware skill runner (eval:llm): the impact map proposes
+candidates, a result whose behaviour and scoring fingerprints are current is
+reused, a scoring-only change is rejudged, and the rest run once on the low-cost
+regression model, repeating only a failure. --runs N asks for N fresh repeats
+instead; --out names a new, empty report directory.
 
 Scenarios live in evals/scenarios/*.mjs. Each exports { name, description,
 bugReport?, build(dir) -> prompt, and fixed semantic obligations.
@@ -405,8 +428,35 @@ function rate(passed, total) {
   return total === 0 ? "n/a" : `${passed}/${total}`;
 }
 
+/**
+ * The regression check after a change. Selection, reuse, repeats and the target
+ * model belong to the cache-aware skill runner, so this entry point hands the
+ * classification suite to it instead of executing every candidate here.
+ */
+async function changedRegression(opts, injected) {
+  const { main: skills } = await import("./skills/run.mjs");
+  const result = await skills(
+    [
+      "--live",
+      "--suite",
+      "classification",
+      "--changed",
+      opts.changed,
+      "--jobs",
+      String(opts.jobs),
+      ...(opts.runsGiven ? ["--runs", String(opts.runs)] : []),
+      ...(opts.out ? ["--out", opts.out] : []),
+      ...opts.judgeArgs,
+    ],
+    injected.skills ?? {},
+  ).catch((error) => die(error.message));
+  if (result?.status) process.exitCode = result.status;
+  return result;
+}
+
 export function main(args = process.argv.slice(2), injected = {}) {
   const opts = parseArgs(args);
+  if (opts.live && opts.changed) return changedRegression(opts, injected);
   return (injected.scenarios ? Promise.resolve(injected.scenarios) : loadScenarios()).then(
     async (all) => {
       let scenarios = all;
@@ -431,6 +481,11 @@ export function main(args = process.argv.slice(2), injected = {}) {
 
       if (opts.list) {
         for (const s of scenarios) process.stdout.write(`${s.name}\n  ${s.description}\n`);
+        if (opts.changed)
+          process.stderr.write(
+            `${scenarios.length} candidate(s). --live reuses those with current cached evidence, ` +
+              `rejudges a scoring-only change and runs the rest once on the regression model.\n`,
+          );
         return;
       }
 

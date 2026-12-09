@@ -15,6 +15,7 @@
 // from its stored artifacts without calling the target again. The cache is
 // derived and non-authoritative: deleting it only causes re-execution.
 import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -260,6 +261,8 @@ function moduleClosure(file, seen = new Set()) {
 // the plugin lint when the case's own scorer calls it); execution adds its final
 // checks and lint; routing is scored by its own code alone.
 const LINT = CHECKERS.filter((file) => !file.includes("status-transition"));
+/** Checkers in the scoring fingerprint of a case with its own scorer; editing one rejudges it. */
+export const OWN_SCORER_PROGRAMS = LINT;
 const sharedChecks = (item) =>
   item.type === "routing"
     ? []
@@ -295,10 +298,24 @@ export function scoringFingerprint({ item, code = [] }) {
   });
 }
 
-/** The result cache at `dir` (default `.codex/evals/cache`, or `ADR_EVAL_CACHE`). */
-export function openCache(
-  dir = process.env.ADR_EVAL_CACHE ?? path.join(ROOT, ".codex/evals/cache"),
-) {
+/**
+ * The default cache folder: `.codex/evals/cache` in the main checkout of the
+ * repository at `root`. Results are keyed by content, so every linked worktree
+ * of one repository shares them; a worktree with its own empty cache would pay
+ * again for evidence another checkout already holds. Outside Git, `root` itself.
+ */
+export function defaultCacheDir(root = ROOT) {
+  const common = spawnSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  const gitDir = common.status === 0 ? common.stdout.trim() : "";
+  const main = path.basename(gitDir) === ".git" ? path.dirname(gitDir) : root;
+  return path.join(main, ".codex/evals/cache");
+}
+
+/** The result cache at `dir` (default {@link defaultCacheDir}, or `ADR_EVAL_CACHE`). */
+export function openCache(dir = process.env.ADR_EVAL_CACHE ?? defaultCacheDir()) {
   const caseFolder = (caseId) => confined(dir, caseId);
   return {
     root: dir,

@@ -14,10 +14,14 @@ Live evals run the actual model and judge what its response and actions mean.
 Word/phrase presence and evaluation-only tail records do not decide behavioral success.
 
 For a regression check after a prompt change, use `bun run eval:llm --live
---changed main`: it runs each affected probe once, adds repeats only after a
-failure, and reuses or rejudges results whose fingerprints are unchanged (see
+--changed main` (or `bun evals/run.mjs --live --changed main`, which hands the
+same suite to it): it runs each affected probe once on the low-cost regression
+model, adds repeats only after a failure, and reuses or rejudges results whose
+fingerprints are unchanged (see
 [Repeats and evidence reuse](./skills/README.md#repeats-and-evidence-reuse)).
-The runner below has no cache and always executes the requested `--runs`.
+The cache lives in the main checkout's `.codex/evals/cache`, shared by every
+linked worktree. The runner below otherwise has no cache: `--only` and `--live`
+without `--changed` always execute the requested `--runs` on the default model.
 
 They exist to reproduce reported defects. When someone says "the reviewer told me
 to delete my requirement value", you encode that situation once, run it ten
@@ -55,20 +59,32 @@ bun evals/run.mjs --dry-run --only review-      # build fixtures, print prompts,
 bun evals/run.mjs --live --only review-catches         # one scenario, one run
 bun evals/run.mjs --live --only review-catches --runs 10   # rates
 bun evals/run.mjs --live --only review-catches --runs 5 --jobs 2   # two concurrent trials
-bun evals/run.mjs --changed main --list          # affected scenarios only
-bun evals/run.mjs --live --changed main --runs 5        # affected branch + working-tree scenarios
+bun evals/run.mjs --changed main --list          # candidate scenarios, no model call
+bun evals/run.mjs --live --changed main          # regression: reuse current evidence, run the rest
 bun evals/run.mjs --live --runs 5 --out /tmp/report.md     # everything, shareable report
 bun evals/run.mjs --live --only review-catches --out /tmp/report.md \
   --include-transcript --include-fixture-paths        # explicit sensitive detail
 ```
 
 `--changed <git-base>` uses the disposable routing table in `impact-map.mjs` to
-select scenarios affected by the branch diff, staged files, and unstaged files.
+propose scenarios affected by the branch diff, staged files, and unstaged files.
 The table does not become a source of product or ADR truth; it only avoids
-calling a live model for unrelated prompts. Shared ADR rule or eval-harness
-changes, including the runner and impact map, select every scenario. A changed
-scenario selects itself. An edit confined to the payment proposal fixture selects
-its four consuming scenarios. ALPS server instructions and profile changes select the
+calling a live model for unrelated prompts, and it does not decide what runs:
+with `--live`, a candidate whose behaviour and scoring fingerprints match a
+cached result is reused and reported as reused, a scoring-only change is
+rejudged, and a scenario the table missed still runs when its prompt carries a
+changed hunk or its cached evidence no longer matches.
+
+A changed scenario selects itself. So does any file its source loads, derived
+from the source rather than listed: a module in its import closure, a seeded
+rule document it embeds with `ruleText("<doc>")`, and the skill or agent text it
+embeds. A rule document the fixture only copies counts once a run reads or
+checks it, which the cache records per run. A shared lint program selects the
+scenarios whose own scorer runs it, and the response contract every prompt is
+wrapped in, or the shared mechanical checks, select every scenario. The eval
+harness itself (the runners, this map, the cache and the fixture tool server)
+selects nothing: it is execution environment, covered by `bun run test` with
+stub agents. ALPS server instructions and profile changes select the
 ALPS-related scenarios. Shared comprehension-load guidance selects its scoring,
 authoring, handoff, and implementation scenarios in either plugin copy. The two
 comprehension scoring probes include the full shipping rubric, so their default

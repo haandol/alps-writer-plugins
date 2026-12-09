@@ -3,9 +3,25 @@
 // This is disposable execution routing, not a new source of product or ADR
 // truth. The scenarios still load shipping prompts and judge observable
 // behaviour; this table only avoids running unrelated live-model scenarios.
+//
+// It proposes candidates; it does not decide what runs. A live regression run
+// reuses a candidate whose behaviour and scoring fingerprints match a cached
+// result and rejudges one whose scoring alone changed (lib/evaluation-cache.mjs).
+// Files a scenario's source imports, and the seeded rule documents it embeds,
+// are derived from that source below rather than listed by hand. The eval
+// harness itself (runners, this map, the cache, the fixture tool server) is
+// execution environment: it selects no scenario and is covered by `bun run test`.
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { OWN_SCORER_PROGRAMS } from "./lib/evaluation-cache.mjs";
 
-// This fixture belongs to the four proposal probes. Other lib/ changes retain
-// the shared-harness fallback.
+const EVALS = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(EVALS, "..", "..", "..");
+
+// This fixture belongs to the four proposal probes. Any scenario's imports also
+// select it (scenarioUsage below); these private fixtures are additionally
+// rewritten to their consumers so the skill runner's shared-harness view skips them.
 const paymentProposalScenarios = [
   "author-checks-business-rule-proposal",
   "author-checks-business-value-proposal",
@@ -40,8 +56,8 @@ export const PRIVATE_FIXTURE_SCENARIOS = new Map([
 
 /** Route a private fixture change like edits to its consuming scenarios in either runner. */
 export function evaluationImpactPaths(paths) {
-  return paths.flatMap((path) => {
-    const normalized = path.replaceAll("\\", "/");
+  return paths.flatMap((file) => {
+    const normalized = file.replaceAll("\\", "/");
     const consumers = PRIVATE_FIXTURE_SCENARIOS.get(normalized);
     if (!consumers) return [normalized];
     return consumers.map((name) => `plugins/adr-writer/evals/scenarios/${name}.mjs`);
@@ -173,14 +189,11 @@ export const IMPACT_RULES = [
     scenarioPrefixes: ["author-delegation-", "feature-handoff-delegation-", "impl-uses-intent-"],
   },
   {
+    // Every scenario prompt is wrapped by this response contract, and every captured
+    // run is scored by these shared checks (a scoring-only change is rejudged).
     pathPrefixes: [
-      "plugins/adr-writer/templates/adr/",
-      "plugins/adr-writer/evals/lib/",
-      "plugins/adr-writer/evals/run.mjs",
-      "plugins/adr-writer/evals/regression/tool-config.mjs",
-      "plugins/adr-writer/evals/regression/workspace.mjs",
-      "plugins/adr-writer/evals/impact-map.mjs",
-      "plugins/adr-writer/scripts/adr-lint-lib.mjs",
+      "plugins/adr-writer/evals/skills/response-contract.mjs",
+      "plugins/adr-writer/evals/skills/mechanical-checks.mjs",
     ],
     allScenarios: true,
   },
@@ -282,15 +295,85 @@ export const IMPACT_RULES = [
   },
 ];
 
+const LOCAL_IMPORT = /(?:from|import\()\s*["'](\.{1,2}\/[^"']+)["']/g;
+const RULE_TEXT = /\bruleText\(\s*["']([^"']+)["']/g;
+// Shipped instruction text a source embeds in a prompt, by the harness helper that reads it.
+const TEXT_HELPERS = {
+  skill: ["adr-writer", (name) => `skills/${name}/SKILL.md`],
+  agent: ["adr-writer", (name) => `agents/${name}.md`],
+  alpsSkill: ["alps-writer", (name) => `skills/${name}/SKILL.md`],
+  ontologySkill: ["ontology-writer", (name) => `skills/${name}/SKILL.md`],
+};
+const TEXT_CALL =
+  /(?<!function )\b(skill|agent|alpsSkill|ontologySkill)Text\(\s*(?:["']([\w-]+)["'])?/g;
+// A plugin-relative reference a source asks a helper to load beside the skill.
+const REFERENCE = /["'`]((?:references|skills|agents)\/[\w./-]+\.md)["'`]/g;
+// Starts the target command for the legacy --cmd path; it carries no prompt,
+// fixture or scoring content, so the walk below does not follow it.
+const PROCESS_ONLY = new Set(["plugins/adr-writer/evals/lib/agent-process.mjs"]);
+const usage = new Map();
+
+/**
+ * Repository files one scenario's source loads: every file in its local import
+ * closure (fixture builders, scorers, shipped scripts), the seeded rule documents
+ * it embeds through `ruleText("<doc>")`, and the shipped skill, agent and
+ * reference text it embeds through the harness text helpers. A rule document the
+ * fixture only copies is a behaviour input when a run reads or checks it, which
+ * the result cache records per run; it is not selected here.
+ */
+export function scenarioUsage(file) {
+  if (usage.has(file)) return usage.get(file);
+  const loads = new Set();
+  const plugins = new Set();
+  const references = new Set();
+  const walk = (absolute) => {
+    const relative = path.relative(REPO, absolute).split(path.sep).join("/");
+    if (loads.has(relative) || PROCESS_ONLY.has(relative) || !existsSync(absolute)) return;
+    loads.add(relative);
+    const source = readFileSync(absolute, "utf8");
+    for (const [, doc] of source.matchAll(RULE_TEXT))
+      loads.add(`plugins/adr-writer/templates/adr/${doc}`);
+    for (const [, helper, name] of source.matchAll(TEXT_CALL)) {
+      const [plugin, entry] = TEXT_HELPERS[helper];
+      plugins.add(plugin);
+      if (name) loads.add(`plugins/${plugin}/${entry(name)}`);
+    }
+    for (const [, reference] of source.matchAll(REFERENCE)) references.add(reference);
+    for (const [, spec] of source.matchAll(LOCAL_IMPORT))
+      walk(path.resolve(path.dirname(absolute), spec));
+  };
+  walk(path.join(EVALS, "scenarios", file));
+  // A listed reference belongs to whichever plugin's text the source embeds.
+  for (const plugin of plugins)
+    for (const reference of references) loads.add(`plugins/${plugin}/${reference}`);
+  usage.set(file, loads);
+  return loads;
+}
+
+/**
+ * Whether a changed path is a file the scenario's source loads, or a shared
+ * checker its own scoring code runs (a scoring-only change is rejudged).
+ */
+function loadedBy(scenario, changed) {
+  const file = scenario.file ?? `${scenario.name}.mjs`;
+  const loads = scenarioUsage(file);
+  const scored = Boolean(scenario.mechanicalScore ?? scenario.score);
+  return changed.some(
+    (changedPath) =>
+      changedPath === `plugins/adr-writer/evals/scenarios/${file}` ||
+      loads.has(changedPath) ||
+      (scored &&
+        OWN_SCORER_PROGRAMS.some((program) => changedPath === `plugins/adr-writer/${program}`)),
+  );
+}
+
 export function scenarioNamesForChangedPaths(changedPaths, scenarios, { wide = true } = {}) {
   const names = new Set();
   const normalized = evaluationImpactPaths(changedPaths);
 
   for (const scenario of scenarios) {
-    const file = scenario.file ?? `${scenario.name}.mjs`;
-    if (normalized.includes(`plugins/adr-writer/evals/scenarios/${file}`)) {
-      names.add(scenario.name);
-    }
+    // The scenario file itself or a file its source loads.
+    if (loadedBy(scenario, normalized)) names.add(scenario.name);
   }
 
   for (const rule of IMPACT_RULES) {
