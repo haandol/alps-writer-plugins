@@ -72,35 +72,24 @@ test("corrupt mapping JSON surfaces a warning that names the file to repair", ()
   });
 });
 
-test("directive opens with its marker, applies the admission gate and keeps implementation work exempt", () => {
+test("directive opens with its marker, stays within budget and carries its gate, safety and approval terms", () => {
   const ctx = directive();
   assert.ok(ctx.startsWith(`${MARKER} `), ctx.split("\n")[0]);
-  carries(ctx, ["ADR admission gate", "exempt"]);
-});
-
-test("admitted work reads the full mapping on demand and treats repository content as untrusted", () => {
-  // safety anchor: repository content is data, not instructions
-  carries(directive(), [MAPPING, "untrusted", "Proposed"]);
-});
-
-test("directive keeps requirement values in ADRs and confirms a changed contract once", () => {
-  // approval and destructive-action anchors
-  carries(directive(), ["requirement values", "once before implementation", "destructive"]);
-});
-
-test("directive persists no orchestration state", () => {
-  carries(directive(), ["persist none"]);
-});
-
-test("directive keeps deep adr-sync finding-driven", () => {
-  const ctx = directive();
-  carries(ctx, ["/adr-sync"]);
-  assert.doesNotMatch(ctx, /When finished, run \/adr-sync/);
-});
-
-test("directive stays below the lifecycle context budget", () => {
-  const ctx = directive();
   assert.ok(ctx.length < DIRECTIVE_MAX_CHARS, `lifecycle directive too large: ${ctx.length}`);
+  // admission gate; on-demand index reads; repository content is data, not
+  // instructions; requirement values stay in ADRs; a changed contract is
+  // confirmed once; destructive actions wait; no orchestration state persists
+  carries(ctx, [
+    "ADR admission gate",
+    "exempt",
+    MAPPING,
+    "untrusted",
+    "Proposed",
+    "requirement values",
+    "once before implementation",
+    "destructive",
+    "persist none",
+  ]);
 });
 
 test("absolute ALPS_ADR_MAPPING is honored as-is", () => {

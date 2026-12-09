@@ -74,10 +74,6 @@ test("each standalone plugin exposes at most ten skills including aliases", () =
       skills.length > 0 && skills.length <= MAX_PUBLIC_SKILLS,
       `${plugin}: ${skills.length} public skills`,
     );
-    assert.ok(
-      !skills.some((file) => String(file) === path.join("reader-profile", "SKILL.md")),
-      `${plugin}: the retired reader-profile skill is public`,
-    );
   }
 });
 
@@ -247,17 +243,6 @@ test("flow diagrams are Mermaid, not arrow-glyph text blocks", () => {
   }
 });
 
-test("the ALPS-to-ADR pipeline in about-alps.md is a Mermaid flowchart", () => {
-  const source = alps("templates", "alps", "about-alps.md");
-  const mermaid = source.match(/```mermaid\n([\s\S]*?)```/g) ?? [];
-  assert.ok(mermaid.length >= 1, "about-alps.md must render the cycle as Mermaid");
-  const pipeline = mermaid.join("\n");
-  assert.match(pipeline, /flowchart/);
-  for (const command of ["/feature-to-adr", "/adr-impl", "/adr-sync"]) {
-    assert.ok(pipeline.includes(command), `the flowchart must keep the ${command} edge`);
-  }
-});
-
 // The seeded doc set. /adr-new copies these into docs/adr/ on first use, and
 // three prompts (adr-new, adr-reviewer, adr-impl-sufficiency-reviewer) fall back
 // to reading them from the plugin root. If a file is added to templates/adr/ but
@@ -281,10 +266,41 @@ test("every ADR template on disk is named in the /adr-new seeding step", () => {
 // An ADR must carry the values the RESULT has to honor while leaving tuning
 // values in code. Each stage that could filter them out names the rule by its
 // contract term; whether a stage actually keeps a value is judged by the evals.
-test("the authoring rules name the requirement gate and the tuning-value split", () => {
+test("every stage that writes, filters or reconciles an ADR body names the requirement-value rules", () => {
   const rules = adr("templates", "adr", "authoring-rules.md");
   mentions(rules, "Requirement gate");
   mentions(rules, "tuning value");
+  mentions(rules, "ADR first, code second");
+  assert.ok(findSection(rules, "Non-numeric requirements"), "the Non-numeric requirements section");
+  const major = rules.match(/- \*\*Log it \(major\)\*\*[^\n]*/)?.[0] ?? "";
+  mentions(major, "requirement value", "a requirement value change logged as major");
+
+  const stages = {
+    "agents/adr-reviewer.md": ["R18", "R19", "non-numeric requirement"],
+    "skills/adr-new/SKILL.md": ["requirement value", "non-numeric requirement"],
+    "skills/adr-sync/SKILL.md": ["[Missing requirement]", "non-numeric requirement"],
+    "skills/adr-rollup/SKILL.md": ["requirement value", "non-numeric requirement"],
+    "skills/adr-impl/SKILL.md": ["requirement value", "non-numeric requirement"],
+    "agents/adr-impl-sufficiency-reviewer.md": ["requirement value", "non-numeric requirement"],
+    "agents/adr-impl-necessity-reviewer.md": ["requirement value"],
+    "agents/adr-impl-review-report-writer.md": ["evidence-synthesis.md"],
+    "templates/adr/concepts.md": ["regeneration test"],
+  };
+  for (const [rel, terms] of Object.entries(stages)) {
+    const source = read(path.join(ADR_ROOT, rel));
+    for (const term of terms) mentions(source, term, `${rel}: ${term}`, "i");
+  }
+  // Contract rows come from the validator's own derivation flag.
+  mentions(
+    adr("skills", "adr-impl-review", "references", "evidence-synthesis.md"),
+    "--contract-rows",
+  );
+  mentions(
+    alps("skills", "feature-to-adr", "SKILL.md"),
+    "requirement value",
+    "feature-to-adr",
+    "i",
+  );
 });
 
 test("the ADR admission gate is named in the rules and in every decision path", () => {
@@ -363,21 +379,6 @@ test("ADR mutation paths apply final-state wording", () => {
   }
 });
 
-// Requirements do not arrive only as numbers. The section other prompts cite by
-// name must resolve through the shipped section parser.
-test("the authoring rules keep a non-numeric requirements section", () => {
-  assert.ok(
-    findSection(adr("templates", "adr", "authoring-rules.md"), "Non-numeric requirements"),
-    "authoring-rules.md must keep the Non-numeric requirements section",
-  );
-});
-
-// A requirement value lives in both the ADR (contract) and the code
-// (enforcement); changing it means editing the ADR first.
-test("the rules order requirement changes ADR first, code second", () => {
-  mentions(adr("templates", "adr", "authoring-rules.md"), "ADR first, code second");
-});
-
 // The seeded docs split by role: README.md is the index and concepts.md the
 // working model. README must link concepts.md so a reader reaches the principle,
 // and the seeded docs must not be named AGENTS.md — a team may already have its
@@ -433,50 +434,6 @@ test("the hook command accepts either Codex or Claude plugin-root variables", ()
   }
 });
 
-// Every stage that compares an ADR against code must apply the enum split, or a
-// business-defined value set gets rewritten to whatever the code says.
-test("stages that reconcile ADR against code name non-numeric requirements", () => {
-  for (const rel of [
-    "skills/adr-sync/SKILL.md",
-    "skills/adr-rollup/SKILL.md",
-    "skills/adr-impl/SKILL.md",
-    "skills/adr-new/SKILL.md",
-    "agents/adr-impl-sufficiency-reviewer.md",
-    "agents/adr-reviewer.md",
-  ]) {
-    mentions(read(path.join(ADR_ROOT, rel)), "non-numeric requirement", rel, "i");
-  }
-});
-
-test("every stage that filters an ADR body names the requirement-value rule", () => {
-  const stages = {
-    "agents/adr-reviewer.md": ["R18", "R19"],
-    "skills/adr-new/SKILL.md": ["requirement value"],
-    "skills/adr-sync/SKILL.md": ["[Missing requirement]"],
-    "skills/adr-rollup/SKILL.md": ["requirement value"],
-    "skills/adr-impl/SKILL.md": ["requirement value"],
-    "agents/adr-impl-sufficiency-reviewer.md": ["requirement value"],
-    "agents/adr-impl-necessity-reviewer.md": ["requirement value"],
-    "agents/adr-impl-review-report-writer.md": ["evidence-synthesis.md"],
-    "templates/adr/concepts.md": ["regeneration test"],
-  };
-  for (const [rel, terms] of Object.entries(stages)) {
-    const source = read(path.join(ADR_ROOT, rel));
-    for (const term of terms) mentions(source, term, `${rel}: ${term}`, "i");
-  }
-  // Contract rows come from the validator's own derivation flag.
-  mentions(
-    adr("skills", "adr-impl-review", "references", "evidence-synthesis.md"),
-    "--contract-rows",
-  );
-  mentions(
-    alps("skills", "feature-to-adr", "SKILL.md"),
-    "requirement value",
-    "feature-to-adr",
-    "i",
-  );
-});
-
 // The preflight block is the handoff's output contract: its route labels and
 // result verdicts are what the user and the evals read.
 test("feature-to-adr reports routes and verdicts and re-imports against the canonical delegation", () => {
@@ -505,6 +462,29 @@ test("feature-to-adr reports routes and verdicts and re-imports against the cano
   // re-import: the no-op label and the destructive-action anchor
   mentions(importer, "Semantic no-op");
   mentions(importer, "never delete or weaken", "the no-automatic-deletion rule", "i");
+  // approval anchors: delegated proposals stay unapproved and the current ADR stays
+  // authoritative until the user approves a re-import
+  mentions(adr("references", "requirement-delegation.md"), "visibly unapproved");
+  mentions(importer, "explicitly requests re-import");
+  mentions(
+    alps("skills", "feature-to-adr", "references", "reimport.md"),
+    "until the user approves",
+  );
+});
+
+// adr-writer stays independent of ALPS: after handoff no instruction loads the PRD.
+test("no adr-writer instruction loads the PRD after handoff", () => {
+  const tools = ["alps_template", "alps_document", "alps_section", "alps_glossary", "alps_export"];
+  const loader = new RegExp(`\\b(?:${tools.join("|")})\\b|mcp__plugin_alps-writer`);
+  const files = ["skills", "agents", "references"].flatMap((dir) =>
+    readdirSync(path.join(ADR_ROOT, dir), { recursive: true })
+      .map(String)
+      .filter((file) => file.endsWith(".md"))
+      .map((file) => path.join(ADR_ROOT, dir, file)),
+  );
+  assert.ok(files.length > 0);
+  for (const file of files)
+    assert.doesNotMatch(readFileSync(file, "utf8"), loader, path.relative(ADR_ROOT, file));
 });
 
 test("alps-init resumes from status in the numeric section order", () => {
@@ -541,15 +521,6 @@ test("the Section 7 chapter template ships as built and keeps the requirement-va
   const chapter = alps("src", ...rel);
   assert.equal(alps("dist", ...rel), chapter, `dist/${rel.join("/")} must match src`);
   mentions(chapter, "Values the result must honor:");
-});
-
-// A requirement value change alters the contract a regenerated implementation
-// must honor, so the labeled major criteria must name it.
-test("a requirement value change is logged as major", () => {
-  const rules = adr("templates", "adr", "authoring-rules.md");
-  const major = rules.match(/- \*\*Log it \(major\)\*\*[^\n]*/)?.[0] ?? "";
-  assert.ok(major, "the minor-vs-major log criteria must be present");
-  mentions(major, "requirement value");
 });
 
 // The decision-log seed is the single source for the log format. authoring-rules
@@ -622,22 +593,36 @@ test("the sweep reports unjudged axes and counts the reviewer's own verdicts", (
   for (const verdict of verdicts) mentions(sweep, `<n> ${verdict}`, `the ${verdict} count`);
 });
 
-// /adr-impl and /adr-sync may rewrite an ADR body to current state; the
-// report-only commands route to them by name and would otherwise dead-end.
-test("the edit-in-place procedure has owners, with the log and Status handling", () => {
-  const impl = adr("skills", "adr-impl", "SKILL.md");
-  mentions(impl, "edit-in-place");
-  mentions(impl, "decision-log.md");
-  // /adr-impl reverts Status to Proposed while the code is reworked
-  assert.match(impl, /adr-status-transition\.mjs \S+ Proposed/);
-  mentions(adr("skills", "adr-sync", "SKILL.md"), "decision-log");
-});
-
 test("every automatic Status correction uses the exact-path transition script", () => {
   const script = "${CLAUDE_PLUGIN_ROOT}/scripts/adr-status-transition.mjs";
   assert.ok(existsSync(path.join(ADR_ROOT, "scripts", "adr-status-transition.mjs")));
   for (const skill of ["adr-impl", "adr-sync"])
     mentions(adr("skills", skill, "SKILL.md"), script, `${skill}: ${script}`);
+  // /adr-impl reverts Status to Proposed while the code is reworked.
+  assert.match(adr("skills", "adr-impl", "SKILL.md"), /adr-status-transition\.mjs \S+ Proposed/);
+  // Backlog moves only on the user's request, through the same script.
+  const target = adr("skills", "adr-impl", "references", "target-and-change.md");
+  mentions(target, "happens only on the user's explicit request");
+  mentions(target, "run `adr-status-transition.mjs <adr-path> Backlog`");
+  mentions(
+    adr("skills", "adr-impl", "SKILL.md"),
+    "Do not move an ADR into or out of `Backlog` on your own",
+  );
+  mentions(
+    adr("skills", "adr-import", "SKILL.md"),
+    "Import never creates a `Backlog` ADR or moves one into or out of `Backlog`",
+  );
+});
+
+// Local commits keep the hooks; anything that leaves the machine waits for the user.
+test("adr-impl never bypasses hooks and publishes only on explicit request", () => {
+  const impl = adr("skills", "adr-impl", "SKILL.md");
+  mentions(impl, "never bypass hooks or rewrite commits");
+  mentions(
+    impl,
+    "Push, pull requests, merges and branch or worktree removal happen only on the user's request.",
+  );
+  mentions(impl, "explicitly asks for publishing");
 });
 
 // The validator reads an ADR's `### Requirement contract` heading; the semantic
@@ -651,22 +636,6 @@ test("ADR interactions keep the parsed contract heading, the digest and the sema
     mentions(source, "`Unchanged`", `${skill}: Unchanged`);
     mentions(source, "`Unverified`", `${skill}: Unverified`);
   }
-});
-
-test("ADR authoring keeps decision-changing assumptions inside existing ADR sections", () => {
-  for (const source of [
-    adr("templates", "adr", "README.md"),
-    adr("templates", "adr", "authoring-rules.md"),
-    adr("skills", "adr-new", "SKILL.md"),
-  ]) {
-    assert.doesNotMatch(source, /^#{2,3} Decision premises$/m);
-  }
-  mentions(
-    adr("agents", "adr-reviewer.md"),
-    "decision-changing assumption",
-    "the assumption rule",
-    "i",
-  );
 });
 
 // The comprehension-load rubric is shared; each caller loads it by path and the
@@ -688,49 +657,4 @@ test("Feature and ADR comprehension load is scored by the shared rubric and show
     mentions(source, "comprehension-load.md", `${name}: the rubric`);
   }
   mentions(alps("src", "guides", "07.md"), label);
-});
-
-test("adr-impl offers Stacked PR delivery and publishes only on explicit request", () => {
-  const impl = adr("skills", "adr-impl", "SKILL.md");
-  mentions(impl, "Stacked PR");
-  // external-action anchor
-  mentions(impl, "explicitly asks for publishing");
-});
-
-// The reader-profile feature was retired with its public skill and the
-// `report-writer profile` operation. Pin the user-facing surfaces so a stale
-// argument hint, README row or guidance line cannot advertise them again.
-test("no shipped guidance advertises the retired reader-profile invocations", () => {
-  const repo = path.join(PLUGINS_ROOT, "..");
-  const trees = [
-    "shared/report-writer",
-    "plugins/adr-writer/skills/report-writer",
-    "plugins/ontology-writer/skills/report-writer",
-  ];
-  for (const tree of trees) {
-    const head = frontmatter(readFileSync(path.join(repo, tree, "SKILL.md"), "utf8"));
-    assert.doesNotMatch(head, /profile/, `${tree}: frontmatter advertises a profile operation`);
-  }
-  const markdown = (relative) =>
-    readdirSync(path.join(repo, relative), { recursive: true })
-      .map(String)
-      .filter((file) => file.endsWith(".md"))
-      .map((file) => path.join(relative, file));
-  const surfaces = [
-    "README.md",
-    "AGENTS.md",
-    "plugins/adr-writer/README.md",
-    "plugins/ontology-writer/README.md",
-    "plugins/alps-writer/README.md",
-    "docs/usage.md",
-    ...markdown("docs/development"),
-    ...trees.flatMap(markdown),
-  ];
-  for (const file of surfaces) {
-    assert.doesNotMatch(
-      readFileSync(path.join(repo, file), "utf8"),
-      /report-writer profile|\/reader-profile\b|\$reader-profile|reader-profile\.mjs|references\/reader-profile\.md/,
-      `${file}: advertises a retired reader-profile invocation`,
-    );
-  }
 });

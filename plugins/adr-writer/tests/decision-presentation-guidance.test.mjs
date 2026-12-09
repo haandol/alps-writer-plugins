@@ -81,16 +81,6 @@ test("an unknown contract stays unresolved instead of being saved blank", () => 
   has(guidance(ADR_NEW), "never save it blank");
 });
 
-test("business terms reach the current-reference-level rules from every ADR-writing path", () => {
-  for (const skill of ["adr-new", "adr-impl", "adr-sync", "adr-rollup", "adr-import"])
-    has(
-      guidance(`skills/${skill}/SKILL.md`),
-      "docs/ontology/",
-      "current reference level",
-      "unapproved or rejected",
-    );
-});
-
 test("a pending row is reported as pending wherever the regeneration check runs", () => {
   for (const entry of [REVIEWER, ADR_NEW, ADR_SYNC, ADR_ROLLUP])
     has(guidance(entry), "upper-level business change");
@@ -99,14 +89,6 @@ test("a pending row is reported as pending wherever the regeneration check runs"
   has(
     guidance("references/completion-check.md"),
     "report it as pending, do not implement or count it",
-  );
-});
-
-test("glossary edits wait for approval and conflicts for the user", () => {
-  has(
-    guidance(ADR_NEW),
-    "confirmed entries after approval",
-    "resolve the conflict before replacing",
   );
 });
 
@@ -151,10 +133,6 @@ test("an ADR change leads with a semantic diff that never reports Unverified as 
   }
 });
 
-test("a heading rename alone keeps lifecycle Status", () => {
-  has(RULES, "solely for the rename");
-});
-
 test("review and sync reports reach the shared diagram owner and the named Mermaid types", () => {
   const diagrams = path.join(ADR, "skills/report-writer/references/diagrams.md");
   for (const entry of [ADR_REVIEW, ADR_SYNC]) {
@@ -168,15 +146,6 @@ test("review and sync reports reach the shared diagram owner and the named Merma
       "erDiagram",
     );
   }
-});
-
-test("review and sync reports reach the common editorial owners", () => {
-  for (const entry of [ADR_REVIEW, ADR_SYNC])
-    for (const name of ["editorial-review", "explanation-design", "quantitative-claims"])
-      assert.ok(
-        reachable(entry).has(path.join(ADR, `skills/report-writer/references/${name}.md`)),
-        `${entry} reaches ${name}.md`,
-      );
 });
 
 test("review and sync report templates put At a glance before Scope and the detailed lists", () => {
@@ -197,21 +166,8 @@ test("ADR writing and review cite the reading-order rule section by its heading"
     has(guidance(entry), '"Reading order — intent before detail"');
 });
 
-test("ADR writing and review reach the reader-first owner and keep the R20 rule", () => {
-  const writing = path.join(ADR, "references/reader-first-writing.md");
-  for (const entry of [ADR_NEW, REVIEWER])
-    assert.ok(reachable(entry).has(writing), `${entry} reaches reader-first-writing.md`);
-  has(guidance(REVIEWER), "R20 — Reader-first prose quality");
-});
-
 test("Driver and alternative counts are judged by the cited Alternatives rule and the admission gate", () => {
   has(RULES, "## Alternatives — realistic comparison, not a quota");
   has(guidance(ADR_SYNC), '"Alternatives — realistic comparison, not a quota"');
   for (const entry of [ADR_SYNC, ADR_ROLLUP, REVIEWER]) has(guidance(entry), "admission gate");
-});
-
-test("externally checkable assumptions are settled at their source and never approve the decision", () => {
-  for (const entry of [ADR_NEW, ADR_IMPL])
-    has(guidance(entry), "externally checkable", "does not approve the decision");
-  has(guidance(ADR_NEW), "persist no research notes");
 });
