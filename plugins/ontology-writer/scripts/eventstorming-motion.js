@@ -120,7 +120,6 @@ const createEventSignals = (
     else refresh();
   });
   document.addEventListener("visibilitychange", refresh);
-  document.addEventListener("ontology-view-change", refresh);
   owner.addEventListener("eventstorming-perspective", refresh);
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;

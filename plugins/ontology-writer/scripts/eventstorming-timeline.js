@@ -203,22 +203,6 @@
       selected = id;
       selectedRoute = null;
       detail.replaceChildren();
-      const structure = document.querySelector('[data-model-tab="structure"]');
-      const destination = original.querySelector('.command a[href^="#"]');
-      if (structure && destination) {
-        const go = document.createElement("button");
-        go.type = "button";
-        go.className = "story-structure-link";
-        go.textContent = ko
-          ? "업무 구조에서 이 단계 보기 ↗"
-          : "See this step in Business structure ↗";
-        go.addEventListener("click", () => {
-          structure.click();
-          // Let the tab restore its scroll first, then use the existing model navigation.
-          requestAnimationFrame(() => destination.click());
-        });
-        detail.append(go);
-      }
       const clone = original.cloneNode(true);
       clone.removeAttribute("id");
       clone.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
@@ -398,7 +382,6 @@
     new ResizeObserver(schedule).observe(world);
     new ResizeObserver(schedule).observe(viewport);
     host.addEventListener("toggle", schedule, true);
-    document.addEventListener("ontology-view-change", schedule);
     host.addEventListener("eventstorming-perspective", schedule);
     host.timeline = {
       camera: () => ({ ...camera }),
