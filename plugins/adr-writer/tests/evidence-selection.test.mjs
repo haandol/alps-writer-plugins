@@ -54,6 +54,21 @@ test("a file name without a directory is not a mention", () => {
   assert.equal(probe.mention, null);
 });
 
+// Generic code lines of a new test (`import path from "node:path";`) appear in
+// execution fixtures, so a file the model is never given must not become a probe.
+test("only shipped plugin content can be carried", () => {
+  assert.deepEqual(
+    changedProbes("HEAD", [
+      "README.md",
+      "docs/development/validation-and-release.md",
+      "plugins/adr-writer/tests/evaluation-cache.test.mjs",
+      "plugins/adr-writer/evals/lib/harness.mjs",
+      "plugins/adr-writer/integration-tests/mermaid.test.mjs",
+    ]),
+    [],
+  );
+});
+
 test("a skill body that points at another skill carries a change to it", () => {
   const [probe] = changedProbes("HEAD", ["plugins/adr-writer/skills/adr-new/SKILL.md"]);
   assert.equal(probe.mention, "adr-new/SKILL.md");

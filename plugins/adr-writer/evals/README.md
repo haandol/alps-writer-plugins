@@ -16,8 +16,10 @@ Word/phrase presence and evaluation-only tail records do not decide behavioral s
 For a regression check after a prompt change, use `bun run eval:llm --live
 --changed main` (or `bun evals/run.mjs --live --changed main`, which hands the
 same suite to it): it runs each affected probe once on the low-cost regression
-model, adds repeats only after a failure, and reuses or rejudges results whose
-fingerprints are unchanged (see
+model, confirms a semantic failure once on Opus (a pass there passes the case and
+is reported as confirmed after the routine failure; `--confirm-model none` repeats
+the routine model instead), repeats only execution and judging errors, and reuses
+or rejudges results whose fingerprints are unchanged (see
 [Repeats and evidence reuse](./skills/README.md#repeats-and-evidence-reuse)).
 The cache lives in the main checkout's `.codex/evals/cache`, shared by every
 linked worktree. The runner below otherwise has no cache: `--only` and `--live`
@@ -79,12 +81,14 @@ A changed scenario selects itself. So does any file its source loads, derived
 from the source rather than listed: a module in its import closure, a seeded
 rule document it embeds with `ruleText("<doc>")`, and the skill or agent text it
 embeds. A rule document the fixture only copies counts once a run reads or
-checks it, which the cache records per run. A shared lint program selects the
-scenarios whose own scorer runs it, and the response contract every prompt is
-wrapped in, or the shared mechanical checks, select every scenario. The eval
-harness itself (the runners, this map, the cache and the fixture tool server)
-selects nothing: it is execution environment, covered by `bun run test` with
-stub agents. ALPS server instructions and profile changes select the
+checks it, which the cache records per run at the granularity it consumed. A
+shared lint program selects the scenarios whose own scorer runs it, and the
+response contract every prompt is wrapped in, or the shared mechanical checks,
+select every scenario. The eval harness itself (the runners, this map, the cache
+and the fixture tool server) selects nothing: it is execution environment,
+covered by `bun run test` with stub agents. The skill runner applies the same
+derived usage to the case modules behind the report, execution and routing
+cases, so a harness file no case source loads selects no case there either. ALPS server instructions and profile changes select the
 ALPS-related scenarios. Shared comprehension-load guidance selects its scoring,
 authoring, handoff, and implementation scenarios in either plugin copy. The two
 comprehension scoring probes include the full shipping rubric, so their default

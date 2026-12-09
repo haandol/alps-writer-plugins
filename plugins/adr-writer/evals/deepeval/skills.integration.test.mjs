@@ -7,6 +7,7 @@ import { main, parseSkillsArgs, REGRESSION_MODEL, selectImpacted } from "../skil
 import { catalog, skillCatalog, checkReferences, PLUGIN } from "../skills/catalog.mjs";
 import { routingCases } from "../skills/catalog.mjs";
 import { comparePairs } from "../skills/metrics.mjs";
+import { limiter } from "../lib/run-pool.mjs";
 import { makeTools } from "../regression/workspace.mjs";
 import { executionOutcome } from "../lib/execution-checks.mjs";
 import { toolServerOptions } from "../regression/tool-config.mjs";
@@ -146,7 +147,7 @@ test("five-repeat preparation groups outcomes without dropping native trial reco
   assert.ok(existsSync(result.html));
 });
 
-test("a payment fixture edit selects exactly its consumers and a shared change still selects all", async () => {
+test("a payment fixture edit selects exactly its consumers and a shared module its importers", async () => {
   const all = await catalog();
   const { loadScenarios } = await import("../run.mjs");
   const scenarios = await loadScenarios();
@@ -168,10 +169,46 @@ test("a payment fixture edit selects exactly its consumers and a shared change s
       .sort(),
     expected,
   );
+  const harness = selectImpacted(all, ["plugins/adr-writer/evals/lib/harness.mjs"]);
+  assert.ok(expected.every((id) => harness.some((item) => item.id === id)));
   assert.equal(
     selectImpacted(all, [fixture, "plugins/adr-writer/evals/lib/harness.mjs"]).length,
-    all.length,
+    harness.length,
   );
+  assert.ok(!harness.some((item) => item.type === "routing"), "routing never imports the harness");
+});
+
+test("a case's first run finishes before its repeats start, so they can read its prompt cache", async () => {
+  const item = routingCases.find((item) => item.required.length === 0);
+  const events = [];
+  await main(["--live", "--suite", "routing", "--runs", "3", "--jobs", "3", "--out", temp()], {
+    cases: [item],
+    target: async ({ cwd }) => {
+      const repeat = cwd.split("-").at(-1);
+      events.push(`start ${repeat}`);
+      await new Promise((resolve) => setImmediate(resolve));
+      events.push(`end ${repeat}`);
+      return { structured: { selected: [] }, text: '{"selected":[]}', models: ["target-stub"] };
+    },
+    judge: noCall,
+  });
+  assert.deepEqual(events.slice(0, 2), ["start 1", "end 1"]);
+  assert.deepEqual(events.slice(2, 4).sort(), ["start 2", "start 3"]);
+});
+
+test("a `first` task runs ahead of tasks already waiting", async () => {
+  const limit = limiter(1);
+  const order = [];
+  const work = (name) => async () => {
+    order.push(name);
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  await Promise.all([
+    limit(work("running")),
+    limit(work("queued")),
+    limit(work("repeat"), { first: true }),
+  ]);
+  assert.deepEqual(order, ["running", "repeat", "queued"]);
 });
 
 test("one case fills the requested workers while each repeat keeps its own results and failures", async () => {
@@ -252,6 +289,39 @@ test("unified CLI rejects ambiguous live intent and undefined comparison conditi
   assert.throws(() => parseSkillsArgs(["--runs", "2", "--confirm"]), /--confirm/);
   assert.throws(() => parseSkillsArgs(["--runs", "0"]), /auto or a positive integer/);
   assert.equal(parseSkillsArgs(["--compare", "both", "--baseline", "HEAD"]).compare, "both");
+});
+
+test("repeats of a probe send byte-identical prompts unless the task itself names its fixture", async () => {
+  const probe = (id, build) => ({
+    id,
+    type: "classification",
+    title: id,
+    semanticObligations: [{ id: "scope", text: "Answer the request." }],
+    build,
+    score: noCall,
+  });
+  const result = await main(
+    ["--prepare", "--suite", "classification", "--runs", "2", "--out", temp()],
+    {
+      cases: [
+        probe("review-catches-cache-plain", () => "Classify the request."),
+        probe("review-catches-cache-path", (root) => `Review the ADRs in ${root}.`),
+      ],
+      target: noCall,
+      judge: noCall,
+      isNew: () => false,
+    },
+  );
+  const sent = (id, repeat) =>
+    JSON.parse(
+      readFileSync(path.join(result.output, `runs/${id}-candidate-${repeat}/input.json`), "utf8"),
+    ).prompt;
+  assert.equal(sent("review-catches-cache-plain", 1), sent("review-catches-cache-plain", 2));
+  assert.ok(!sent("review-catches-cache-plain", 1).includes(result.output));
+  // A task that names its absolute fixture path keeps the mapping to relative tool paths.
+  const named = sent("review-catches-cache-path", 1);
+  const root = path.join(result.output, "runs/review-catches-cache-path-candidate-1/workspace");
+  assert.ok(named.includes(`Fixture root ${root}; use relative paths`));
 });
 
 test("a broad review filter cannot opt into a separate real repository", async () => {
@@ -422,7 +492,10 @@ test("shared instruction changes select the appropriate suites and metadata come
     ),
   );
   assert.equal(selectImpacted(all, ["README.md"]).length, 0);
-  assert.equal(selectImpacted(all, ["shared/report-writer/SKILL.md"]).length, all.length);
+  assert.deepEqual(
+    selectImpacted(all, ["shared/report-writer/SKILL.md"]).map((c) => c.id),
+    all.filter((c) => c.skill === "report-writer" || c.type === "execution").map((c) => c.id),
+  );
   for (const e of skillCatalog()) assert.ok(readFileSync(e.file, "utf8").includes(e.description));
   assert.throws(
     () => checkReferences("${CLAUDE_PLUGIN_ROOT}/references/missing.md", PLUGIN),

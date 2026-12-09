@@ -64,6 +64,7 @@ export async function makeJudge({
   obligations,
   sources,
   reportEvaluation,
+  cachePrefixes = [],
 }) {
   if (!["bedrock", "claude"].includes(provider)) throw new Error("Unknown judge provider");
   const selectedModel = model ?? (provider === "bedrock" ? BEDROCK_DEFAULTS.model : undefined);
@@ -83,8 +84,14 @@ export async function makeJudge({
     supportsLogProbs() {
       return false;
     }
-    async generate(prompt, schema, repairUsed = false) {
+    async generate(prompt, schema, repairUsed = false, reusable = cachePrefixes) {
       this.judgment = null;
+      // A cache point ends each reusable prefix: the shared instructions, then the
+      // case's task and original files, which its repeats and variants repeat verbatim.
+      const cacheBreaks = reusable.flatMap((text) => {
+        const at = text ? prompt.indexOf(text) : -1;
+        return at < 0 ? [] : [at + text.length];
+      });
       // Both adapters receive draft-7. Bedrock receives it as a JSON instruction;
       // Zod validates the answer locally, without claiming native constrained decoding.
       const transportSchema = schema ? z.toJSONSchema(schema, { target: "draft-7" }) : undefined;
@@ -102,6 +109,7 @@ export async function makeJudge({
         profile,
         region,
         timeoutMs,
+        cacheBreaks,
         ...(schema ? { schema: transportSchema } : {}),
       });
       await onCall(response);
@@ -135,7 +143,8 @@ export async function makeJudge({
             "Fix unsupported source IDs and quotations. Use short exact substrings, including Markdown punctuation. " +
             "Do not change a verdict merely to pass validation; retain FAIL or UNVERIFIED when warranted.";
           if (retryPrompt.length > 240_000) throw error;
-          const repaired = await this.generate(retryPrompt, schema, true);
+          // The repair repeats the whole first prompt, so it can read all of it from the cache.
+          const repaired = await this.generate(retryPrompt, schema, true, [...reusable, prompt]);
           return {
             ...repaired,
             cost:
@@ -182,6 +191,10 @@ export async function evaluateEvidence({
   if (Object.values(inputs).reduce((sum, text) => sum + text.length, 0) > 240_000) {
     throw new Error("DeepEval evidence exceeds context budget; nothing was silently truncated");
   }
+  const evaluationSteps = [
+    ...EVALUATION_STEPS,
+    ...(item.reportEvaluation ? REPORT_JUDGING_STEPS : []),
+  ];
   const judge = await makeJudge({
     cwd,
     model,
@@ -191,6 +204,8 @@ export async function evaluateEvidence({
     timeoutMs,
     invoke,
     onCall,
+    // GEval writes the fixed steps, then INPUT, then the run's output and obligations.
+    cachePrefixes: [evaluationSteps.at(-1), inputs.input],
     obligations: item.obligations,
     sources: {
       ...evidenceSources(reportJudgingEvidence(item, evidence)),
@@ -200,7 +215,7 @@ export async function evaluateEvidence({
   });
   const metric = new GEval({
     name: item.type === "classification" ? "Skill response contract" : "ADR operation contract",
-    evaluationSteps: [...EVALUATION_STEPS, ...(item.reportEvaluation ? REPORT_JUDGING_STEPS : [])],
+    evaluationSteps,
     evaluationParams: [
       SingleTurnParams.INPUT,
       SingleTurnParams.ACTUAL_OUTPUT,

@@ -64,8 +64,9 @@ bun run eval:llm --prepare --changed main   # also prints the evidence plan
 A case whose ID is not a string literal at the comparison base (`--changed`,
 else the default branch) runs twice, as does every case with `--confirm`; use
 `--confirm` when the change alters a durable state or contract-ownership
-classification. A failed, erroneous or unscored case gains repeats up to three,
-and the report gives the rate. `--runs N` fixes N fresh repeats for defect
+classification. A semantic failure on the routine model is confirmed once on Opus
+instead of repeated: a pass there passes the case (see below). An execution or
+judging error gains repeats up to three. `--runs N` fixes N fresh repeats for defect
 reproduction and never reuses. Comparisons need `--runs N` and default to three.
 
 Live results are cached under `.codex/evals/cache` (override with
@@ -81,13 +82,26 @@ fingerprints with the cache:
   runs consumed keeps them; editing one that any of them consumed makes the
   whole case stale, so the remaining runs cannot stand in as a biased sample.
 - **Scoring**: the obligations (routing: required and allowed skills), the
-  case's own scoring code with its local helpers, and the shared checks
-  including the plugin lint they run.
+  case's own scoring code with its local helpers, the shared checks
+  including the plugin lint they run, and for a semantically judged case the
+  judge's evaluation steps, evidence input and judgment validation
+  (`JUDGE_PROGRAMS`), so editing them rejudges stored evidence without the
+  target. The judge's model, provider and transport are recorded, not keys.
 
 A rule document the fixture copied unchanged from the plugin templates counts
-only when a run reads, searches or checks it; editing a template then re-runs
-just those cases. A copy the scenario changed (an old stamp, a legacy layout)
-keeps its own content in the fingerprint.
+only when a run reads, searches or checks it, and only as far as it consumed it:
+a whole-file read, the lines (with numbers) a search matched, the sections and
+table of contents `rule-sections` printed, the stamp, headings and fences the
+structure lint reads, or the lines that cite the ids a rollup citation scan was
+given. The invariant scan, prerequisite, list and resolve commands, the Status
+transition and a fixture's policy suite read no rule-document content
+(`tests/evaluation-cache-rule-reads.integration.test.mjs` holds the shipped
+checkers to this). Editing one template section then re-runs only the cases
+whose runs saw it. Results cached before this granularity recorded one value for
+every rule document; when it changes, the run's stored tool requests and the
+template revision it ran under, found in Git history, are compared the same way,
+and the entry stays stale when either is missing. A copy the scenario changed (an
+old stamp, a legacy layout) keeps its own content in the fingerprint.
 
 Routine `--runs auto` regression targets the current lower-cost Sonnet unless
 `--model` is given: `sonnet`, or `us.anthropic.claude-sonnet-5-5` on Amazon
@@ -97,14 +111,32 @@ target model is recorded, not a reuse key, so rerun another model's results with
 `--runs N`. `--release` runs the user's default model fresh, without reuse, for the
 release check.
 
-Two options keep a routine pass from spending on evidence it cannot use. With
-`--confirm-model <model>` (for example `us.anthropic.claude-opus-5-5`), a semantic
-failure on the routine model is confirmed once on that model instead of repeated on
-the routine model; execution and judging errors still repeat, and the confirmation
-run is labelled in the results. Under `--changed`, a response or routing case with
-no evidence that only the wide shared-file rule selected is deferred — its prompt
-carries no changed hunk — and listed as `selection.deferred`; `--no-defer` runs it.
-Fixture-tool changes reach every case. The run ends with a spend line: the known
+Passing on Opus is enough for routine regression. A semantic failure on the
+routine model is confirmed once on `--confirm-model` (default `opus`, or
+`us.anthropic.claude-opus-5-5` on Amazon Bedrock without
+`ANTHROPIC_DEFAULT_OPUS_MODEL`; `ADR_EVAL_CONFIRM_MODEL` overrides) instead of
+repeated on the routine model. A pass there makes the case's regression result a
+pass, shown as confirmed after the routine failure: the `Regression:` line, the
+case and the HTML summary name it, and both runs stay in the results.
+`--confirm-model none` opts out and repeats the routine model up to three times.
+Execution and judging errors still repeat on the routine model, except a timeout
+or judge evidence over budget; an error that turns into a semantic failure is
+then confirmed. A named `--model`, `--release` and `--runs N` get no default
+confirmation. A confirmation that ends in a repeatable error is tried again up to
+three times; if none is judged, the case's regression result is an error, not a
+semantic failure. A cached confirmation is reused with its routine failure only
+while the same confirmation model is active, and never stands in for a routine run.
+
+`--changed` selects by what each case loads: its own source and the files that
+source imports or embeds, as `impact-map.mjs` derives them for scenarios and the
+report, execution and routing case modules alike, plus the specific impact rules,
+the shipped skill bodies a routing or execution case is given and the fixture
+tools every run gets. Eval harness code no case loads selects nothing; its effect
+on a case with evidence shows as changed fingerprints. Broad rules (the shared
+response contract and mechanical checks, and plugin files an execution run might
+read through its tools) also select, but a case they alone selected that has no
+evidence and carries no changed hunk is deferred and listed as
+`selection.deferred`; `--no-defer` runs it. The run ends with a spend line: the known
 target cost and the judge's token totals, priced only when `ADR_EVAL_JUDGE_PRICE`
 gives `input,output,cacheWrite,cacheRead` USD per million tokens. The judge reads the user task, replies, original and changed
 files and tool records; shipped guidance embedded in a prompt reaches it only as

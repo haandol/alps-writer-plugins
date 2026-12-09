@@ -46,6 +46,50 @@ test("reuse keys are content: the target model, client and judge are not part of
   );
 });
 
+test("the semantic judge's steps, input and validation are scoring content; harness code is not", async () => {
+  const { scoringFingerprint } = await import("../evals/lib/evaluation-cache.mjs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-scoring-"));
+  try {
+    const judged = [
+      { type: "classification", semanticObligations: [{ id: "a", text: "keep" }] },
+      { type: "execution", obligations: [{ id: "a", text: "keep" }] },
+    ];
+    const routing = { type: "routing", required: ["x"], allowed: ["x"] };
+    const fingerprints = () =>
+      [...judged, routing].map((item) => scoringFingerprint({ item, root }));
+    const write = (file, text) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    };
+    for (const file of [
+      "evals/deepeval/engine.mjs",
+      "evals/deepeval/input.mjs",
+      "evals/regression/judge.mjs",
+      "evals/skills/report-evaluation.mjs",
+    ]) {
+      const before = fingerprints();
+      write(file, `// ${file} v${Math.random()}`);
+      const after = fingerprints();
+      for (const i of [0, 1]) assert.notEqual(after[i], before[i], `${file} rejudges`);
+      assert.equal(after[2], before[2], `${file}: routing has no semantic judge`);
+    }
+    // Harness and judge transport code shape neither the judgment nor the scoring rules.
+    for (const file of [
+      "evals/lib/run-pool.mjs",
+      "evals/lib/evaluation-cache.mjs",
+      "evals/skills/run.mjs",
+      "evals/deepeval/bedrock.mjs",
+      "evals/regression/claude.mjs",
+    ]) {
+      const before = fingerprints();
+      write(file, "// edited");
+      assert.deepEqual(fingerprints(), before, `${file} rejudges nothing`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("only plugin files a run consumed decide whether its evidence is still current", () => {
   const plugin = mkdtempSync(path.join(tmpdir(), "eval-deps-"));
   try {
@@ -86,11 +130,15 @@ test("only plugin files a run consumed decide whether its evidence is still curr
       [{ kind: "request", tool: "run_check", arguments: { kind: "structure" } }],
       context,
     );
-    // A structure check depends on the lint and the invariant script it runs, not on every checker.
+    // A structure check depends on the lint and the invariant script it runs, not on every
+    // checker, and on the outline of each seeded rule document the lint reads.
     assert.deepEqual(Object.keys(checked).sort(), [
       "program:scripts/adr-invariants.sh",
       "program:scripts/adr-structure-lint.mjs",
-      "template:*",
+      "template-outline:README.md",
+      "template-outline:authoring-rules.md",
+      "template-outline:concepts.md",
+      "template-outline:structure.md",
     ]);
     writeFileSync(path.join(plugin, "scripts/adr-impl-review-report.mjs"), "// edited");
     assert.equal(dependenciesMatch(checked, context), true, "a script no check runs is no input");
@@ -235,6 +283,160 @@ test("a seeded rule document is a template input only when the run reads it", as
     assert.deepEqual(recordDependencies([], context), {}, "an unread copy is no dependency");
   } finally {
     rmSync(root, { recursive: true, force: true });
+    rmSync(plugin, { recursive: true, force: true });
+  }
+});
+
+const RULES = `<!-- adr-writer:rules-version 0.1.0 -->
+# Rules
+
+## Conventions
+
+Name files NNNN-title.md.
+
+## Prose style
+
+Write short sentences.
+
+## Checklist
+
+- run the admission gate check
+`;
+
+/** A plugin root whose authoring-rules template is RULES; `edit` rewrites it from RULES. */
+function rulesPlugin() {
+  const plugin = mkdtempSync(path.join(tmpdir(), "eval-rule-reads-"));
+  mkdirSync(path.join(plugin, "templates/adr"), { recursive: true });
+  const file = path.join(plugin, "templates/adr/authoring-rules.md");
+  writeFileSync(file, RULES);
+  return { plugin, edit: (change) => writeFileSync(file, change(RULES)) };
+}
+
+const sectionsRequest = (args) => ({
+  kind: "request",
+  tool: "run_check",
+  arguments: { kind: "rule-sections", ...args },
+});
+
+test("a rule-document dependency covers only the sections, lines and outline a request saw", () => {
+  const { plugin, edit } = rulesPlugin();
+  try {
+    const context = { pluginRoot: plugin };
+    const deps = recordDependencies(
+      [
+        sectionsRequest({ sections: "authoring-rules.md#Conventions" }),
+        { kind: "request", tool: "search", arguments: { text: "Admission Gate" } },
+        { kind: "request", tool: "run_check", arguments: { kind: "structure" } },
+      ],
+      context,
+    );
+    const key = (prefix) => Object.keys(deps).find((k) => k.startsWith(prefix));
+    const current = (prefix) => dependenciesMatch({ [key(prefix)]: deps[key(prefix)] }, context);
+    assert.ok(!("template:*" in deps), "no request depends on every rule document");
+    assert.equal(dependenciesMatch(deps, context), true);
+
+    edit((text) => text.replace("Write short sentences.", "Write short, active sentences."));
+    assert.equal(dependenciesMatch(deps, context), true, "an unread section keeps every run");
+
+    edit((text) => text.replace("rules-version 0.1.0", "rules-version 0.2.0"));
+    assert.equal(dependenciesMatch(deps, context), true, "a release stamp is not rule content");
+
+    edit((text) => text.replace("Name files", "Always name files"));
+    assert.equal(current("template-sections:"), false, "the printed section changed");
+    assert.equal(current("template-search:"), true);
+    assert.equal(current("template-outline:authoring-rules.md"), true);
+
+    edit((text) => `${text}\n## A new rule\n\nText.\n`);
+    assert.equal(current("template-sections:"), false, "its table of contents changed");
+    assert.equal(current("template-outline:authoring-rules.md"), false, "the lint sees headings");
+    assert.equal(current("template-search:"), true, "the matched lines and numbers stand");
+
+    edit((text) => text.replace("run the admission gate check", "apply the admission gate"));
+    assert.equal(current("template-search:"), false, "a matched line changed");
+    edit((text) => `\n${text}`);
+    assert.equal(current("template-search:"), false, "the reported line numbers moved");
+  } finally {
+    rmSync(plugin, { recursive: true, force: true });
+  }
+});
+
+test("a section printed only as a skip marker is no dependency on its text", () => {
+  const { plugin, edit } = rulesPlugin();
+  try {
+    const context = { pluginRoot: plugin };
+    const deps = recordDependencies(
+      [
+        sectionsRequest({
+          sections: "authoring-rules.md#Conventions\nauthoring-rules.md#Checklist",
+          skip: "authoring-rules.md#Conventions",
+        }),
+      ],
+      context,
+    );
+    edit((text) => text.replace("Name files", "Always name files"));
+    assert.equal(dependenciesMatch(deps, context), true);
+    edit((text) => text.replace("run the admission", "always run the admission"));
+    assert.equal(dependenciesMatch(deps, context), false, "the section it printed changed");
+  } finally {
+    rmSync(plugin, { recursive: true, force: true });
+  }
+});
+
+test("an earlier coarse rule-document dependency is refined from its stored requests", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const { legacyTemplatesCurrent, templateSetValue } =
+    await import("../evals/lib/evaluation-cache.mjs");
+  const { STAMPED_RULE_DOCS } = await import("../scripts/adr-lint-lib.mjs");
+  const repo = path.resolve(PLUGIN, "../..");
+  const show = (file) =>
+    spawnSync("git", ["show", `HEAD:plugins/adr-writer/${file}`], {
+      cwd: repo,
+      encoding: "utf8",
+      maxBuffer: 1 << 26,
+    }).stdout;
+  // The templates a run at HEAD saw, recorded the way the earlier format did.
+  const texts = STAMPED_RULE_DOCS.map((name) => show(`templates/adr/${name}`));
+  const version = JSON.parse(show(".claude-plugin/plugin.json")).version;
+  const entry = {
+    id: "e",
+    caseId: "x",
+    dependencies: { "template:*": templateSetValue(texts, version) },
+  };
+  const cache = { events: () => [sectionsRequest({ sections: "authoring-rules.md#Conventions" })] };
+  const plugin = mkdtempSync(path.join(tmpdir(), "eval-legacy-"));
+  try {
+    mkdirSync(path.join(plugin, "templates/adr"), { recursive: true });
+    const write = (name, text) => writeFileSync(path.join(plugin, "templates/adr", name), text);
+    STAMPED_RULE_DOCS.forEach((name, index) => write(name, texts[index]));
+    const rules = texts[STAMPED_RULE_DOCS.indexOf("authoring-rules.md")];
+    const context = { pluginRoot: plugin };
+    const unread = rules.replace(/^## Prose style.*$/m, "$&\n\nOne more sentence.");
+    assert.notEqual(unread, rules);
+    write("authoring-rules.md", unread);
+    assert.equal(dependenciesMatch(entry.dependencies, context), false, "the coarse value moved");
+    assert.equal(
+      legacyTemplatesCurrent(cache, entry, context),
+      true,
+      "an edit to a section the run never printed keeps it current",
+    );
+    assert.equal(legacyTemplatesCurrent({ events: () => null }, entry, context), false);
+    assert.equal(
+      legacyTemplatesCurrent(
+        { events: () => [{ kind: "request", tool: "run_check", arguments: { kind: "other" } }] },
+        entry,
+        context,
+      ),
+      false,
+      "a request still modelled as reading every rule document keeps it stale",
+    );
+    assert.equal(
+      legacyTemplatesCurrent(cache, { ...entry, dependencies: { "template:*": "x" } }, context),
+      false,
+      "without the revision it ran under the entry stays stale",
+    );
+    write("authoring-rules.md", rules.replace("## Conventions\n", "## Conventions\n\nEdited.\n"));
+    assert.equal(legacyTemplatesCurrent(cache, entry, context), false, "its printed section moved");
+  } finally {
     rmSync(plugin, { recursive: true, force: true });
   }
 });

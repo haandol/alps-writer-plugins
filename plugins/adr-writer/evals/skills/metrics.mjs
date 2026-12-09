@@ -23,17 +23,43 @@ export function summarize(runs) {
     elapsedMs: runs.reduce((n, r) => n + (r.elapsedMs ?? 0), 0),
     knownCostUSD: runs.flatMap((r) => r.calls ?? []).reduce((n, c) => n + (c.costUSD ?? 0), 0),
     unpricedCalls: runs.flatMap((r) => r.calls ?? []).filter((c) => c.costUSD == null).length,
+    target: stageTokens(runs, "target"),
     judge: judgeUsage(runs),
   };
 }
 
 /**
- * Judge token use across runs. The provider reports no price for the judge, so its
- * cost is estimated only from `ADR_EVAL_JUDGE_PRICE` — USD per million tokens as
- * "input,output,cacheWrite,cacheRead" — and is otherwise null, never zero.
+ * One case's regression result under the automatic policy. A semantic failure on
+ * the routine model is settled by its confirmation run: a pass there passes the
+ * case, marked as confirmed after the routine failure, and every run stays in
+ * the results. Without a confirmation, one failure is not outweighed by passes.
+ * An error is no judgment: it decides the case only when nothing was scored, and
+ * a confirmation that never scored leaves the routine failure unconfirmed (ERROR).
  */
-export function judgeUsage(runs, price = process.env.ADR_EVAL_JUDGE_PRICE) {
-  const calls = runs.flatMap((r) => r.calls ?? []).filter((c) => c.stage === "judge");
+export function regressionOutcome(runs) {
+  const routine = runs.filter((r) => !r.confirmation);
+  const confirmation = runs.filter((r) => r.confirmation);
+  const has = (list, verdict) => list.some((r) => r.verdict === verdict);
+  if (has(routine, "NOT_PROVEN")) {
+    if (!confirmation.length) return { verdict: "NOT_PROVEN", confirmation: null };
+    const model = confirmation[0].confirmation;
+    if (has(confirmation, "PASS"))
+      return { verdict: "PASS", confirmation: model, confirmedAfterFailure: true };
+    const scored = has(confirmation, "NOT_PROVEN");
+    return {
+      verdict: scored ? "NOT_PROVEN" : "ERROR",
+      confirmation: model,
+      confirmationVerdict: scored ? "NOT_PROVEN" : "ERROR",
+    };
+  }
+  for (const verdict of ["PASS", "ERROR"])
+    if (has(routine, verdict)) return { verdict, confirmation: null };
+  return { verdict: "NOT_RUN", confirmation: null };
+}
+
+/** Token use of one call stage, in Bedrock Converse or Anthropic usage fields. */
+export function stageTokens(runs, stage) {
+  const calls = runs.flatMap((r) => r.calls ?? []).filter((c) => c.stage === stage);
   const sum = (keys) =>
     calls.reduce((n, c) => n + keys.reduce((m, k) => m + (Number(c.usage?.[k]) || 0), 0), 0);
   const tokens = {
@@ -44,6 +70,16 @@ export function judgeUsage(runs, price = process.env.ADR_EVAL_JUDGE_PRICE) {
     cacheRead: sum(["cacheReadInputTokens", "cache_read_input_tokens"]),
   };
   tokens.total = tokens.input + tokens.output + tokens.cacheWrite + tokens.cacheRead;
+  return tokens;
+}
+
+/**
+ * Judge token use across runs. The provider reports no price for the judge, so its
+ * cost is estimated only from `ADR_EVAL_JUDGE_PRICE` — USD per million tokens as
+ * "input,output,cacheWrite,cacheRead" — and is otherwise null, never zero.
+ */
+export function judgeUsage(runs, price = process.env.ADR_EVAL_JUDGE_PRICE) {
+  const tokens = stageTokens(runs, "judge");
   const rates = String(price ?? "")
     .split(",")
     .map(Number);

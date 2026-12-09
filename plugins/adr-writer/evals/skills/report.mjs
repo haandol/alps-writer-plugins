@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync } from "node
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { renderHtml } from "../../skills/report-writer/scripts/render-report.mjs";
-import { summarize, summarizeRouting, comparePairs } from "./metrics.mjs";
+import { comparePairs, regressionOutcome, summarize, summarizeRouting } from "./metrics.mjs";
 import { sha, confined } from "../regression/workspace.mjs";
 import { summarizeReportAxes } from "./report-evaluation.mjs";
 
@@ -449,12 +449,46 @@ function summaryText(runs, { includeResources = true } = {}) {
   const counts = `요청 ${s.requested}회 · 채점 완료 ${s.scored}회 · 충족 ${s.passed}회 · 미충족·미검증 ${s.notProven}회 · 오류 ${s.errors}회 · 미실행 ${s.notRun}회.${origin} 채점 완료 중 충족률 ${rate(s.successRate)}.`;
   if (!includeResources) return counts;
   const judge = s.judge.calls
-    ? ` 판정 호출 ${s.judge.calls}회 · 토큰 ${s.judge.total}(cache 쓰기 ${s.judge.cacheWrite} · 출력 ${s.judge.output})` +
+    ? ` 판정 호출 ${s.judge.calls}회 · 토큰 ${s.judge.total}(cache 읽기 ${s.judge.cacheRead} · cache 쓰기 ${s.judge.cacheWrite} · 출력 ${s.judge.output})` +
       (s.judge.estimatedUSD === null
         ? "."
         : ` · 추정 비용 $${s.judge.estimatedUSD.toFixed(4)}(ADR_EVAL_JUDGE_PRICE 기준).`)
     : "";
   return `${counts} 알려진 비용 $${s.knownCostUSD.toFixed(4)}, 금액 미측정 호출 ${s.unpricedCalls}회.${judge} 누적 실행 시간 ${(s.elapsedMs / 1000).toFixed(1)}초.`;
+}
+
+/** A live automatic run's per-case regression result, with a confirmation named as such. */
+function outcomeText(report, runs) {
+  if (report.repeatPolicy !== "auto" || report.mode !== "LIVE") return null;
+  const outcome = regressionOutcome(runs);
+  if (outcome.confirmedAfterFailure)
+    return `회귀 결과: 충족(확인 실행). 회귀 모델 실행은 미충족·미검증이었고 ${outcome.confirmation} 확인 실행에서 충족해 사례를 충족으로 판정했습니다. 두 실행의 판정은 아래와 원본 결과에 모두 남아 있습니다.`;
+  if (outcome.confirmation)
+    return outcome.confirmationVerdict === "ERROR"
+      ? `회귀 결과: 오류(확인 미완료). 회귀 모델 실행은 미충족·미검증이었지만 ${outcome.confirmation} 확인 실행이 오류로 끝나 판정하지 못했습니다.`
+      : `회귀 결과: 미충족·미검증. 회귀 모델 실패 후 ${outcome.confirmation} 확인 실행도 충족하지 못했습니다.`;
+  return `회귀 결과: ${statuses[outcome.verdict]}.`;
+}
+
+/** Count per-case regression results and name the cases a confirmation run passed. */
+function outcomeSummary(report) {
+  if (report.repeatPolicy !== "auto" || report.mode !== "LIVE") return [];
+  const outcomes = report.cases.map((item) => [
+    item.id,
+    regressionOutcome(report.runs.filter((r) => r.caseId === item.id)),
+  ]);
+  const count = (verdict) => outcomes.filter(([, o]) => o.verdict === verdict).length;
+  const confirmed = outcomes.filter(([, o]) => o.confirmedAfterFailure);
+  return [
+    `사례별 회귀 결과: 충족 ${count("PASS")}개` +
+      (confirmed.length
+        ? `(그중 회귀 모델 실패 후 확인 실행에서 충족 ${confirmed.length}개: ${confirmed.map(([id, o]) => `${id} — ${o.confirmation}`).join(", ")})`
+        : "") +
+      `, 미충족·미검증 ${count("NOT_PROVEN")}개, 오류 ${count("ERROR")}개, 미실행 ${count("NOT_RUN")}개.` +
+      (report.confirmModel
+        ? ` 회귀 모델의 의미 실패는 ${report.confirmModel}에서 한 번 확인하며, 그 실행이 충족하면 사례를 충족으로 봅니다.`
+        : ""),
+  ];
 }
 
 /** Name reused, rejudged, executed and omitted cases separately, with the clients that produced them. */
@@ -652,6 +686,7 @@ export function saveSkillsReport(
         expanded: true,
         paragraphs: [
           summaryText(runs),
+          ...[outcomeText(report, runs)].filter(Boolean),
           ...summarizeReportAxes(item, runs).map(
             ({ label, counts }) =>
               `${label}: 통과 ${counts.PASS}회, 위반 ${counts.FAIL}회, 미검증 ${counts.UNVERIFIED}회, 평가 오류 ${counts.ERROR}회, 미실행 ${counts.NOT_RUN}회, 세부 판정 기록 없음 ${counts.MISSING}회.`,
@@ -692,7 +727,8 @@ export function saveSkillsReport(
     scope: "원본 결과의 재현과 한계",
     preview: "반복 횟수와 모델·실행 조건을 확인해 비교 가능한 결과를 구분한다.",
     paragraphs: [
-      `평가 시각 ${report.generatedAt}. 선택 ${JSON.stringify(report.selection)}. ${report.repeatPolicy === "auto" ? `반복 자동: 기본 1회(새 사례·확정 확인 2회), 실패·오류 시 최대 ${report.autoMaxRuns ?? 3}회까지 새로 실행. 실패가 알려졌거나 채점이 바뀌면 행동 지문이 같은 저장 결과를 모두 표본에 남김` : `반복 ${report.runsPerCase}회`}. ${summaryText(report.runs)}`,
+      `평가 시각 ${report.generatedAt}. 선택 ${JSON.stringify(report.selection)}. ${report.repeatPolicy === "auto" ? `반복 자동: 기본 1회(새 사례·확정 확인 2회), ${report.confirmModel ? `의미 실패는 ${report.confirmModel}에서 한 번 확인하고 실행·채점 오류는` : "실패·오류 시"} 최대 ${report.autoMaxRuns ?? 3}회까지 새로 실행. 실패가 알려졌거나 채점이 바뀌면 행동 지문이 같은 저장 결과를 모두 표본에 남김` : `반복 ${report.runsPerCase}회`}. ${summaryText(report.runs)}`,
+      ...outcomeSummary(report),
       ...originNames(report),
       ...(report.sourceReport
         ? [
@@ -728,6 +764,7 @@ export function saveSkillsReport(
           ]
         : []),
       summaryText(report.runs, { includeResources: false }),
+      ...outcomeSummary(report),
       "결과는 선택한 사례와 실행 조건에 한정된다. 실제 클라이언트의 설치와 자동 호출은 별도 검증 대상이다.",
     ],
     overview: {

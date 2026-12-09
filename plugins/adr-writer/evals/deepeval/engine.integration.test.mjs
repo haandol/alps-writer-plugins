@@ -83,9 +83,41 @@ test("real DeepEval GEval/evaluate owns the strict metric; CLI is only the model
   assert.equal(process.env.CONFIDENT_TRACING_ENABLED, "false");
 });
 
+test("judge prompts mark the shared instructions and the case input as cacheable prefixes", async () => {
+  const requests = [];
+  const judgeOnce = (judged, judgedEvidence) =>
+    evaluateEvidence({
+      item: judged,
+      evidence: judgedEvidence,
+      name: "cache-prefix",
+      cwd: folder(),
+      invoke: async (request) => {
+        requests.push(request);
+        return { structured: judgmentOutput(0, "근거가 부족해 계약을 확인할 수 없습니다.") };
+      },
+    });
+  const other = cases.find((c) => c.id === "sync-encbird-forward-only-drift");
+  await judgeOnce(item, evidence);
+  await judgeOnce(item, { ...evidence, replies: ["다른 반복의 다른 답변이다."] });
+  await judgeOnce(other, { ...evidence, before: other.build(), after: other.build() });
+  const [first, repeat, sibling] = requests;
+  for (const request of requests) assert.equal(request.cacheBreaks.length, 2);
+  const prefix = (request, index) => request.prompt.slice(0, request.cacheBreaks[index]);
+  // Every case shares the instructions up to the last evaluation step.
+  assert.ok(prefix(first, 0).endsWith(EVALUATION_STEPS.at(-1)));
+  assert.equal(prefix(sibling, 0), prefix(first, 0));
+  // Repeats share the task and original files; the reply and obligations follow them.
+  assert.ok(prefix(first, 1).endsWith(deepEvalInput(item, evidence).input));
+  assert.equal(prefix(repeat, 1), prefix(first, 1));
+  assert.ok(!prefix(first, 1).includes(evidence.replies[0]));
+  assert.ok(!prefix(first, 1).includes(item.obligations[0].text));
+  assert.notEqual(prefix(sibling, 1), prefix(first, 1));
+});
+
 test("unsupported citations get one repair with unchanged evidence and never an automatic PASS", async () => {
   for (const repairValid of [true, false]) {
     let calls = 0;
+    let firstPrompt;
     const seen = [];
     const result = await evaluateEvidence({
       item,
@@ -93,9 +125,13 @@ test("unsupported citations get one repair with unchanged evidence and never an 
       name: "citation-repair-" + repairValid,
       cwd: folder(),
       onCall: (response) => seen.push(response),
-      invoke: async ({ prompt }) => {
+      invoke: async ({ prompt, cacheBreaks }) => {
         calls++;
+        if (calls === 1) firstPrompt = prompt;
         if (calls === 2) {
+          // The repair can read the whole first prompt from the cache.
+          assert.ok(prompt.startsWith(firstPrompt));
+          assert.equal(cacheBreaks.at(-1), firstPrompt.length);
           assert.match(prompt, /Citation validation failed/);
           assert.ok(prompt.includes(evidence.replies[0]));
           assert.ok(prompt.includes(item.obligations[0].text));

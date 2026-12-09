@@ -3,29 +3,88 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../skills/catalog.mjs";
-import { parseSkillsArgs, regressionModel, selectImpacted } from "../skills/run.mjs";
+import { confirmModel, parseSkillsArgs, regressionModel, selectImpacted } from "../skills/run.mjs";
 
-test("the narrow view keeps what a change reaches by name and drops wide shared-file rules", async () => {
+test("change selection follows what each case loads; broad rules only widen it", async () => {
   const all = await catalog();
-  const byType = (cases, type) => cases.filter((c) => c.type === type).length;
+  const ids = (cases) => cases.map((c) => c.id).sort();
+  const of = (test) => ids(all.filter(test));
+  const evals = (file) => `plugins/adr-writer/evals/${file}`;
+  // Harness code no case's prompt, fixture or scoring loads selects nothing in either view.
+  for (const file of [
+    "lib/evaluation-cache.mjs",
+    "lib/run-pool.mjs",
+    "lib/limits.mjs",
+    "lib/judge-defaults.mjs",
+    "lib/agent-process.mjs",
+    "skills/run.mjs",
+    "skills/report.mjs",
+    "skills/evidence-selection.mjs",
+    "deepeval/engine.mjs",
+    "regression/claude.mjs",
+    "regression/judge.mjs",
+    "impact-map.mjs",
+  ])
+    assert.deepEqual(selectImpacted(all, [evals(file)]), [], file);
+  // A shared module the case sources import reaches exactly its importers.
+  assert.deepEqual(
+    ids(selectImpacted(all, [evals("lib/harness.mjs")])),
+    ids(selectImpacted(all, [evals("lib/harness.mjs")], { wide: false })),
+  );
+  assert.ok(selectImpacted(all, [evals("lib/harness.mjs")]).every((c) => c.type !== "routing"));
+  // A case module reaches the cases it defines, not the other modules' cases.
+  const module = "skills/business-change-cases.mjs";
+  assert.deepEqual(
+    ids(selectImpacted(all, [evals(module)])),
+    of((c) => c.module === module),
+  );
+  // Report guidance reaches its cases; execution runs that might read it are broad.
   const reports = selectImpacted(all, ["shared/report-writer/SKILL.md"], { wide: false });
-  assert.ok(reports.length < all.length);
-  assert.ok(reports.every((c) => c.skill === "report-writer" || c.type === "execution"));
-  assert.equal(byType(reports, "execution"), byType(all, "execution"));
-  // The wide view still selects every case; reusable evidence keeps that free.
-  assert.equal(selectImpacted(all, ["shared/report-writer/SKILL.md"]).length, all.length);
-  const harness = "plugins/adr-writer/evals/lib/harness.mjs";
-  assert.equal(selectImpacted(all, [harness]).length, all.length);
-  assert.ok(selectImpacted(all, [harness], { wide: false }).length < all.length);
+  assert.deepEqual(
+    ids(reports),
+    of((c) => c.skill === "report-writer"),
+  );
+  assert.deepEqual(
+    ids(selectImpacted(all, ["shared/report-writer/SKILL.md"])),
+    of((c) => c.skill === "report-writer" || c.type === "execution"),
+  );
+  // So is a rule template an execution run might read; the cache records what it read.
+  const template = "plugins/adr-writer/templates/adr/authoring-rules.md";
+  assert.ok(selectImpacted(all, [template], { wide: false }).every((c) => c.type !== "execution"));
+  assert.ok(
+    of((c) => c.type === "execution").every((id) =>
+      ids(selectImpacted(all, [template])).includes(id),
+    ),
+  );
   // The fixture tools are a behaviour input of every tool-using case.
-  const tools = "plugins/adr-writer/evals/regression/tool-server.mjs";
-  assert.equal(selectImpacted(all, [tools], { wide: false }).length, all.length);
+  assert.equal(
+    selectImpacted(all, [evals("regression/tool-server.mjs")], { wide: false }).length,
+    all.length,
+  );
 });
 
-test("the confirmation model applies to automatic regression only", () => {
+test("routine regression confirms a semantic failure once on Opus unless opted out", () => {
+  const routine = parseSkillsArgs([]);
+  assert.equal(routine["confirm-model"], confirmModel());
+  assert.equal(confirmModel({ CLAUDE_CODE_USE_BEDROCK: "1" }), "us.anthropic.claude-opus-5-5");
+  assert.equal(confirmModel({}), "opus");
+  assert.equal(confirmModel({ ADR_EVAL_CONFIRM_MODEL: "x" }), "x");
+  assert.equal(parseSkillsArgs(["--confirm-model", "none"])["confirm-model"], undefined);
   assert.equal(
     parseSkillsArgs(["--confirm-model", "us.anthropic.claude-opus-5-5"])["confirm-model"],
     "us.anthropic.claude-opus-5-5",
+  );
+  // A named target, a release check and fixed repeats have no default confirmation.
+  assert.equal(parseSkillsArgs(["--model", "haiku"])["confirm-model"], undefined);
+  assert.equal(parseSkillsArgs(["--release"])["confirm-model"], undefined);
+  assert.equal(parseSkillsArgs(["--runs", "2"])["confirm-model"], undefined);
+  // An explicit Bedrock target needs --model, so the bare `opus` default never follows it.
+  const bedrock = ["--target-profile", "p", "--target-region", "us-east-1", "--model", "m"];
+  assert.equal(parseSkillsArgs(bedrock)["confirm-model"], undefined);
+  assert.equal(
+    parseSkillsArgs(["--model", "opus", "--confirm-model", "opus"])["confirm-model"],
+    undefined,
+    "a target is not confirmed on itself",
   );
   assert.throws(
     () => parseSkillsArgs(["--confirm-model", "opus", "--runs", "2"]),

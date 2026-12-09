@@ -21,8 +21,9 @@ import {
   openCache,
   recordDependencies,
   scoringFingerprint,
+  templateCopy,
 } from "../lib/evaluation-cache.mjs";
-import { routingCounts, summarize } from "./metrics.mjs";
+import { regressionOutcome, routingCounts, summarize } from "./metrics.mjs";
 import { carriedChanges, changedProbes, defaultBase, knownCaseIds } from "./evidence-selection.mjs";
 import { startSkillsReport, renderSavedSkillsReport } from "./report.mjs";
 import {
@@ -52,7 +53,11 @@ import { semanticPrompt } from "./response-contract.mjs";
 import { capturedChecks } from "./mechanical-checks.mjs";
 import { checkRequiredGuidance } from "../lib/required-guidance.mjs";
 import { parseTail, ALPS_PLUGIN_ROOT, ONTOLOGY_PLUGIN_ROOT } from "../lib/harness.mjs";
-import { evaluationImpactPaths, scenarioNamesForChangedPaths } from "../impact-map.mjs";
+import {
+  evaluationImpactPaths,
+  scenarioNamesForChangedPaths,
+  sourceUsage,
+} from "../impact-map.mjs";
 import { BEDROCK_DEFAULTS } from "../deepeval/bedrock.mjs";
 import { validateReportEvaluation } from "./report-evaluation.mjs";
 import { executionOutcome, ignoreReviewArtifacts } from "../lib/execution-checks.mjs";
@@ -64,7 +69,7 @@ import {
   withModelChange,
 } from "../regression/model-change.mjs";
 
-/** The automatic policy's repeat ceiling after a failed, erroneous or unscored run. */
+/** The automatic policy's routine-model repeat ceiling after an error, or a failure without confirmation. */
 export const AUTO_MAX_RUNS = 3;
 export { AGENT_TIMEOUT_CAP_MS, caseTimeoutMs, DEFAULT_EFFORT, EFFORTS };
 /** Errors that recur under the same limits: repeating them spends again for nothing. */
@@ -84,6 +89,20 @@ export function regressionModel(env = process.env) {
 }
 export const REGRESSION_MODEL = regressionModel();
 
+/**
+ * The model that confirms a routine semantic failure once: a pass there passes
+ * the case. `ADR_EVAL_CONFIRM_MODEL` overrides it; on Amazon Bedrock without
+ * `ANTHROPIC_DEFAULT_OPUS_MODEL` the current Opus inference profile is named,
+ * since the `opus` alias can resolve to an older one there.
+ */
+export function confirmModel(env = process.env) {
+  if (env.ADR_EVAL_CONFIRM_MODEL) return env.ADR_EVAL_CONFIRM_MODEL;
+  if (env.CLAUDE_CODE_USE_BEDROCK && !env.ANTHROPIC_DEFAULT_OPUS_MODEL)
+    return "us.anthropic.claude-opus-5-5";
+  return "opus";
+}
+export const CONFIRM_MODEL = confirmModel();
+
 const HELP = `Skill evaluation — classification, routing, execution
 
   bun run eval:skills --prepare
@@ -98,8 +117,11 @@ const HELP = `Skill evaluation — classification, routing, execution
 
 Defaults: --prepare, --suite all, --runs auto, --compare none. --live explicitly
 permits target and semantic-judge calls. Deterministic scorers do not call a judge.
---runs auto runs each case once (twice for a new case or with --confirm) and up
-to ${AUTO_MAX_RUNS} times only after a failure or error. Reuse depends on content: a
+--runs auto runs each case once (twice for a new case or with --confirm). A semantic
+failure is confirmed once on --confirm-model (routine default ${CONFIRM_MODEL};
+ADR_EVAL_CONFIRM_MODEL overrides), whose pass passes the case and is reported as
+confirmed after the routine failure; --confirm-model none repeats the routine model
+up to ${AUTO_MAX_RUNS} times instead. Reuse depends on content: a
 result whose prompt, fixture, tool permissions, consumed plugin files,
 obligations and scoring code are unchanged is reused from .codex/evals/cache;
 one whose scoring alone changed is rejudged from its stored evidence. The
@@ -107,11 +129,10 @@ model, client and judge are recorded, not reuse keys; --no-reuse runs fresh.
 --changed adds cases whose prompt carries a changed hunk or whose cached
 fingerprints changed, and reports the omitted rest.
 --runs N runs N fresh repeats (defect reproduction); comparisons default to 3.
---confirm-model M confirms a routine-model semantic failure once on M (for example
-us.anthropic.claude-opus-5-5) instead of repeating the routine model. Errors repeat, except a
+Execution and judging errors repeat up to ${AUTO_MAX_RUNS} runs on the model that hit them, except a
 timeout or judge evidence over budget, which recur under the same limits.
---changed defers response and routing cases that have no evidence and that only the
-wide shared-file rule selected; --no-defer runs them too.
+--changed selects by what each case loads; harness code no case loads selects none. It
+defers cases that have no evidence and that only a broad rule selected; --no-defer runs them.
 Routine --runs auto targets --model ${REGRESSION_MODEL} (ADR_EVAL_REGRESSION_MODEL overrides)
 unless --model is given; the target model is recorded, not a reuse key, so rerun results
 of another model with --runs N; --release
@@ -217,7 +238,7 @@ export function parseSkillsArgs(args) {
   if (o.release) o["no-reuse"] = true;
   if (o.confirm && o.runs !== "auto")
     throw new Error("--confirm applies to --runs auto; --runs N already fixes the count");
-  if (o["confirm-model"] && o.runs !== "auto")
+  if (o["confirm-model"] && o["confirm-model"] !== "none" && o.runs !== "auto")
     throw new Error("--confirm-model applies to --runs auto");
   for (const key of ["jobs", "timeout"]) {
     o[key] = Number(o[key]);
@@ -244,9 +265,15 @@ export function parseSkillsArgs(args) {
       );
     o.targetBedrock = { profile: o["target-profile"], region: o["target-region"] };
   }
-  // Routine regression runs on a lower-cost target; a release check runs the
-  // user's default model fresh, so cached routine evidence never stands in for it.
-  if (!o.model && !o.release && o.runs === "auto") o.model = REGRESSION_MODEL;
+  // Routine regression runs on a lower-cost target and confirms a semantic failure
+  // once on Opus, whose pass is enough; a release check runs the user's default
+  // model fresh, so cached routine evidence never stands in for it.
+  if (!o.model && !o.release && o.runs === "auto") {
+    o.model = REGRESSION_MODEL;
+    o["confirm-model"] ??= CONFIRM_MODEL;
+  }
+  // `none` opts out: a failure then repeats on the routine model.
+  if (o["confirm-model"] === "none" || o["confirm-model"] === o.model) delete o["confirm-model"];
   return o;
 }
 
@@ -267,12 +294,17 @@ export function changedPaths(base) {
   return [...paths];
 }
 
-/** Apply the same change selection to existing scenarios and the separate execution/routing corpora. */
 /**
- * Cases a change may affect. The wide view adds every case for shared report and
- * harness changes, which costs nothing for a case with reusable evidence. The
- * narrow view (`wide: false`) keeps only what a change reaches by name: the case's
- * own file, a specific impact rule, its skill, or the fixture tools every run gets.
+ * Cases a change may affect, across the scenarios and the execution and routing
+ * corpora. The narrow view (`wide: false`) keeps what a change reaches through
+ * what the case loads: its own source and the files that source imports or
+ * embeds (impact-map.mjs derives them), a specific impact rule, the shipped skill
+ * bodies a routing or execution case is given, and the fixture tools every run
+ * gets. The wide view adds broad rules that name no case they reach: a shared
+ * response or scoring module, and plugin files an execution run might read
+ * through its tools. Eval harness code that no case loads reaches no case; its
+ * effect on a case with evidence shows as changed fingerprints, which the result
+ * cache compares.
  */
 export function selectImpacted(cases, changedPaths, { wide = true } = {}) {
   const paths = evaluationImpactPaths(changedPaths);
@@ -287,34 +319,35 @@ export function selectImpacted(cases, changedPaths, { wide = true } = {}) {
   const reports = paths.some((p) =>
     /^(shared\/report-writer\/|plugins\/(adr|ontology)-writer\/skills\/report-writer\/)/.test(p),
   );
-  const shared = wide
-    ? paths.some((p) =>
-        /^(shared\/report-writer\/|plugins\/adr-writer\/skills\/report-writer\/|plugins\/adr-writer\/evals\/(skills|lib|deepeval)\/|plugins\/adr-writer\/evals\/regression\/(judge|claude|workspace|tool-server|tool-config)\.mjs$)/.test(
-          p,
-        ),
-      )
-    : tools;
+  // An execution or routing case loads the module that defines it.
+  const loads = (c) =>
+    c.module &&
+    paths.some(
+      (p) =>
+        p === `plugins/adr-writer/evals/${c.module}` ||
+        (c.type === "execution" && sourceUsage(c.module).has(p)),
+    );
   return cases.filter(
     (c) =>
-      shared ||
-      (reports && (c.skill === "report-writer" || c.type === "execution")) ||
+      tools ||
+      (reports && c.skill === "report-writer") ||
       (c.type === "classification"
         ? classification.has(c.id)
         : c.type === "routing"
           ? // Routing shows only shipped skill names, descriptions and selected bodies.
+            loads(c) ||
+            paths.some((p) => /^plugins\/(adr|alps)-writer\/skills\/[^/]+\/SKILL\.md$/.test(p))
+          : loads(c) ||
             paths.some(
               (p) =>
-                /^plugins\/(adr|alps)-writer\/skills\/[^/]+\/SKILL\.md$/.test(p) ||
-                p.includes("evals/skills/"),
-            )
-          : paths.some(
-              (p) =>
-                /plugins\/(adr|ontology)-writer\/(references|templates|scripts)\/|evals\/(regression|deepeval)\//.test(
-                  p,
-                ) ||
-                (/^plugins\/(adr|ontology)-writer\/skills\//.test(p) &&
-                  (c.impactSkills ?? [c.skill]).includes(p.split("/")[3])),
-            )),
+                /^plugins\/(adr|ontology)-writer\/skills\//.test(p) &&
+                (c.impactSkills ?? [c.skill]).includes(p.split("/")[3]),
+            ) ||
+            (wide &&
+              (reports ||
+                paths.some((p) =>
+                  /^plugins\/(adr|ontology)-writer\/(references|templates|scripts)\//.test(p),
+                )))),
   );
 }
 
@@ -505,7 +538,10 @@ async function prepareClassification(item, record, folder, pluginRoot, options, 
   const guidance = item.directiveOnly
     ? "This session has only its startup directives."
     : "CLAUDE_PLUGIN_ROOT is plugin/. Resolve referenced skills and guidance through plugin/skills and plugin/references.";
-  const wrapped = `This is an isolated classification probe, not a native client routing test.\nUse only the local fixture MCP tools. Fixture root ${root}; use relative paths for fixture reads/writes. ${guidance}\n${prompt}`;
+  // The per-run fixture path is named only when the task itself uses it: anywhere
+  // else in the prompt it would make each repeat a new prompt that misses the cache.
+  const paths = prompt.includes(root) ? `Fixture root ${root}; use` : "Use";
+  const wrapped = `This is an isolated classification probe, not a native client routing test.\nUse only the local fixture MCP tools. ${paths} relative paths for fixture reads/writes. ${guidance}\n${prompt}`;
   const initial = snapshot(root, item);
   json(folder, "input.json", { prompt: wrapped, files: initial });
   record.promptHash = sha(prompt.split(root).join("<FIXTURE>"));
@@ -680,6 +716,8 @@ async function rejudgeCached(candidate, item, record, folder, entry, options, de
     targetModels: entry.targetModels ?? [],
     modelIdentityIncomplete: entry.modelIdentityIncomplete,
     clientVersion: entry.clientVersion ?? null,
+    // A rejudged confirmation run still settles its routine failure.
+    ...(cached.confirmation ? { confirmation: cached.confirmation } : {}),
     captured: true,
   });
   if (item.type === "routing") {
@@ -837,6 +875,18 @@ async function runExecution(
   await scoreExecution(item, record, folder, fixture, candidate, options, dependencies);
 }
 
+/**
+ * The fixture text a case carries for change selection. A rule document copied
+ * unchanged from the templates is consumed only when a run reads it, which the
+ * cache records, so carrying the copy does not select the case.
+ */
+function carriedFiles(root) {
+  return listFiles(root)
+    .map((file) => [file, readFileSync(confined(root, file), "utf8")])
+    .filter(([file, text]) => !templateCopy(file, text))
+    .map(([, text]) => text);
+}
+
 /** The content of one execution trial: its fingerprint and the text it carries. */
 function executionInputs(item, fixture, variant, candidate, options, scratch) {
   createWorkspace(scratch, fixture, candidate.root);
@@ -851,7 +901,7 @@ function executionInputs(item, fixture, variant, candidate, options, scratch) {
       variant.guidance !== false,
       item.modelChange === undefined ? {} : { sessionContext: sessionStartContext(scratch) },
     );
-    const files = listFiles(scratch).map((file) => readFileSync(confined(scratch, file), "utf8"));
+    const files = carriedFiles(scratch);
     return {
       behaviour: behaviourFingerprint({
         prompt,
@@ -1065,7 +1115,7 @@ export async function main(args, injected = {}) {
           options,
           true,
         );
-        const files = listFiles(root).map((file) => readFileSync(confined(root, file), "utf8"));
+        const files = carriedFiles(root);
         return { behaviour: probe.behaviourHash, text: [wrapped, ...files].join("\n") };
       } finally {
         rmSync(folder, { recursive: true, force: true });
@@ -1112,14 +1162,14 @@ export async function main(args, injected = {}) {
           );
       }
     }
-    // A response or routing case the wide view alone selected, with no evidence yet,
-    // is one this change does not reach: its whole input is its prompt, and the prompt
-    // carries no changed hunk. Running it would buy a first baseline, not change
-    // evidence, so it is deferred unless --no-defer asks for it.
+    // A case only a broad rule selected, with no evidence yet, is one this change is
+    // not known to reach: nothing it loads changed and its prompt and fixture carry
+    // no changed hunk. Running it would buy a first baseline, not change evidence,
+    // so it is deferred unless --no-defer asks for it.
     if (!options["no-defer"]) {
       const reached = new Set(selectImpacted(available, changed, { wide: false }).map((c) => c.id));
       for (const item of available) {
-        if (!selected.has(item.id) || reached.has(item.id) || item.type === "execution") continue;
+        if (!selected.has(item.id) || reached.has(item.id)) continue;
         if (cache?.entries(item.id).length) continue;
         const inputs = probes.length ? await inputsOf(item) : null;
         if (inputs?.text && carriedChanges(inputs.text, probes).length) continue;
@@ -1131,7 +1181,7 @@ export async function main(args, injected = {}) {
     omitted = available.filter((c) => !cases.includes(c)).map((c) => c.id);
     if (deferred.length)
       process.stdout.write(
-        `Deferred ${deferred.length} case(s) with no evidence that this change does not reach; run them with --only (or --no-defer) to record a baseline.\n`,
+        `Deferred ${deferred.length} case(s) with no evidence that only a broad rule selected; run them with --only (or --no-defer) to record a baseline.\n`,
       );
     for (const [id, reason] of reasons)
       process.stdout.write(`Selected beyond the impact map: ${id} — ${reason}\n`);
@@ -1165,13 +1215,19 @@ export async function main(args, injected = {}) {
     const required = options.confirm || isNew(item) ? 2 : 1;
     if (!cache || options["no-reuse"] || !cache.entries(item.id).length)
       return { count: required, reuse: [], rejudge: [] };
-    const { reusable, rejudgeable } = await samplesOf(item);
+    // A cached confirmation belongs to the sample only while its model confirms this
+    // run; with confirmation off or on another model it would settle nothing here.
+    const own = (e) => !e.confirmation || e.confirmation === options["confirm-model"];
+    const samples = await samplesOf(item);
+    const reusable = samples.reusable.filter(own);
+    const rejudgeable = samples.rejudgeable.filter(own);
     // Every cached run with this behaviour stays in the sample once a failure is
     // known or the scoring changed: current ones are reused, the rest rejudged,
     // so neither a later pass nor a new scoring hides an earlier failure.
     const failing = reusable.some((e) => e.verdict !== "PASS");
     const complete = failing || rejudgeable.length > 0;
-    const reuse = complete ? reusable : reusable.slice(0, required);
+    // A confirmation run settles a routine failure; it never stands in for a routine run.
+    const reuse = complete ? reusable : reusable.filter((e) => !e.confirmation).slice(0, required);
     const rejudge = complete ? rejudgeable : [];
     // With a confirmation model, a known failure is confirmed there once instead of
     // repeated on the routine model (see the repeat step below).
@@ -1198,9 +1254,12 @@ export async function main(args, injected = {}) {
       deferred,
       omitted,
     },
+    // A confirmation run can follow the routine runs, retried after a repeatable error.
     runsPerCase: auto
-      ? Math.max(AUTO_MAX_RUNS, ...[...plans.values()].map((plan) => plan.count))
+      ? Math.max(AUTO_MAX_RUNS, ...[...plans.values()].map((plan) => plan.count)) +
+        (options["confirm-model"] ? AUTO_MAX_RUNS : 0)
       : options.runs,
+    confirmModel: auto ? (options["confirm-model"] ?? null) : null,
     repeatPolicy: auto ? "auto" : "fixed",
     autoMaxRuns: AUTO_MAX_RUNS,
     referenceDate: options.referenceDate,
@@ -1278,7 +1337,7 @@ export async function main(args, injected = {}) {
       `reuse ${byMode("reuse").length}${listed(byMode("reuse"))}` +
       (auto
         ? options["confirm-model"]
-          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, other errors repeat up to ${AUTO_MAX_RUNS} (not timeouts or over-budget evidence)`
+          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, whose pass passes the case; errors repeat up to ${AUTO_MAX_RUNS} (not timeouts or over-budget evidence)`
           : `; failures add repeats up to ${AUTO_MAX_RUNS}`
         : "") +
       "\n",
@@ -1369,6 +1428,7 @@ export async function main(args, injected = {}) {
               scoring: scoringOf(item),
               dependencies: record.dependencies ?? {},
               verdict: record.verdict,
+              confirmation: record.confirmation ?? null,
               origin: record.origin ?? "executed",
               source: record.source ?? null,
               targetModels: record.targetModels,
@@ -1402,41 +1462,58 @@ export async function main(args, injected = {}) {
   try {
     const settled = await Promise.allSettled(
       cases.map(async (item) => {
-        await Promise.all(groupsByCase.get(item.id).map((group) => limit(() => runGroup(group))));
-        // Regression evidence runs once; a failure, judging error or unscored run adds repeats.
-        const runs = report.runs.filter((r) => r.caseId === item.id);
+        // One fresh run goes first; the case's other runs repeat its prompt, so they start
+        // next, inside the provider's five-minute cache lifetime, and read its cache.
+        const groups = groupsByCase.get(item.id);
+        const lead = groups.find((group) => group.mode === "execute");
+        if (lead) await limit(() => runGroup(lead));
+        await Promise.all(
+          groups
+            .filter((group) => group !== lead)
+            .map((group) => limit(() => runGroup(group), { first: Boolean(lead) })),
+        );
         if (!auto || !options.live) return;
         const confirmModel = options["confirm-model"];
+        const routine = () => report.runs.filter((r) => r.caseId === item.id && !r.confirmation);
+        const failed = (runs) => runs.some((r) => r.verdict === "NOT_PROVEN");
         // A timeout or evidence over the judge's budget recurs with the same limits, so
         // repeating it only spends again; other errors (a lost connection, a malformed
         // judgment) are worth another attempt.
         const repeatable = (r) => r.verdict === "ERROR" && !SETTLED_ERROR.test(r.error ?? "");
-        // A semantic failure on the routine model is confirmed once on the
-        // confirmation model; repeating the same model rarely changes a capability
-        // gap. Execution and judging errors still repeat on the routine model, except
-        // SETTLED_ERROR ones.
-        if (confirmModel && !runs.some((r) => r.verdict === "PASS")) {
-          if (runs.some((r) => r.verdict === "NOT_PROVEN") && !runs.some((r) => r.confirmation)) {
-            const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
-              mode: "execute",
-              model: confirmModel,
-            });
-            for (const { record } of group.trials) record.confirmation = confirmModel;
-            await limit(() => runGroup(group));
-            return;
-          }
-          if (!runs.some(repeatable)) return;
-        }
+        // Regression evidence runs once. Execution and judging errors repeat on the
+        // routine model; a semantic failure repeats there only without a confirmation
+        // model, since repeating the same model rarely changes a capability gap.
+        const runs = routine();
         if (
-          !runs.some((r) => r.verdict === "NOT_PROVEN" || repeatable(r)) ||
-          (confirmModel && !runs.some(repeatable)) ||
-          groupsByCase.get(item.id).length >= AUTO_MAX_RUNS
-        )
-          return;
-        const extra = [];
-        for (let repeat = groupsByCase.get(item.id).length + 1; repeat <= AUTO_MAX_RUNS; repeat++)
-          extra.push(addRepeat(item, repeat));
-        await Promise.all(extra.map((group) => limit(() => runGroup(group))));
+          (confirmModel
+            ? !failed(runs) && runs.some(repeatable)
+            : failed(runs) || runs.some(repeatable)) &&
+          groupsByCase.get(item.id).length < AUTO_MAX_RUNS
+        ) {
+          const extra = [];
+          for (let repeat = groupsByCase.get(item.id).length + 1; repeat <= AUTO_MAX_RUNS; repeat++)
+            extra.push(addRepeat(item, repeat));
+          await Promise.all(extra.map((group) => limit(() => runGroup(group), { first: true })));
+        }
+        // A semantic failure on the routine model is confirmed once on the confirmation
+        // model; a pass there passes the case (regressionOutcome), and both runs stay
+        // in the results. A confirmation that ends in a repeatable error is tried again,
+        // up to the same ceiling.
+        const confirmations = () =>
+          report.runs.filter((r) => r.caseId === item.id && r.confirmation);
+        while (
+          confirmModel &&
+          failed(routine()) &&
+          confirmations().length < AUTO_MAX_RUNS &&
+          confirmations().every(repeatable)
+        ) {
+          const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
+            mode: "execute",
+            model: confirmModel,
+          });
+          for (const { record } of group.trials) record.confirmation = confirmModel;
+          await limit(() => runGroup(group), { first: true });
+        }
       }),
     );
     const failed = settled.find((result) => result.status === "rejected");
@@ -1447,12 +1524,36 @@ export async function main(args, injected = {}) {
     else process.env.DEEPEVAL_HOME = previousHome;
     restoreCeiling();
   }
+  if (auto && options.live) {
+    report.outcomes = Object.fromEntries(
+      cases.map((item) => [
+        item.id,
+        regressionOutcome(report.runs.filter((r) => r.caseId === item.id)),
+      ]),
+    );
+    const outcomes = Object.entries(report.outcomes);
+    const count = (verdict) => outcomes.filter(([, o]) => o.verdict === verdict).length;
+    const confirmed = outcomes.filter(([, o]) => o.confirmedAfterFailure);
+    // The routine run's recorded model; --release names none, and a reused run kept its own.
+    const failedOn = (id) =>
+      report.runs.find((r) => r.caseId === id && !r.confirmation && r.verdict === "NOT_PROVEN")
+        ?.targetModels?.[0] ?? "routine model";
+    process.stdout.write(
+      `Regression: ${count("PASS")} passed` +
+        (confirmed.length
+          ? ` (${confirmed.length} confirmed after a routine failure: ${confirmed.map(([id, o]) => `${id} (${failedOn(id)}) on ${o.confirmation}`).join(", ")})`
+          : "") +
+        `; ${count("NOT_PROVEN")} not proven; ${count("ERROR")} errors; ${count("NOT_RUN")} not run.\n`,
+    );
+  }
   const html = progress.finish();
   if (options.open) (injected.open ?? openReport)(html);
   const spend = summarize(report.runs);
   process.stdout.write(
-    `Spend: known target cost $${spend.knownCostUSD.toFixed(2)}; judge ${spend.judge.calls} call(s), ` +
-      `${spend.judge.total} tokens (${spend.judge.cacheWrite} cache-write, ${spend.judge.output} output)` +
+    `Spend: known target cost $${spend.knownCostUSD.toFixed(2)} ` +
+      `(${spend.target.cacheRead} cache-read, ${spend.target.cacheWrite} cache-write tokens); ` +
+      `judge ${spend.judge.calls} call(s), ${spend.judge.total} tokens ` +
+      `(${spend.judge.cacheRead} cache-read, ${spend.judge.cacheWrite} cache-write, ${spend.judge.output} output)` +
       (spend.judge.estimatedUSD === null
         ? ""
         : `, estimated $${spend.judge.estimatedUSD.toFixed(2)}`) +

@@ -60,14 +60,23 @@ const significant = (lines) =>
  * each hunk's new side as ordered non-empty lines (its added lines with three
  * surrounding lines, or the lines around a pure deletion) and any long changed
  * line on its own. A file new since the base contributes all its lines. The last
- * two segments of its plugin path are kept too, since a prompt or skill body
+ * two segments of a shipped plugin path are kept too, since a prompt or skill body
  * names a file it points the model at (`references/x.md`, `../adr-new/SKILL.md`).
+ * Only shipped plugin content can be carried: repository files and a plugin's
+ * tests and evals are never given to the model, and a case source that changed
+ * selects its cases through what they load, so their generic code lines are not
+ * probes.
  */
 export function changedProbes(base, paths, root = ROOT) {
   const run = (args) => spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
   const probes = [];
   for (const file of paths) {
     if (!/\.(md|mjs|js|ts|json|txt|xml|ttl|ya?ml)$/.test(file)) continue;
+    if (
+      !/^(plugins\/[^/]+|shared)\//.test(file) ||
+      /^plugins\/[^/]+\/(tests|evals|integration-tests)\//.test(file)
+    )
+      continue;
     const full = path.join(root, file);
     const lines = [];
     const blocks = [];

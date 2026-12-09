@@ -1,9 +1,31 @@
+import { lstatSync, mkdirSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { runAgentProcess } from "../lib/agent-process.mjs";
+
+/**
+ * The CLI's working directory. The target has no host file tools, and the fixture
+ * MCP server carries its own root, so the directory only enters the CLI's system
+ * prompt. A per-run directory would make every repeat a new prompt that writes its
+ * own cache; one fixed empty directory lets an identical request read it. A
+ * request's `cwd` still names the fixture for injected test targets; the CLI
+ * never runs there.
+ */
+const uid = process.getuid?.();
+export const TARGET_CWD = path.join(os.tmpdir(), `adr-eval-target${uid == null ? "" : `-${uid}`}`);
+
+/** The fixed directory, refused unless it is this user's own. */
+function targetCwd() {
+  mkdirSync(TARGET_CWD, { recursive: true, mode: 0o700 });
+  const stat = lstatSync(TARGET_CWD);
+  if (!stat.isDirectory() || (uid != null && stat.uid !== uid))
+    throw new Error(`${TARGET_CWD} is not a private directory of this user`);
+  return TARGET_CWD;
+}
 
 /** Isolate evaluation context and tools while reusing the configured provider credentials privately. */
 export async function invokeClaude({
   prompt,
-  cwd,
   config,
   model,
   schema,
@@ -65,7 +87,7 @@ export async function invokeClaude({
     ...(schema ? ["--json-schema", JSON.stringify(schema)] : []),
   ];
   const result = await runAgentProcess(executable, args, {
-    cwd,
+    cwd: targetCwd(),
     env: environment,
     input: prompt,
     timeoutMs,

@@ -40,9 +40,10 @@ export function limiter(jobs) {
         next();
       });
   };
-  return (task) =>
+  // A `first` task goes ahead of the queue, for work that must follow another closely.
+  return (task, { first = false } = {}) =>
     new Promise((resolve, reject) => {
-      waiting.push({ task, resolve, reject });
+      waiting[first ? "unshift" : "push"]({ task, resolve, reject });
       next();
     });
 }
