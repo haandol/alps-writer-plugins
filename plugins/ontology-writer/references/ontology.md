@@ -38,7 +38,10 @@ through a **compliance contract**: a contract row in a realizing ADR that keeps
 the relation at feature resolution — the inputs the feature accepts and the
 events it emits for that relation, its rejection and failure behavior, exact
 values and conditions, and architecture guarantees such as duplicate delivery or
-consistency. A compliance contract never copies the model sentence.
+consistency. A compliance contract never copies the model sentence. For an event
+hand-off, the emitting feature's ADR owns the event's published contract and the
+reacting feature's ADR records only what it relies on under Relied-on boundary;
+neither names the other's internals or consumers.
 
 When a realizing ADR contradicts the model's flow, event hand-offs, policies,
 business rules or actor responsibilities, the model is the reference: the ADR is
@@ -129,7 +132,10 @@ contract. Ids are unique across the whole model, and one id names one element.
 
 When one name means different things in different contexts, define one business
 concept per context and link them with `onto:correspondsTo`; never mix the meanings
-in one definition.
+in one definition. A step or policy uses its own context's concepts: when it needs
+another context's object, define the concept in its own context and link it with
+`onto:correspondsTo`. Validation warns (`ontology-cross-context-concept`) when a
+step or policy uses another context's concept directly.
 
 **Relations:**
 

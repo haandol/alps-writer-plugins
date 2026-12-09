@@ -188,12 +188,15 @@ const groups = [
     "결정 관리",
     "문서 검토",
     "의존과 경계",
-    [
-      "review-flags-unexplained-",
-      "review-flags-widened-",
-      "review-flags-data-",
-      "review-checks-boundaries-",
-    ],
+    "경계와 업무 모델",
+    ["review-flags-unexplained-", "review-flags-widened-", "review-checks-boundaries-"],
+  ],
+  [
+    "결정 관리",
+    "문서 검토",
+    "의존과 경계",
+    "방향과 데이터",
+    ["review-flags-data-", "review-flags-dependency-"],
   ],
   ["결정 관리", "문서 검토", "규칙 문서 갱신", ["review-refreshes-"]],
   [

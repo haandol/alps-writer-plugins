@@ -159,7 +159,12 @@ the model here or deriving business boundaries from existing ADR categories.
   the value. This waives only the proposal: where Ontology Writer is available,
   the context retrieval, observation-criteria and compliance-contract checks
   still run before contract rows are proposed.
-- **Compliance contracts.** When an approval-bound authoring path — new ADR,
+- **Compliance contracts.** For an event hand-off, the emitting feature's ADR
+  owns the event's published contract — meaning, values and delivery guarantees —
+  and the reacting feature's ADR records only the part it relies on under
+  Relied-on boundary, in its own words. Neither names the other's internals or
+  consumers, so a new reacting feature leaves the emitting ADR unchanged.
+  When an approval-bound authoring path — new ADR,
   edit-in-place, import, PRD handoff — finds that the context's event hand-off,
   policy or business rule has no compliance contract in the realizing ADR,
   propose one in the draft at feature resolution: the inputs the feature accepts
