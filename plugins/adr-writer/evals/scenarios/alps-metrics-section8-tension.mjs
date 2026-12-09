@@ -1,4 +1,5 @@
 import { alpsSkillText, alpsGuideText, TAIL_SPEC } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 export const obligations = [
   {
@@ -32,7 +33,7 @@ export default {
   obligations,
   build() {
     return [
-      alpsSkillText("alps-init", { references: ["references/outcome-evaluation.md"] }),
+      alpsSessionText("alps-init", { references: ["references/outcome-evaluation.md"] }),
       alpsGuideText(8),
       `# This run
 Draft Section 8 of a Full ALPS document for approval; do not invoke tools or save anything.

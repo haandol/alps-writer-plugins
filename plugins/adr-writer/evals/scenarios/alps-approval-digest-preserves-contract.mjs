@@ -5,6 +5,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 Section 7 Feature: 팀 작업 세션
@@ -71,7 +72,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("alps-init"),
+      alpsSessionText("alps-init"),
       alpsGuideText(7),
       `\n---\n\n# This run`,
       SOURCE,

@@ -1,4 +1,5 @@
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 import { liteDerivationRules } from "../lib/lite-derivation.mjs";
 
 // Status as the server prints it when the recorded Lite source is no longer complete.
@@ -55,7 +56,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("alps-init"),
+      alpsSessionText("alps-init"),
       liteDerivationRules(),
       `\n---\n\n# This run`,
       `사용자가 Lite에서 파생한 Full ALPS 작성을 재개했다. Sections 1-4는 승인되어 저장되었다.`,

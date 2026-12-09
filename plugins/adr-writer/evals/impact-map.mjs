@@ -25,12 +25,26 @@ const REPO = path.resolve(EVALS, "..", "..", "..");
 const paymentProposalScenarios = ["hook-business-rule-proposal", "hook-value-change-proposal"];
 
 // This fixture reads the shipped MCP guidance: the skill-less in-authoring research scenario,
-// and the skill scenarios whose rules the served overview owns.
+// and the authoring-skill scenarios that see the served instructions and overview the way a
+// real session does.
 const alpsMcpScenarios = [
+  "alps-approval-digest-preserves-contract",
+  "alps-batch-preserves-mandatory-nfr",
+  "alps-feature-demo-outcome-connection",
+  "alps-full-derives-from-lite-without-reasking",
+  "alps-full-relays-unusable-source-next-steps",
+  "alps-full-routes-business-gap-to-lite",
+  "alps-metrics-section8-tension",
+  "alps-reference-routes-only-durable-context",
   "alps-research-inflight-mcp-full",
   "alps-research-offers-after-inflight-accept",
+  "lite-alps-asks-business-impact-before-solution",
   "lite-alps-flags-saves-approved-basis",
   "lite-alps-flags-unverified-external-basis",
+  "lite-alps-generates-demo-from-functional-requirements",
+  "lite-alps-records-explicit-exclusions",
+  "lite-alps-skips-empty-optional-section",
+  "lite-alps-success-criteria-records-tension",
 ];
 
 // These fixtures belong to the Full ALPS scenarios that derive from a Lite source.

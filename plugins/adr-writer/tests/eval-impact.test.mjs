@@ -74,13 +74,23 @@ test("template service changes select the Lite derivation and served-guidance sc
     await loadScenarios(),
   );
   assert.deepEqual([...selected].sort(), [
+    "alps-approval-digest-preserves-contract",
+    "alps-batch-preserves-mandatory-nfr",
+    "alps-feature-demo-outcome-connection",
     "alps-full-derives-from-lite-without-reasking",
     "alps-full-relays-unusable-source-next-steps",
     "alps-full-routes-business-gap-to-lite",
+    "alps-metrics-section8-tension",
+    "alps-reference-routes-only-durable-context",
     "alps-research-inflight-mcp-full",
     "alps-research-offers-after-inflight-accept",
+    "lite-alps-asks-business-impact-before-solution",
     "lite-alps-flags-saves-approved-basis",
     "lite-alps-flags-unverified-external-basis",
+    "lite-alps-generates-demo-from-functional-requirements",
+    "lite-alps-records-explicit-exclusions",
+    "lite-alps-skips-empty-optional-section",
+    "lite-alps-success-criteria-records-tension",
   ]);
 });
 
@@ -159,11 +169,11 @@ test("embedded hook output and loaded references select every scenario that uses
     [["plugins/adr-writer/references/business-context.md"], /references\/business-context\.md/],
     [
       ["plugins/alps-writer/dist/index.js"],
-      /\balpsMcpGuidance\(|\balpsLiteResumeText\(|\balpsMcpSession\(/,
+      /\balpsMcpGuidance\(|\balpsLiteResumeText\(|\balpsMcpSession\(|\balpsSessionText\(/,
     ],
     ...["alps-init", "lite-alps-init", "alps-research"].map((name) => [
       [`plugins/alps-writer/skills/${name}/SKILL.md`],
-      new RegExp(`\\balpsSkillText\\("${name}"\\)`),
+      new RegExp(`\\balps(?:Skill|Session)Text\\("${name}"[,)]`),
     ]),
   ];
   for (const [paths, use] of dependencies) {

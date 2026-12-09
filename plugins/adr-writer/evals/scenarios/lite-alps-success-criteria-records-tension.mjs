@@ -5,6 +5,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 export const obligations = [
   {
@@ -41,7 +42,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("lite-alps-init"),
+      alpsSessionText("lite-alps-init"),
       alpsLiteGuideText(6),
       `\n---\n\n# This run`,
       SOURCE,

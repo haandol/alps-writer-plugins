@@ -5,6 +5,7 @@ import {
   seedMapping,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 사용자는 완성된 제품 브리프를 제공했고 Sections 1, 2, 3, 5, 7을 한 번에 검토하고 싶다고
@@ -26,7 +27,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("alps-init"),
+      alpsSessionText("alps-init"),
       alpsGuideText(5),
       alpsGuideText(7),
       `\n---\n\n# This run`,

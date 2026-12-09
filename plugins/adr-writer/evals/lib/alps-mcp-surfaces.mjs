@@ -5,6 +5,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { alpsSkillText } from "./harness.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BUNDLE = path.resolve(HERE, "../../../alps-writer/dist/index.js");
@@ -73,6 +74,22 @@ export function alpsMcpGuidance(profile) {
     { name: "alps_template", arguments: { action: "overview", profile } },
   ]);
   return { instructions, overview: results[0] };
+}
+
+/**
+ * An authoring skill as a real session sees it: the skill text together with the
+ * server instructions and the overview the skill is told to call first. Rules the
+ * served overview owns (approval choices, unverified basis, completion research)
+ * reach the prompt the way they reach users.
+ */
+export function alpsSessionText(name, options = {}) {
+  const profile = name === "lite-alps-init" ? "lite" : "full";
+  const { instructions, overview } = alpsMcpGuidance(profile);
+  return [
+    alpsSkillText(name, options),
+    `# alps-writer MCP server instructions\n\n${instructions}`,
+    `# alps_template overview (${profile})\n\n${overview}`,
+  ].join("\n\n");
 }
 
 /**
