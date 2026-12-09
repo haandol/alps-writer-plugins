@@ -41,7 +41,7 @@ Every operation on an existing document requires doc_path; init requires output_
 - NEVER save without the user's explicit confirmation. Before saving, present a plain-text approval digest of the approval unit (one Section; each Full Section 7 Feature) and save it only after confirmation with alps_section(action: 'save', doc_path, section, subsection_id, title, content), one call per X.n subsection or Feature. Batch approval requires the user's explicit request or a complete structured source and keeps every Section and Feature a separate unit.
 - NEVER save a requirement contract that was absent from the approval digest. Show the full pending content when the user requests it.
 - Keep the user's requirement values, units, rules, permissions, states and success conditions verbatim. Never invent, round, soften or widen them; propose a missing value in the digest or ask for it.
-- When status reports a document incomplete or its Lite source unavailable or incomplete, never stop at the blocked state: relay the \`Next steps:\` it lists and offer to do the next one.
+- When status reports a document incomplete or its Lite source unavailable or incomplete, never stop at the blocked state: relay each \`Next steps:\` item with the paths and status re-check it names, and offer to do the next one.
 </RULES>`,
   },
 );
