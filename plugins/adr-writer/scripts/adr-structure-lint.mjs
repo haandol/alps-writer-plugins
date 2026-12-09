@@ -18,6 +18,12 @@
 // It shells out to adr-invariants.sh (unless --no-invariants) so a single run
 // covers reverse references too, folding that exit code into the aggregate.
 //
+// Data documents (.csv/.yaml/.yml/.json inside a category folder) hold
+// requirement values that repeat per item. They are parsed with their format's
+// parser (data-docs-lib.mjs) and checked for shape, prose that would replace the
+// owning ADR, and references back up to an ADR; each needs an ADR in its own
+// folder that links it, and a link from another context is reported.
+//
 // A category's `realizes` entries name business ontology steps. This lint
 // checks only their shape; Ontology Writer's `ontology validate` checks them
 // against the model, which this plugin does not read.
@@ -65,6 +71,7 @@ import {
   compareVersions,
   statusKind,
 } from "./adr-lint-lib.mjs";
+import { checkDataDoc, dataDocFormat, loadDataDoc } from "./data-docs-lib.mjs";
 
 /**
  * Whether the Decision keeps its requirement rows under `### Requirement contract`,
@@ -200,6 +207,11 @@ const isDecisionLog = (name) => name === "decision-log.md";
  * inline code are examples, not citations.
  */
 function bodyMarkdownLinks(parsed) {
+  return bodyLocalLinks(parsed, (target) => /\.md$/i.test(target));
+}
+
+/** Local link targets outside Related and code, kept when `accept(target)` holds. */
+function bodyLocalLinks(parsed, accept) {
   const related = sectionRange(parsed, (h) => h.text.trim() === "Related");
   const links = [];
   let fence = null;
@@ -213,7 +225,7 @@ function bodyMarkdownLinks(parsed) {
     if (fence || (related && i >= related.start && i < related.end)) return;
     for (const m of text.replace(/`[^`]*`/g, "").matchAll(/\[[^\]]*\]\(([^)\s]+)[^)]*\)/g)) {
       const target = m[1].split("#")[0];
-      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || !/\.md$/i.test(target)) continue;
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target) || !accept(target)) continue;
       links.push({ target, line: i + 1 });
     }
   });
@@ -325,6 +337,7 @@ function main() {
   // (Anti-pattern segments on mapping KEYS are covered by validateMappingShape;
   // the per-ADR loop below independently checks the on-disk DIRECTORY path so a
   // mapping-less repo is still linted.)
+  const dataLinks = new Map(); // data document -> [{ adr, where }]
   for (const file of files) {
     const rel = relFromRepo(file);
     const relFromAdr = path.relative(adrRoot, file).split(path.sep).join("/");
@@ -463,6 +476,28 @@ function main() {
         );
     }
 
+    // Links to data documents: the dependency declaration from the ADR to the
+    // values it needs. A broken one leaves the contract without its values.
+    for (const { target, line } of bodyLocalLinks(headings, (t) => dataDocFormat(t) !== null)) {
+      let decoded = target;
+      try {
+        decoded = decodeURI(target);
+      } catch {
+        // keep the literal target
+      }
+      const resolved = path.resolve(path.dirname(file), decoded);
+      if (!existsSync(resolved)) {
+        rep.error(
+          "body-link-broken",
+          `${where}:${line}`,
+          `data document link target does not exist: ${target}`,
+        );
+        continue;
+      }
+      if (!dataLinks.has(resolved)) dataLinks.set(resolved, []);
+      dataLinks.get(resolved).push({ adr: file, where: `${where}:${line}` });
+    }
+
     // R2: code-reference depth (advisory)
     for (const hit of codeRefHits(body))
       rep.warn(
@@ -487,6 +522,44 @@ function main() {
     if (mapping?.categories && !mappedAdrs.has(rel))
       rep.error("index-orphan-mapping", where, "absent from every adrs[] in .mapping.json");
   }
+
+  // ── data documents ────────────────────────────────────────────────────
+  // A data document lives in a category folder, never at the ADR root (the
+  // root holds the index and rule documents). Its owner is an ADR in the same
+  // folder that links it; a link from another context depends on that
+  // context's data instead of its published behavior.
+  const contextOf = (p) => path.relative(adrRoot, p).split(path.sep)[0];
+  const dataDocs = target.file
+    ? []
+    : (present ? findFiles(target.path, (name) => dataDocFormat(name) !== null) : []).filter(
+        (file) => path.dirname(path.resolve(file)) !== path.resolve(adrRoot),
+      );
+  for (const file of dataDocs) {
+    const rel = relFromRepo(file);
+    const text = readSafe(file);
+    if (text === null) {
+      rep.error("read", rel, "cannot read the file");
+      continue;
+    }
+    for (const issue of checkDataDoc(loadDataDoc(file, text), rel))
+      if (issue.level === "error") rep.error(issue.code, issue.where, issue.msg);
+      else rep.warn(issue.code, issue.where, issue.msg);
+    const links = dataLinks.get(path.resolve(file)) ?? [];
+    if (!links.some((l) => path.dirname(path.resolve(l.adr)) === path.dirname(path.resolve(file))))
+      rep.error(
+        "data-doc-unowned",
+        rel,
+        "no ADR in this folder links this data document from its body; the ADR that defines the data links it, or the file is removed",
+      );
+  }
+  for (const [doc, links] of dataLinks)
+    for (const link of links)
+      if (contextOf(link.adr) !== contextOf(doc))
+        rep.warn(
+          "data-doc-cross-context-link",
+          link.where,
+          `links another context's data document (${relFromRepo(doc)}); rely on that context's published behavior under Relied-on boundary instead`,
+        );
 
   // ── mapping→disk: every adrs[] path exists ────────────────────────────
   if (mapping?.categories) {
