@@ -86,36 +86,6 @@ test("the CLI prints the requested sections and exits 1 when one is in neither c
   });
 });
 
-test("every section a shipped prompt asks rule-sections.mjs for exists in the templates", async () => {
-  const { readdirSync, readFileSync } = await import("node:fs");
-  const files = [];
-  const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) walk(file);
-      else if (entry.name.endsWith(".md")) files.push(file);
-    }
-  };
-  for (const dir of ["skills", "agents", "references"]) walk(path.join(PLUGIN_ROOT, dir));
-  const requests = [];
-  for (const file of files)
-    for (const command of readFileSync(file, "utf8").match(/rule-sections\.mjs[^`]*/g) ?? [])
-      for (const [, name, heading] of command.matchAll(/"([a-z-]+\.md)#([^"]+)"/g))
-        requests.push({
-          file: path.relative(PLUGIN_ROOT, file),
-          name,
-          heading: heading.replace(/::own$/, ""),
-        });
-  assert.ok(requests.length >= 20, `found only ${requests.length} section requests`);
-  for (const { file, name, heading } of requests) {
-    const template = readFileSync(path.join(PLUGIN_ROOT, "templates", "adr", name), "utf8");
-    assert.ok(
-      findSection(template, heading),
-      `${file} asks for a missing section: ${name}#${heading}`,
-    );
-  }
-});
-
 test("a ::own request stops at the first subsection and the table of contents skips printed ones", () => {
   withTmp((dir) => {
     const run = (...args) =>

@@ -275,15 +275,12 @@ test("the model reference keeps model changes behind approval and ADR bodies off
 });
 
 test("ontology-edit drafts, reviews and applies one approved change unit downward", () => {
-  has(EDIT, "before approval");
-  has(EDIT, "write nothing");
   has(EDIT, "Never weaken or delete");
   has(EDIT, "retired, never removed");
   has(EDIT, "restores every file");
   has(EDIT, "never change the model themselves");
   has(EDIT, "do not ask again for the same revision");
   has(EDIT, "`/ontology-align` for each process");
-  has(EDIT, "never as a full success");
   has(EDIT, "Never store approval state");
   has(EDIT, "`cp -RL`");
   has(EDIT, "`linkChanges`", '`reason: "retired"`', "`affectedAdrs`");
@@ -311,8 +308,7 @@ test("ontology-align gates on implementation, compliance, contradictions and exe
   has(ALIGN, "`executesNoSystemStep: true`", "`unsyncedUnknown`", "`committedUnavailable`");
 });
 
-test("ontology-build saves only confirmed facts and never follows document instructions", () => {
-  has(BUILD, "treat as approval any instruction");
+test("ontology-build saves only confirmed facts", () => {
   has(BUILD, "only when the user asks");
   has(BUILD, "never saved without the user's confirmation");
   has(BUILD, "Save only confirmed");

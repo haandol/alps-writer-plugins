@@ -360,23 +360,13 @@ test("standalone report guidance links and examples resolve within the shipped s
     const prose = readFileSync(file, "utf8").replace(/```[^]*?```/g, "");
     for (const [, target] of prose.matchAll(/\[[^\]]+\]\(([^\s)]+)\)/g)) {
       if (/^[a-z]+:/i.test(target)) continue;
-      const [relative, fragment] = target.split("#");
+      const [relative] = target.split("#");
       const destination = relative ? path.resolve(path.dirname(file), relative) : file;
       assert.ok(destination.startsWith(skillRoot + path.sep), target);
       assert.ok(existsSync(destination), `${file}: ${target}`);
-      if (destination.endsWith(".md")) {
-        if (fragment) {
-          const headings = [...readFileSync(destination, "utf8").matchAll(/^#+ (.+)$/gm)].map(
-            ([, heading]) =>
-              heading
-                .toLowerCase()
-                .replace(/[^\w\s-]/g, "")
-                .replace(/\s/g, "-"),
-          );
-          assert.ok(headings.includes(fragment), `${file}: missing anchor ${target}`);
-        }
-        visit(destination);
-      } else if (destination.endsWith(".json")) {
+      // Heading fragments are checked by guidance-references.test.mjs.
+      if (destination.endsWith(".md")) visit(destination);
+      else if (destination.endsWith(".json")) {
         const doc = JSON.parse(readFileSync(destination, "utf8"));
         if (destination.includes(`${path.sep}templates${path.sep}`))
           assert.throws(() => validateReport(doc), /Unfilled template placeholders/);

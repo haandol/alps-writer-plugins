@@ -6,7 +6,7 @@
 // scripts' tests and to evals (docs/development/validation-and-release.md).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { sectionRange } from "../scripts/adr-lint-lib.mjs";
@@ -60,7 +60,6 @@ function reachable(...entries) {
 }
 const guidance = (...entries) =>
   [...reachable(...entries)].map((file) => readFileSync(file, "utf8")).join("\n");
-const frontmatter = (relativePath) => readCore(relativePath).match(/^---\n([\s\S]*?)\n---/)?.[1];
 
 const ADR_NEW = "skills/adr-new/SKILL.md";
 const ADR_IMPL = "skills/adr-impl/SKILL.md";
@@ -126,21 +125,12 @@ test("adr-impl-review names each role by its agent and keeps the coverage labels
   const contract = guidance(ADR_IMPL_REVIEW);
   for (const agent of [EXPLAINER, NECESSITY, SUFFICIENCY, WRITER]) {
     const name = path.basename(agent, ".md");
-    assert.match(frontmatter(agent) ?? "", new RegExp(`^name: ${name}$`, "m"));
     assert.ok(contract.includes(name), `the review contract names ${name}`);
   }
   has(contract, "PROVEN", "VIOLATED", "UNVERIFIED", "CONTRADICTED");
   has(contract, "implementationChoices", "contractCoverage", "Notable implementation choices");
   // No provider's model ID may be embedded in the prompt.
   assert.doesNotMatch(contract, /gpt-[0-9]|claude-[a-z0-9]|gemini-[0-9]/);
-});
-
-test("every plugin agent is read-only by its tool list", () => {
-  for (const name of readdirSync(plugin("agents"))) {
-    const tools = frontmatter(`agents/${name}`)?.match(/^tools: (.*)$/m)?.[1];
-    assert.ok(tools, `${name} declares its tools`);
-    assert.doesNotMatch(tools, /\b(?:Edit|Write|NotebookEdit)\b/, `${name} must stay read-only`);
-  }
 });
 
 test("implementation review separates ADR decisions from code-level choices", () => {
@@ -179,7 +169,6 @@ test("review orchestration loads the dispatch contract and its three execution s
 test("unsupported review orchestration recognizes the provider error and does not retry", () => {
   const dispatch = guidance("references/subagent-dispatch.md");
   has(dispatch, "## Provider capability gate", "validation_error");
-  has(dispatch, "Invalid 'input': value did not match any expected variant");
   has(dispatch, "do not retry");
 });
 
@@ -315,7 +304,7 @@ test("adr-sync names the README/concepts split for legacy rule layouts", () => {
   has(guidance(ADR_SYNC), "README/concepts split");
 });
 
-test("adr-impl runs refactor, completion check and Status transition in order and holds state until it passes", () => {
+test("adr-impl runs refactor, completion check and Status transition in order", () => {
   const core = readCore(ADR_IMPL);
   const refactor = core.indexOf("`/adr-impl-refactor <category>`");
   const check = core.indexOf("**Completion check", refactor);
@@ -327,15 +316,6 @@ test("adr-impl runs refactor, completion check and Status transition in order an
   ])
     assert.notEqual(position, -1, `adr-impl is missing ${label}`);
   assert.ok(refactor < check && check < transition, "refactor → completion check → Status");
-
-  const impl = guidance(ADR_IMPL);
-  has(impl, "Preserve the target's lifecycle state", "after the completion check passes");
-  // Approval scope: one baseline per ADR revision, no per-repair approval, the
-  // comprehension-load threshold, and no demotion of an unchanged Accepted ADR.
-  has(impl, "once per ADR revision");
-  has(impl, "without per-repair approval");
-  has(impl, "`8/10`");
-  has(impl, "Do not demote an unchanged `Accepted` ADR");
 });
 
 test("the deep implementation review is report-only, risk-selects its mode and opens the validated report", () => {

@@ -166,10 +166,10 @@ test("quiz, interaction and remediation keep publishing gates separate from verd
     /unverified or failed comprehension does not block PR publishing by default/,
   );
   assert.match(routing, /user authorization and repository checks remain required/);
-  assert.doesNotMatch(routing, /still governs\s+whether the human should open or send the PR/);
 });
 
-test("all review-owned module and role references resolve, including inline plugin paths", () => {
+// Whether each reference resolves is checked by guidance-references.test.mjs.
+test("every review-owned module is reachable through links and inline plugin paths", () => {
   const seen = new Set();
   function visit(file) {
     if (seen.has(file)) return;
@@ -184,9 +184,8 @@ test("all review-owned module and role references resolve, including inline plug
       const resolved = target.startsWith("${CLAUDE_PLUGIN_ROOT}/")
         ? path.join(root, target.slice("${CLAUDE_PLUGIN_ROOT}/".length))
         : path.resolve(root, path.dirname(file), target);
-      assert.ok(existsSync(resolved), `${file}: broken ${target}`);
       const relative = path.relative(root, resolved);
-      if (relative.startsWith(prefix)) visit(relative);
+      if (relative.startsWith(prefix) && existsSync(resolved)) visit(relative);
     }
   }
   visit("skills/adr-impl-review/SKILL.md");

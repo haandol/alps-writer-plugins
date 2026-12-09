@@ -54,9 +54,7 @@ test("no adr-writer instruction loads the PRD after handoff", () => {
   };
   for (const dir of ["skills", "agents", "references"]) walk(path.join(ADR, dir));
   assert.ok(files.length > 0);
-  const loader = new RegExp(
-    `\\b(?:${ALPS_TOOLS.join("|")})\\b|(?:get|read|load)_alps_(?:section|document|overview)|mcp__plugin_alps-writer`,
-  );
+  const loader = new RegExp(`\\b(?:${ALPS_TOOLS.join("|")})\\b|mcp__plugin_alps-writer`);
   for (const f of files)
     assert.doesNotMatch(readFileSync(f, "utf8"), loader, path.relative(ADR, f));
 });

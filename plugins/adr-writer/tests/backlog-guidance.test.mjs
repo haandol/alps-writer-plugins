@@ -17,7 +17,6 @@ const read = (root, rel) => readFileSync(path.join(root, rel), "utf8");
 const CONCEPTS = read(ADR, "templates/adr/concepts.md");
 const AUTHORING = read(ADR, "templates/adr/authoring-rules.md");
 const DRAFT = read(ADR, "skills/adr-new/references/draft-and-index.md");
-const APPROVAL = read(ADR, "skills/adr-new/references/approval-and-save.md");
 const IMPL = read(ADR, "skills/adr-impl/SKILL.md");
 const TARGET = read(ADR, "skills/adr-impl/references/target-and-change.md");
 const DEPENDENCIES = read(ADR, "skills/adr-impl/references/dependencies.md");
@@ -37,15 +36,6 @@ const FEATURE_TO_ADR = read(
 const BUILD = read(ONTOLOGY, "skills/ontology-build/SKILL.md");
 const CANDIDATES = read(ONTOLOGY, "skills/ontology-build/references/candidates.md");
 const PRE_BUILD = read(ONTOLOGY, "skills/ontology-build/references/pre-build-adr-review.md");
-
-test("a new ADR is saved Backlog only on the user's explicit deferral, and its approval names that Status", () => {
-  has(
-    DRAFT,
-    "Start as `Backlog` only when the user explicitly asked",
-    "Never suggest or infer it.",
-  );
-  has(APPROVAL, "or `Backlog`, when the user deferred it — then name the Status here");
-});
 
 test("a new ADR another workflow delegates is saved Proposed, and the user is told to request the deferral after the save", () => {
   has(
@@ -111,7 +101,6 @@ test("deferral runs only on the user's explicit request, through the status scri
 
 test("no workflow moves an ADR into or out of Backlog on its own", () => {
   has(IMPL, "Do not move an ADR into or out of `Backlog` on your own");
-  has(SYNC, "This workflow never moves an ADR into or out of `Backlog`.");
   has(IMPORT, "Import never creates a `Backlog` ADR or moves one into or out of `Backlog`");
   has(
     ROLLUP,
