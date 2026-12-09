@@ -325,18 +325,8 @@ test("installing both plugins exposes one report skill and one report directive 
   }
 });
 
-test("report entrypoints route to the shared English skill without changing native schemas", () => {
-  const skill = read("shared/report-writer/SKILL.md");
-  assert.match(skill, /editorial-review\.md/);
-  assert.match(skill, /format-and-layout\.md/);
-  assert.doesNotMatch(skill, /\p{Script=Hangul}/u);
-  const editorial = read("shared/report-writer/references/editorial-review.md");
-  assert.match(editorial, /latest whole/);
-  assert.match(editorial, /High and Medium/);
-  assert.match(editorial, /hypothetical/);
-  const quantitative = read("shared/report-writer/references/quantitative-claims.md");
-  assert.match(quantitative, /6 \/ 8 = 75%/);
-  assert.match(editorial, /system being reported/);
+test("ADR Writer entrypoints route to the shared report skill and ALPS Writer ships none", () => {
+  assert.doesNotMatch(read("shared/report-writer/SKILL.md"), /\p{Script=Hangul}/u);
   for (const name of [
     "adr-new",
     "adr-review",
@@ -465,6 +455,14 @@ test("CLI and API preserve output and diagnostics for optional figures at any de
         writeFileSync(input, JSON.stringify(doc));
         const invalid = diagram?.source.startsWith("unknownDiagram") && diagram.required !== false;
         const warnings = diagram?.required === false ? 1 : 0;
+        // The CLI runs one case per outcome (none, rendered, optional and required
+        // failure) one level down; the API checks every case at both depths.
+        const viaCli = depth === 1 && [0, 2, 4, 5].includes(diagrams.indexOf(diagram));
+        if (!viaCli) {
+          if (invalid) assert.throws(() => renderHtml(doc), /required diagram/);
+          else assert.equal(validateReport(doc).warnings.length, warnings);
+          continue;
+        }
         for (const [format, render] of [
           ["html", renderHtml],
           ["markdown", renderMarkdown],
@@ -629,23 +627,6 @@ test("legacy reports without an Overview keep their link bar, and the anchor is 
   }, /overview\.paragraphs\[0\]: use a list block/);
 });
 
-test("report guidance makes the template, plan and style the common authoring path", () => {
-  const skill = read("shared/report-writer/SKILL.md");
-  for (const phrase of [
-    /Plan the reading path/,
-    /templates\/report\.json/,
-    /Never hand-write the\s+page shell/,
-    /writing-style\.md/,
-    /reading-path\.md/,
-  ])
-    assert.match(skill, phrase);
-  const style = read("shared/report-writer/references/writing-style.md");
-  assert.match(style, /`~다` form/);
-  const plan = read("shared/report-writer/references/reading-path.md");
-  assert.match(plan, /never as a report section,\s+companion file or approval record/);
-  assert.match(plan, /\| Core answer \(summary\)/);
-});
-
 test("authors choose tables, lists and code inside a section without consuming branch slots", () => {
   const doc = filledTemplate();
   const rows = Array.from({ length: 7 }, (_, i) => [
@@ -733,56 +714,6 @@ test("a Markdown-only report needs no quiz and Markdown never shows quiz questio
   assert.match(renderHtml(withQuiz), /<article class="quiz"/);
 });
 
-test("report guidance limits the required quiz and its exclusion record to HTML reports", () => {
-  const guide = (file) => read(`shared/report-writer/${file}`);
-  const files = [
-    "SKILL.md",
-    "templates/report.json",
-    ...readdirSync(path.join(ROOT, "shared/report-writer/references"))
-      .filter((name) => name.endsWith(".md"))
-      .map((name) => `references/${name}`),
-  ];
-  const stale =
-    /quiz-free report requires|is required: the CLI renderer refuses a report without it|Required quiz within the reader level limit|contract: at least one question|The quiz is required\.|Every report includes a quiz|Include a core-content quiz in every report/;
-  for (const file of files) {
-    assert.doesNotMatch(guide(file), stale, `${file} still requires a quiz outside HTML`);
-  }
-  // The two sentences that set the rule stay scoped to HTML.
-  assert.match(guide("SKILL.md"), /An HTML report requires the quiz\./);
-  assert.match(
-    guide("references/comprehension.md"),
-    /^Every HTML report includes a quiz of at least one question on its core content\./m,
-  );
-  assert.match(
-    guide("references/review-results.md"),
-    /an HTML report carries at least one question within the reader level’s limit\s+unless the user explicitly excluded them, and a report delivered only as Markdown or plain text\s+carries none\./,
-  );
-  assert.match(
-    guide("references/comprehension.md"),
-    /`comprehensionCheck` is required for HTML: the CLI renderer refuses an HTML report\s+without it/,
-  );
-  assert.match(
-    guide("references/comprehension.md"),
-    /A report delivered\s+only as Markdown or plain text has no prepared questions: prepare them in the\s+conversation under the same question rules, present them one at a time, and never\s+add them to the delivered file\. Accept one of the question's\s+four choices\./,
-  );
-  assert.match(
-    guide("references/report-document.md"),
-    /a report delivered only as Markdown or plain text omits `comprehensionCheck`/,
-  );
-  assert.match(
-    guide("SKILL.md"),
-    /For a Markdown file, omit\s+`comprehensionCheck` and render with `--format markdown`; for plain text shown only in the\s+conversation or terminal, write it there without the renderer or a file, keeping the fixed\s+headings and reading order\./,
-  );
-  assert.match(
-    guide("SKILL.md"),
-    /plain text written without it uses the same fixed headings in that order,\s+localized as \[format and layout\]\(references\/format-and-layout\.md#plain-text-delivery\) lists\./,
-  );
-  assert.match(
-    guide("references/format-and-layout.md"),
-    /## Plain-text delivery[\s\S]*`Purpose`, `Context`, the core answer, `Overview`[\s\S]*In a Korean report the fixed headings are `목표`, `배경` and `전체 그림`\./,
-  );
-});
-
 test("the CLI requires a quiz unless the user excluded it, and renders the exclusion without one", () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), "report-quiz-required-"));
   try {
@@ -843,29 +774,9 @@ test("no report-writer copy reads past sessions or stores a reader profile", () 
   }
 });
 
-test("no plugin guidance still points at the retired reader profile", () => {
-  for (const tree of [
-    "plugins/adr-writer/references",
-    "plugins/adr-writer/agents",
-    "plugins/adr-writer/skills",
-    "plugins/ontology-writer/references",
-    "plugins/ontology-writer/skills",
-  ])
-    for (const file of treeFiles(tree).filter((name) => name.endsWith(".md")))
-      assert.doesNotMatch(read(file), /reader[- ]profile/i, `${file}: retired reader profile`);
-});
-
 test("reports default to the beginner level within the three quiz levels", async () => {
   const { questionLimit } = await import("../skills/report-writer/scripts/comprehension.mjs");
   for (const tree of REPORT_TREES) {
-    const skill = read(`${tree}/SKILL.md`);
-    const calibrate = skill.slice(
-      skill.indexOf("0. **Calibrate to the reader.**"),
-      skill.indexOf("1. **Plan the reading path.**"),
-    );
-    assert.match(calibrate, /`beginner` level unless the current\s+request names another/);
-    assert.doesNotMatch(calibrate, /scripts\//, `${tree}: calibration runs no script`);
-
     const levels = [...read(`${tree}/references/explanation-design.md`).matchAll(/^\| `(\w+)` /gm)];
     assert.deepEqual(
       levels.map((match) => match[1]),

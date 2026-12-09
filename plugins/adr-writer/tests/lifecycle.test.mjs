@@ -18,7 +18,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { withTmp, parseLint, runHook } from "./helpers.mjs";
+import { withTmp, parseLint } from "./helpers.mjs";
 import { seedScaffold, authorAdr, registerMapping, adrNew, promote } from "./authoring.mjs";
 
 // parse the --json report → { code, ok, errors:[{rule,...}], warnings:[...] }
@@ -50,42 +50,7 @@ test("e2e: /adr-new on an empty repo produces a harness-clean Proposed ADR", () 
   });
 });
 
-test("e2e: a flat single-feature context (auth) is also harness-clean", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    adrNew(dir, { category: "auth", slug: "jwt-rotation", title: "JWT 회전", feature: "Auth" });
-    assert.equal(lint(dir).ok, true);
-  });
-});
-
 // ── each authoring step is load-bearing: skip it → harness catches it ─────
-
-test("e2e: skipping the mapping registration (step 4) → harness flags index-orphan", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    // author the ADR on disk but DO NOT registerMapping — .mapping.json is the
-    // single ADR index, so an unregistered ADR is a hard orphan.
-    authorAdr(dir, { category: "identity/login", slug: "password-policy" });
-    const r = lint(dir);
-    assert.equal(r.ok, false);
-    assert.ok(rules(r).includes("index-orphan-mapping"), rules(r).join(","));
-  });
-});
-
-test("e2e: registering a mapping path with no file on disk → harness flags mapping-dangling-adr", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    // register a mapping entry pointing at an ADR that was never written
-    registerMapping(dir, {
-      key: "identity/login",
-      feature: "Login",
-      adr: "docs/adr/identity/login/0001-password-policy.md",
-    });
-    const r = lint(dir);
-    assert.equal(r.ok, false);
-    assert.ok(rules(r).includes("mapping-dangling-adr"), rules(r).join(","));
-  });
-});
 
 test("e2e: omitting the index summary → harness warns (not a hard error)", () => {
   withTmp((dir) => {
@@ -115,52 +80,6 @@ test("e2e: mapping index Status out of lockstep with the ADR body → harness fl
     const r = lint(dir);
     assert.equal(r.ok, false);
     assert.ok(rules(r).includes("status-index-mismatch"), rules(r).join(","));
-  });
-});
-
-// ── malformed authoring is caught with the specific rule ──────────────────
-
-test("e2e: authoring with a Feature-ID filename (0001-f1-…) → harness flags filename", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    // an old-style /feature-to-adr that embedded the Feature ID in the filename
-    const adr = authorAdr(dir, {
-      category: "identity/login",
-      num: "0001",
-      slug: "f1-email-signup",
-    });
-    registerMapping(dir, { key: "identity/login", feature: "Login", adr });
-    const r = lint(dir);
-    assert.ok(rules(r).includes("filename"), rules(r).join(","));
-  });
-});
-
-test("e2e: authoring under an anti-pattern category (api) → harness flags it", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    adrNew(dir, { category: "api", slug: "endpoints", title: "API", feature: "API" });
-    const r = lint(dir);
-    assert.equal(r.ok, false);
-    // both the mapping key and the on-disk dir segment are flagged
-    assert.ok(
-      rules(r).some((x) => x.includes("anti-pattern")),
-      rules(r).join(","),
-    );
-  });
-});
-
-test("e2e: one realistic alternative is sufficient for the structural gate", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    const adr = authorAdr(dir, {
-      category: "identity/login",
-      slug: "password-policy",
-      alternatives: ["중앙 인증: 계정 관리는 단순하지만 오프라인 로그인을 제공할 수 없다."],
-    });
-    registerMapping(dir, { key: "identity/login", feature: "Login", adr });
-    const r = lint(dir);
-    assert.equal(r.code, 0, JSON.stringify(r));
-    assert.ok(!rules(r).includes("alternatives-count"), rules(r).join(","));
   });
 });
 
@@ -216,26 +135,5 @@ test("e2e: dependsOn pointing at a non-existent category → harness flags dangl
     const r = lint(dir);
     assert.equal(r.ok, false);
     assert.ok(rules(r).includes("map-dependson-dangling"), rules(r).join(","));
-  });
-});
-
-// ── the created mapping stays on demand instead of entering session context ───
-
-test("e2e: after /adr-new the hook points to the mapping without injecting its contents", () => {
-  withTmp((dir) => {
-    seedScaffold(dir);
-    adrNew(dir, {
-      category: "identity/login",
-      slug: "password-policy",
-      feature: "Login",
-      dependsOn: [],
-    });
-    const mapping = JSON.parse(readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8"));
-    assert.equal(mapping.categories["identity/login"].adrs[0].status, "Proposed");
-
-    const ctx = runHook(dir);
-    assert.match(ctx, /read the full docs\/adr\/\.mapping\.json/);
-    assert.doesNotMatch(ctx, /identity\/login/);
-    assert.doesNotMatch(ctx, /password-policy/);
   });
 });

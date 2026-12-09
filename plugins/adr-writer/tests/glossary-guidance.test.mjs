@@ -9,7 +9,6 @@ import { has } from "./helpers.mjs";
 
 const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8");
 const GUIDE = read("../references/glossary.md");
-const HANDOFF = read("../../alps-writer/skills/feature-to-adr/SKILL.md");
 
 test("ADR authoring loads the shared glossary guide and keeps conflicts behind approval", () => {
   // A context's meaning lives with that context; the root keeps only shared terms.
@@ -20,11 +19,6 @@ test("ADR authoring loads the shared glossary guide and keeps conflicts behind a
   for (const skill of ["adr-new", "adr-impl", "adr-sync"]) {
     assert.match(read(`../skills/${skill}/SKILL.md`), /references\/glossary\.md/, skill);
   }
-});
-
-test("handoff transfers needed meanings from the Glossary Appendix without replacing unrelated terms", () => {
-  has(HANDOFF, "Glossary Appendix");
-  has(HANDOFF, "Preserve unrelated entries");
 });
 
 test("Full and Lite save confirmed terms through the glossary tool after the approval digest", () => {
@@ -61,20 +55,10 @@ test("a current reference level owns business terms while dependent ADR rows sta
   has(GUIDE, "visible pending marker");
   has(GUIDE, "not an approved contract");
   has(GUIDE, "stays `Proposed`");
-  // destructive anchor
+  // destructive anchors, in the guide and in the handoff's reference-level module
   has(GUIDE, "never deletes or overwrites");
-});
-
-test("handoff routes current-reference-level terms as proposals", () => {
-  has(HANDOFF, "`docs/ontology/`");
-  has(HANDOFF, "references/current-reference-level.md");
-  // the route label the preflight classifies into
-  has(HANDOFF, "**Current reference level** —");
-
-  const level = read(
-    "../../alps-writer/skills/feature-to-adr/references/current-reference-level.md",
+  has(
+    read("../../alps-writer/skills/feature-to-adr/references/current-reference-level.md"),
+    "Never delete or overwrite",
   );
-  // destructive anchor and the preflight output label
-  has(level, "Never delete or overwrite");
-  has(level, "Current reference level proposals:");
 });

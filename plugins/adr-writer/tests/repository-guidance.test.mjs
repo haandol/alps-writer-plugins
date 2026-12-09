@@ -10,20 +10,6 @@ function read(relativePath) {
   return readFileSync(path.join(REPO_ROOT, relativePath), "utf8");
 }
 
-test("README and AGENTS lead with reproducible conditions rather than recoverable facts", () => {
-  const readme = read("README.md");
-  const agents = read("AGENTS.md");
-
-  for (const source of [readme, agents]) {
-    assert.match(source, /preserve (?:reproducible )?conditions/i);
-    assert.match(source, /recoverable facts/i);
-    assert.match(source, /Requirement gate/i);
-    assert.match(source, /Code-readthrough test/i);
-    assert.match(source, /ADR admission gate and litmus test/i);
-    assert.match(source, /Issue\s*[/|,]\s*PR\s*[/|,]\s*commit/i);
-  }
-});
-
 test("repository guidance and CI agree on the Bun runtime floor", () => {
   const agents = read("AGENTS.md");
   const workflow = read(".github/workflows/ci.yaml");

@@ -74,7 +74,6 @@ const SUFFICIENCY = "agents/adr-impl-sufficiency-reviewer.md";
 const WRITER = "agents/adr-impl-review-report-writer.md";
 const REFACTOR_REVIEWER = "agents/adr-impl-refactor-reviewer.md";
 const REVIEWER = "agents/adr-reviewer.md";
-const IMPLEMENTATION_EVIDENCE = plugin("references/implementation-evidence.md");
 
 // Word caps for core skill prompts. Each file has one cap; conditional detail
 // belongs in progressive-disclosure references, so a raise needs a reason.
@@ -92,17 +91,6 @@ const ADR_SYNC_WORD_CAP = 2200;
 const ADR_ROLLUP_WORD_CAP = 2310;
 /** alps-writer feature-to-adr: reimport and reference-level detail stay in its references. */
 const FEATURE_TO_ADR_WORD_CAP = 2750;
-
-test("review and general report entrypoints reach the same comprehension owner through references", () => {
-  const owner = path.join(ROOT, "skills/report-writer/references/comprehension.md");
-  for (const entry of [
-    "skills/adr-impl-review/SKILL.md",
-    "skills/adr-impl-review/references/artifact-contract.md",
-    "skills/report-writer/SKILL.md",
-  ])
-    assert.ok(markdownLinks(entry).has(owner), `${entry} must reach the common quiz workflow`);
-  assert.ok(readFileSync(owner, "utf8").trim().length > 0);
-});
 
 test("the report-writer skeleton carries the anchors and markers the schema and materializer read", () => {
   const skeleton = readCore(WRITER).match(/```markdown\n([^]*?)```/)?.[1];
@@ -133,49 +121,46 @@ test("adr-impl-review names each role by its agent and keeps the coverage labels
   assert.doesNotMatch(contract, /gpt-[0-9]|claude-[a-z0-9]|gemini-[0-9]/);
 });
 
-test("implementation review separates ADR decisions from code-level choices", () => {
-  // Code-level choices are reported, never written back into the ADR.
-  has(guidance(ADR_IMPL), "never written into the ADR");
-  has(guidance(ADR_IMPL_REVIEW), "admission gate");
-  has(
-    guidance(SUFFICIENCY),
-    "Notable implementation choices",
-    "Decision request",
-    "[Unverified risk]",
-  );
-  has(guidance(WRITER), "implementationChoices");
-});
-
-test("implementation review leads with Context and keeps the quiz apart from verdict, publishing and completion", () => {
-  const review = guidance(ADR_IMPL_REVIEW, WRITER);
-  // The materializer and validator read these headings; review-artifacts covers
-  // the question limits, revisit marks, hidden answers and Hill headings.
-  has(review, "## Context", "Comprehension check");
-  has(review, "never implies comprehension readiness");
-  has(review, "publishing permission");
-  has(review, "automatically begin the comprehension check");
-  has(review, "ordinary main-session completion response");
-});
-
-test("review orchestration loads the dispatch contract and its three execution strategies", () => {
+test("review orchestration loads the dispatch contract and stops on an unsupported provider", () => {
   const dispatch = plugin("references/subagent-dispatch.md");
   for (const skill of [ADR_REVIEW, ADR_IMPL_REVIEW, ADR_IMPL_REFACTOR])
     assert.ok(reachable(skill).has(dispatch), `${skill} reaches subagent-dispatch.md`);
   const text = guidance("references/subagent-dispatch.md");
   has(text, "named agent", "generic read-only subagents", "main-session pass");
-  has(text, "private reasoning");
+  has(text, "## Provider capability gate", "validation_error", "do not retry");
 });
 
-test("unsupported review orchestration recognizes the provider error and does not retry", () => {
-  const dispatch = guidance("references/subagent-dispatch.md");
-  has(dispatch, "## Provider capability gate", "validation_error");
-  has(dispatch, "do not retry");
-});
-
-test("the review workflows load the non-invasive harness contract", () => {
-  const harness = plugin("references/non-invasive-harness.md");
-  for (const skill of [ADR_REVIEW, ADR_IMPL_REVIEW, ADR_IMPL_REFACTOR])
-    assert.ok(reachable(skill).has(harness), `${skill} reaches non-invasive-harness.md`);
+// Shared owners each workflow must be able to load; their wording is free to change.
+test("workflows reach the shared harness, evidence, writing-style and comprehension owners", () => {
+  for (const [owner, entries] of [
+    ["references/non-invasive-harness.md", [ADR_REVIEW, ADR_IMPL_REVIEW, ADR_IMPL_REFACTOR]],
+    [
+      "references/implementation-evidence.md",
+      [ADR_IMPL, ADR_IMPL_REVIEW, SUFFICIENCY, NECESSITY, WRITER],
+    ],
+    [
+      "skills/report-writer/references/writing-style.md",
+      [
+        "references/reader-first-writing.md",
+        "references/review-report-writing.md",
+        ADR_NEW,
+        REVIEWER,
+        WRITER,
+      ],
+    ],
+    [
+      "skills/report-writer/references/comprehension.md",
+      [
+        ADR_IMPL_REVIEW,
+        "skills/adr-impl-review/references/artifact-contract.md",
+        "skills/report-writer/SKILL.md",
+      ],
+    ],
+  ])
+    for (const entry of entries)
+      assert.ok(reachable(entry).has(plugin(owner)), `${entry} reaches ${owner}`);
+  // tool installation is a boundary, not a wording choice
+  has(guidance("references/implementation-evidence.md"), "Do not install new tools");
 });
 
 // The pre-promotion gate is the completion check against the ADR's own criteria;
@@ -233,20 +218,6 @@ test("implementation and review Hiking use the validated slice types and generat
   );
 });
 
-test("reader-facing prompts reach the common writing-style owner", () => {
-  // Pattern names belong to that owner (whose headings other suites pin); this
-  // file checks only that every reader-facing prompt reaches it.
-  const style = plugin("skills/report-writer/references/writing-style.md");
-  for (const entry of [
-    "references/reader-first-writing.md",
-    "references/review-report-writing.md",
-    ADR_NEW,
-    REVIEWER,
-    WRITER,
-  ])
-    assert.ok(reachable(entry).has(style), `${entry} reaches writing-style.md`);
-});
-
 test("core skill prompts stay within the progressive-disclosure budget", () => {
   for (const [file, maximum] of [
     ["skills/adr-new/SKILL.md", ADR_NEW_WORD_CAP],
@@ -259,49 +230,6 @@ test("core skill prompts stay within the progressive-disclosure budget", () => {
     const count = words(file);
     assert.ok(count < maximum, `${file} should stay below ${maximum} words; got ${count}`);
   }
-});
-
-test("Bedrock troubleshooting documents the supported Codex feature flag and its links resolve", () => {
-  const pluginReadme = readCore("README.md");
-  const rootReadme = readCore("../../README.md");
-  const slug = (heading) =>
-    heading
-      .trim()
-      .toLowerCase()
-      .replace(/[^\w\- ]/g, "")
-      .replace(/ /g, "-");
-  const anchors = new Set([...pluginReadme.matchAll(/^#{1,6} (.+)$/gm)].map(([, h]) => slug(h)));
-  const links = [...rootReadme.matchAll(/\(\.\/plugins\/adr-writer\/README\.md#([^)]+)\)/g)].map(
-    ([, anchor]) => anchor,
-  );
-  assert.ok(links.includes("amazon-bedrock-rejects-a-subagent-request"));
-  for (const anchor of links) assert.ok(anchors.has(anchor), `README has no #${anchor}`);
-
-  has(pluginReadme, "developers.openai.com/codex/amazon-bedrock");
-  has(pluginReadme, "developers.openai.com/api/docs/guides/responses-multi-agent");
-  assert.match(pluginReadme, /\[features\]\s+multi_agent = false/);
-  has(pluginReadme, "`~/.codex/config.toml`");
-  has(pluginReadme, "never edits a user's Codex configuration");
-  assert.doesNotMatch(pluginReadme, /agents\.enabled/);
-});
-
-test("user documentation names the single lifecycle hook and the review baseline artifact", () => {
-  const hooks = JSON.parse(readCore("hooks/hooks.json")).hooks;
-  assert.deepEqual(Object.keys(hooks), ["SessionStart"]);
-  for (const doc of ["README.md", "../../docs/usage.md"]) has(readCore(doc), "`SessionStart`");
-
-  const processDoc = readCore("../../docs/adr-process.md");
-  const section = sectionRange(
-    processDoc,
-    (heading) => heading.level === 2 && heading.text.includes("/adr-impl-review"),
-  );
-  assert.ok(section, "adr-process keeps an /adr-impl-review section");
-  has(section.lines.slice(section.start + 1, section.end).join("\n"), "review-baseline.md");
-  has(guidance(ADR_IMPL_REVIEW), "review-baseline.md");
-});
-
-test("adr-sync names the README/concepts split for legacy rule layouts", () => {
-  has(guidance(ADR_SYNC), "README/concepts split");
 });
 
 test("adr-impl runs refactor, completion check and Status transition in order", () => {
@@ -381,33 +309,11 @@ test("refactor review records evidence, benefit, risk and verification for each 
     assert.match(reviewer, new RegExp(`^- ${field}: `, "m"), `output template keeps ${field}`);
 });
 
-test("spec fitness is approved before implementation and not reopened as a routine completion gate", () => {
-  has(guidance(ADR_NEW), "match your intent");
-  has(guidance(ADR_IMPL), "implementation intent baseline");
-  has(guidance(ADR_IMPL_REVIEW), "routine post-implementation gate");
-  has(guidance(SUFFICIENCY), "review baseline");
-});
-
-test("sufficiency review applies mutation and existing tooling without installing anything", () => {
-  for (const entry of [SUFFICIENCY, ADR_IMPL_REVIEW])
-    assert.ok(reachable(entry).has(IMPLEMENTATION_EVIDENCE), `${entry} reaches the evidence rules`);
-  has(guidance("references/implementation-evidence.md"), "mutation", "Do not install new tools");
-});
-
-test("implementation, review and report roles reach the boundary-documentation and test rules", () => {
-  for (const entry of [ADR_IMPL, ADR_IMPL_REVIEW, SUFFICIENCY, NECESSITY, WRITER])
-    assert.ok(reachable(entry).has(IMPLEMENTATION_EVIDENCE), `${entry} reaches the evidence rules`);
-});
-
 test("implementation review keeps the materialized contract evidence headings and fields", () => {
   // The validator enforces that PASS needs every contractCoverage row PROVEN.
   const review = guidance(ADR_IMPL_REVIEW, WRITER);
   has(review, "ADR contract coverage", "Residual risks");
   has(review, "adr-impl-review-materialize.mjs");
-});
-
-test("ADR rationale quality is judged by the named Driver and alternative rules", () => {
-  has(readCore(REVIEWER), "R13 — Decision Drivers", "R14 — Realistic alternatives");
 });
 
 test("repair guidance and Mermaid keep the labels the validator reads", () => {

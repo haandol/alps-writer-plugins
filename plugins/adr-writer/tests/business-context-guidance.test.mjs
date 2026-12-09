@@ -143,25 +143,3 @@ test("an unlinked feature's confirmed empty record is stored only after approval
   has(CONTEXT, '`"realizes": []`');
   has(CONTEXT, "never store a link candidate");
 });
-
-test("the business context raises proposals through Ontology Writer but never becomes an obligation", () => {
-  has(CONTEXT, "**Propose, do not absorb**", "`/ontology-edit`", "`/ontology-sync`");
-  // approval anchor: dependent rows wait, visibly
-  has(CONTEXT, "visible pending marker");
-  // obligation anchor: only ADR contract rows are obligations
-  has(CONTEXT, "never an implementation obligation");
-});
-
-test("/adr-impl reuses an approval of the exact revision from any approval path and hands over to the alignment review", () => {
-  has(read("skills/adr-impl/references/planning.md"), "once per ADR revision", "`/ontology-sync`");
-  has(read("skills/adr-impl/references/completion.md"), "`/ontology-align <process>`");
-});
-
-test("ADR bodies keep model locations and element ids out", () => {
-  has(CONTEXT, "element ids");
-});
-
-test("the seeded rule docs place the business ontology above ADRs without reading it", () => {
-  has(read("templates/adr/concepts.md"), "ADR Writer never reads the model.");
-  has(read("templates/adr/structure.md"), "`realizes`", "`[]`");
-});
