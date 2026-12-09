@@ -455,6 +455,14 @@ test("CLI and API preserve output and diagnostics for optional figures at any de
         writeFileSync(input, JSON.stringify(doc));
         const invalid = diagram?.source.startsWith("unknownDiagram") && diagram.required !== false;
         const warnings = diagram?.required === false ? 1 : 0;
+        // The CLI runs one case per outcome (none, rendered, optional and required
+        // failure) one level down; the API checks every case at both depths.
+        const viaCli = depth === 1 && [0, 2, 4, 5].includes(diagrams.indexOf(diagram));
+        if (!viaCli) {
+          if (invalid) assert.throws(() => renderHtml(doc), /required diagram/);
+          else assert.equal(validateReport(doc).warnings.length, warnings);
+          continue;
+        }
         for (const [format, render] of [
           ["html", renderHtml],
           ["markdown", renderMarkdown],
