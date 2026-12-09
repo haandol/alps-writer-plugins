@@ -1,4 +1,4 @@
-// ADR ontology/0006 C5 and P1: the view's read-only glossary lists the model's actor,
+// The view's read-only glossary lists the model's actor,
 // concept and event terms by BC, searches them and opens an element's detail.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

@@ -785,7 +785,7 @@ test("glossary terms the model owns are detected for cleanup", () => {
     ["BoundedContext", "BusinessConcept"],
   );
   assert.deepEqual(glossaryOverlap(glossary, null), []);
-  // C7 (ADR ontology/0006): a synonym is one of the model's terms too.
+  // C7: a synonym is one of the model's terms too.
   assert.deepEqual(
     glossaryOverlap(
       "| Term | Meaning |\n| --- | --- |\n| Client | a buyer |\n| Purchase order | a request |\n",
@@ -1932,7 +1932,7 @@ test("a step or policy using another context's concept is warned from the graph 
   );
 });
 
-// ADR ontology/0006 — controlled vocabulary: synonyms and specialization.
+// Controlled vocabulary: synonyms and specialization.
 test("C1: synonyms are repeatable business facts on actors, concepts and events only", () => {
   const errors = (r) => r.findings.filter((f) => f.level === "error");
   assert.deepEqual(errors(validate(EXAMPLE)), []);
