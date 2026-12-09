@@ -8,6 +8,14 @@ The current Purpose, all still-valid Decision Drivers, adopted choice, rationale
 and requirement contract remain together in the ADR body. Reading this log is
 optional for understanding the current decision.
 
+## 2026-12-09 — 동의어 속성과 분류 관계를 어휘에 추가
+
+- **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md), [govern-controlled-vocabulary](./0006-govern-controlled-vocabulary.md)
+- **Change type**: requirement rule change
+- **What**: 관계 열다섯 가지·사실 속성에 동의어 없음 → 관계 열여섯 가지(같은 컨텍스트 업무 개념 사이의 분류 추가)와 행위자·업무 개념·업무 사건의 동의어 사실 속성. 용어 사전은 모델에서 파생한 읽기 전용 화면으로 보인다.
+- **Why**: 사용자가 통제 어휘 → 온톨로지 → 지식 그래프 → 가드레일 계층으로 모델을 쌓고 화면에서 용어 사전을 보기를 요청했다. 별도 사전 파일은 모델이 용어를 소유하는 결정과 충돌하므로 같은 그래프에 둔다.
+- **What is now void**: 관계 유형이 열다섯 가지라는 집합.
+
 ## 2026-12-09 — ADR Writer가 업무 맥락을 쓰는 의무를 ADR 작성 컨텍스트로 이전
 
 - **Current ADR**: [retrieve-business-context-for-agents](./context-retrieval/0002-retrieve-business-context-for-agents.md)
