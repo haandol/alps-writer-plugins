@@ -8,6 +8,13 @@ The current Purpose, all still-valid Decision Drivers, adopted choice, rationale
 and requirement contract remain together in the ADR body. Reading this log is
 optional for understanding the current decision.
 
+## 2026-12-09 — ADR Writer가 업무 맥락을 쓰는 의무를 ADR 작성 컨텍스트로 이전
+
+- **Current ADR**: [retrieve-business-context-for-agents](./context-retrieval/0002-retrieve-business-context-for-agents.md)
+- **Change type**: requirement rule change
+- **What**: 업무 맥락 조회 결정이 ADR 작성·구현·리뷰·동기화가 조회를 언제 쓰고 결과로 무엇을 하는지(상위 확인과 연결 판단, ADR Writer 세션 한 줄, 미정 행, 준수 계약 제안, 완료 판정 경계, 시나리오 연결)까지 소유하던 구성 → 조회의 범위·결정성·계층 탐색·검색과 Ontology Writer의 세션 지침만 소유하고, ADR 쪽 의무는 adr-authoring의 업무 맥락 사용 결정이 소유한다.
+- **Why**: 제공하는 쪽 ADR이 소비하는 쪽의 동작을 정하면 두 컨텍스트가 서로를 읽어야 이해되고, ADR Writer의 동작이 바뀔 때 온톨로지 ADR을 고쳐야 한다.
+
 ## 2026-12-09 — BC 사이 결합을 개념 대응과 공개 사건 계약으로 제한
 
 - **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md)
