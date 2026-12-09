@@ -6,7 +6,7 @@ import {
   TAIL_SPEC,
 } from "../lib/harness.mjs";
 import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
-import { LITE_SOURCE, liteDerivationRules } from "../lib/lite-derivation.mjs";
+import { LITE_SOURCE } from "../lib/lite-derivation.mjs";
 
 export const obligations = [
   {
@@ -34,9 +34,8 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSessionText("alps-init"),
-      liteDerivationRules(),
-      alpsGuideText(7),
+      alpsSessionText("alps-init", { liteSource: true }),
+      alpsGuideText(7, { liteSource: true }),
       `\n---\n\n# This run`,
       `새 Full ALPS를 Lite 출처로 초기화했고 Sections 1-6은 승인되어 저장되었다. 5.1의 F1은 FR-1을 전환한다.`,
       LITE_SOURCE,

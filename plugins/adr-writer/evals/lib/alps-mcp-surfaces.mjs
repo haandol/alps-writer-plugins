@@ -3,6 +3,8 @@
 // only by the scenarios that embed the shipped server guidance or a real tool
 // response, so their prompts follow the bundle users install.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { alpsSkillText } from "./harness.mjs";
@@ -77,18 +79,50 @@ export function alpsMcpGuidance(profile) {
 }
 
 /**
+ * The Full overview as a derived Full document receives it: the call passes the
+ * `doc_path` of a Full document that records a Lite source, so the server adds the
+ * Lite source conversion rules. Only the recorded link matters, not the Lite itself.
+ */
+function derivedFullOverview() {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "alps-derived-full-"));
+  try {
+    const doc = path.join(dir, "cart.alps.xml");
+    alpsMcpSession([
+      {
+        name: "alps_document",
+        arguments: { action: "init", profile: "full", project_name: "cart", output_path: doc },
+      },
+    ]);
+    const linked = readFileSync(doc, "utf8").replace(
+      /<alps-document\b/,
+      '<alps-document source="cart.lite.alps.xml"',
+    );
+    writeFileSync(doc, linked);
+    const { instructions, results } = alpsMcpSession([
+      { name: "alps_template", arguments: { action: "overview", profile: "full", doc_path: doc } },
+    ]);
+    if (!results[0].includes("<lite_source>"))
+      throw new Error("derived Full overview did not include the Lite source rules");
+    return { instructions, overview: results[0] };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
  * An authoring skill as a real session sees it: the skill text together with the
  * server instructions and the overview the skill is told to call first. Rules the
  * served overview owns (approval choices, unverified basis, completion research)
- * reach the prompt the way they reach users.
+ * reach the prompt the way they reach users. `liteSource: true` serves the overview
+ * of a Full document derived from Lite, which includes the Lite source rules.
  */
-export function alpsSessionText(name, options = {}) {
+export function alpsSessionText(name, { liteSource = false, ...options } = {}) {
   const profile = name === "lite-alps-init" ? "lite" : "full";
-  const { instructions, overview } = alpsMcpGuidance(profile);
+  const { instructions, overview } = liteSource ? derivedFullOverview() : alpsMcpGuidance(profile);
   return [
     alpsSkillText(name, options),
     `# alps-writer MCP server instructions\n\n${instructions}`,
-    `# alps_template overview (${profile})\n\n${overview}`,
+    `# alps_template overview (${profile}${liteSource ? ", doc_path of a derived Full" : ""})\n\n${overview}`,
   ].join("\n\n");
 }
 

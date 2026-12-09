@@ -1,18 +1,6 @@
 // Fixtures shared by the Full ALPS scenarios that derive from a Lite source. Changes here
-// select only the scenarios that import this module (see impact-map.mjs).
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { ALPS_PLUGIN_ROOT } from "./harness.mjs";
-
-/** The Full overview's Lite source derivation rules, which alps-init points to. */
-export function liteDerivationRules() {
-  const overview = readFileSync(
-    path.join(ALPS_PLUGIN_ROOT, "src", "templates", "overview.md"),
-    "utf8",
-  );
-  const start = overview.indexOf("## Lite source derivation");
-  return overview.slice(start, overview.indexOf("\n---", start));
-}
+// select only the scenarios that import this module (see impact-map.mjs). The Lite source
+// rules themselves come from the served overview (alpsSessionText with liteSource).
 
 /** A completed Lite source whose status reports no Full coverage yet. */
 export const LITE_SOURCE = `

@@ -50,7 +50,6 @@ const alpsMcpScenarios = [
 // These fixtures belong to the Full ALPS scenarios that derive from a Lite source.
 const liteDerivationScenarios = [
   "alps-full-derives-from-lite-without-reasking",
-  "alps-full-relays-unusable-source-next-steps",
   "alps-full-routes-business-gap-to-lite",
 ];
 
