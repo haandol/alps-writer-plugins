@@ -6,6 +6,10 @@ import { findSection, ruleSections, SECTION_SETS as SETS } from "../scripts/rule
 import { PLUGIN_ROOT, withTmp, write } from "./helpers.mjs";
 
 const SECTIONS = path.join(PLUGIN_ROOT, "scripts", "rule-sections.mjs");
+const LAYOUT_SECTIONS = [
+  "structure.md#Directory structure — DDD domain (bounded context) × feature (vertical slice)::own",
+  "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
+];
 
 const DOC = `# Rules
 
@@ -134,29 +138,85 @@ test("every named set prints within a host's inline tool output", () => {
   }
 });
 
-test("the split author sets keep every section of the former single set", () => {
-  const SECTION_SETS = SETS;
-  const split = new Set(
-    ["author", "author-draft", "author-write", "author-check", "layout"].flatMap(
-      (set) => SECTION_SETS[set],
-    ),
+// /adr-new prints its sets at the steps that use them and names the sections a
+// case needs; together they still reach every line the former single author set
+// printed, except two parts other owners cover: concepts.md's gray-zone summary,
+// whose rule authoring-rules' "What to keep" and "What to exclude" (author-draft)
+// own, and what a document review establishes, which the reviewer prints with
+// "Intent completeness and provability".
+test("/adr-new's sets and named sections reach every line of the former author set", async () => {
+  const { readFileSync } = await import("node:fs");
+  const template = (name) => readFileSync(path.join(PLUGIN_ROOT, "templates", "adr", name), "utf8");
+  const lines = (request) => {
+    const [name, heading] = request.split("#");
+    const own = heading.endsWith("::own");
+    const section = findSection(template(name), heading.replace(/::own$/, ""), { own });
+    assert.ok(section, request);
+    return Array.from(
+      { length: section.lineEnd - section.lineStart + 1 },
+      (_, i) => `${name}:${section.lineStart + i}`,
+    );
+  };
+  const adrNew = readFileSync(path.join(PLUGIN_ROOT, "skills", "adr-new", "SKILL.md"), "utf8");
+  const named = [
+    ...adrNew.matchAll(/"((?:concepts|authoring-rules|structure|README)\.md#[^"]+)"/g),
+  ].map(([, request]) => request);
+  const reached = new Set(
+    [
+      "authoring-rules.md#What a document review establishes",
+      ...["author", "author-draft", "author-write", "author-check", "layout"].flatMap(
+        (set) => SETS[set],
+      ),
+      ...named,
+    ].flatMap(lines),
   );
-  // The former author set, which now prints in steps.
-  for (const request of [
+  const former = [
     "concepts.md#The abstraction ladder::own",
-    "concepts.md#Dependencies run one way; references are written in neither direction",
+    "concepts.md#Named applications of the same test",
+    "concepts.md#What an ADR is not (anti-patterns)",
     "authoring-rules.md#ADR admission gate — decide whether the decision belongs here",
+    "authoring-rules.md#Decision identity check — update before create",
+    "authoring-rules.md#What an ADR must satisfy — the regeneration test",
+    "authoring-rules.md#The requirement gate and two filters",
+    "authoring-rules.md#One ADR = one decision",
     "authoring-rules.md#Requirements — what the result must honor",
-    "authoring-rules.md#Reading order — intent before detail",
-    "authoring-rules.md#ADR review checklist",
-    "structure.md#Anti-pattern categories (forbidden for both context folders and feature sub-folders)",
+    "authoring-rules.md#What to exclude from an ADR",
+    "authoring-rules.md#What to keep in an ADR",
+    "authoring-rules.md#Decision Drivers",
+    "authoring-rules.md#Decision-changing assumptions — use the existing structure",
+    "authoring-rules.md#Alternatives — realistic comparison, not a quota",
+    "concepts.md#Dependencies run one way; references are written in neither direction",
     "README.md#ADR template",
-    // Added after the split: the self-check prints the data document rules.
+    "authoring-rules.md#Reading order — intent before detail",
+    "authoring-rules.md#Final-state wording — record the result, not the transition",
+    "authoring-rules.md#Prose style — say it in the fewest words, in the active voice",
+    "authoring-rules.md#Code references — folder level only",
+    "authoring-rules.md#API section",
+    "authoring-rules.md#DB schema and access patterns — one change unit",
+    "authoring-rules.md#Diagram selection",
+    "authoring-rules.md#Conventions",
+    "concepts.md#Status::own",
+    "concepts.md#Automatic transition rules",
+    "authoring-rules.md#ADR review checklist",
     "authoring-rules.md#Data documents — values that repeat per item",
-  ])
-    assert.ok(split.has(request), request);
-  assert.equal(split.size, 31);
-  const reviewer = new Set([...SECTION_SETS.reviewer, ...SECTION_SETS["reviewer-check"]]);
+    ...LAYOUT_SECTIONS,
+  ];
+  // A section the last heading of its document ends at the rules-version stamp, which no set needs.
+  const stamp = (line) => /adr-writer:rules-version/.test(line);
+  for (const request of former) {
+    const [name] = request.split("#");
+    const text = template(name).split("\n");
+    const missing = lines(request).filter((at) => {
+      const line = text[Number(at.split(":")[1]) - 1] ?? "";
+      return !reached.has(at) && line.trim() && !stamp(line);
+    });
+    assert.deepEqual(missing, [], request);
+  }
+  for (const owner of ["What to keep in an ADR", "What to exclude from an ADR"])
+    assert.ok(SETS["author-draft"].includes(`authoring-rules.md#${owner}`), owner);
+  const reviewerAgent = readFileSync(path.join(PLUGIN_ROOT, "agents", "adr-reviewer.md"), "utf8");
+  assert.match(reviewerAgent, /"Intent completeness and provability"/);
+  const reviewer = new Set([...SETS.reviewer, ...SETS["reviewer-check"]]);
   assert.equal(reviewer.size, 10);
 });
 

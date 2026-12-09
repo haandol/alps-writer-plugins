@@ -170,6 +170,8 @@ The digest is a disposable reading aid, not another document.
 - Include the approval unit's purpose, confirmed scope, requirement identifiers with Required or Optional,
   applicable values and rules, pass/fail criteria, affected later items, and unresolved questions.
 - Show proposed values as ordinary document content; do not add inference-origin labels.
+- Omit repeated explanations, examples, Markdown decoration, and technology or ephemeral source detail
+  (source IDs, logs, code paths). Leave them out silently, never as an exclusion list.
 - Never save a requirement, scope boundary, success condition, or exclusion absent from the digest.
 - When an approval unit relies on an external factual claim or figure (a regulation, a market or user figure, an external service limit) that the document and supplied sources do not establish, list it under the digest's unresolved questions as an unverified basis and offer research for that item only. This adds no question step: approve, revise and defer stay available, research starts only on request, an approved basis stays unverified, the offer is not repeated for the same item in the conversation, and the post-completion invitation is unchanged. Make no offer for a chosen goal or policy or an already established fact.
 - Show the full pending content when requested.
@@ -199,15 +201,3 @@ invitation, decline, deferral, or research failure leaves document completion in
 Start only on request and use the bundled `alps-research` skill: built-in deep
 research first, otherwise available web search, with DuckDuckGo MCP when web search
 is unavailable or fails. Keep findings read-only until the user approves specific edits.
-
-## Feature organization
-
-Before grouping an existing project, inspect repository organization
-(monorepo/multirepo) separately from execution and deployment shape
-(monolith/microservices/hybrid); state inaccessible or unknown scope. Organize
-requirements by DDD bounded contexts (business meaning and rule ownership), then
-vertical user stories from trigger to observable result. Repository/service
-boundaries are not automatically business boundaries. Use this grouping by
-default; propose grounded candidates and clarify only material ambiguity.
-Preserve the profile's existing sections, approval units and diagram levels.
-Keep implementation detail and topology inventories outside the product document.

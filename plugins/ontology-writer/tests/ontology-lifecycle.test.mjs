@@ -58,11 +58,13 @@ test("process Status values follow the lifecycle set and a Superseded process na
     ),
     "a process cannot replace itself",
   );
-  assert.ok(
-    errors(status("Superseded", "\n    onto:replacedBy m:customer ;")).some(
-      (f) => f.code === "ontology-attribute-value",
-    ),
-  );
+  for (const replacement of ["m:customer", "m:ghost"])
+    assert.ok(
+      errors(status("Superseded", `\n    onto:replacedBy ${replacement} ;`)).some(
+        (f) => f.code === "ontology-attribute-value",
+      ),
+      `${replacement} is not an existing process`,
+    );
   assert.ok(
     errors(status("Accepted (2020-01-30)", "\n    onto:replacedBy m:ordering.place-order ;")).some(
       (f) => /only a Superseded process/.test(f.msg),
@@ -694,18 +696,6 @@ test("alignment gates fail closed on invalid inputs and on criteria that execute
     p.blocking.join("\n"),
   );
   assert.equal(p.criteria[0].executesNoSystemStep, true);
-});
-
-test("a Superseded process must name an existing process as its replacement", () => {
-  const superseded = EXAMPLE.replace(
-    'onto:status "Proposed" ;\n    onto:hasStep m:payment',
-    'onto:status "Superseded" ;\n    onto:replacedBy m:ghost ;\n    onto:hasStep m:payment',
-  );
-  const result = validateModel([{ doc: "d.ttl", text: superseded }]);
-  assert.ok(
-    errors(result).some((f) => f.code === "ontology-attribute-value"),
-    JSON.stringify(errors(result)),
-  );
 });
 
 test("the alignment plan's hand-offs are event and policy hand-offs, never the flow inside a process", () => {

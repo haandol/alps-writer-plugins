@@ -1,6 +1,7 @@
 // Fixtures that ontology-view.test.mjs and ontology-view.integration.test.mjs share.
 import assert from "node:assert/strict";
 import { MODEL, ONTO, RDFS, validateModel } from "../scripts/ontology-lib.mjs";
+import { prepareView } from "../scripts/ontology-view.mjs";
 import { EXAMPLE } from "./ontology-helpers.mjs";
 
 export const MAPPING = {
@@ -30,6 +31,12 @@ export const sections = (html) =>
 
 // One rendering shared by the read-only checks: diagram syntax validation spawns the bundled parser.
 export const v = validateModel([{ doc: "docs/ontology/example.ttl", text: EXAMPLE }]);
+
+/**
+ * The business source the shipped layered view carries in its `business-source` template: the
+ * landscape, the process flows and the element details, read without the view's ADR file checks.
+ */
+export const businessSource = (options) => prepareView(options).body;
 
 export const withoutEngine = (html) =>
   html.replace(/<script data-mermaid-engine>[\s\S]*?<\/script>/, "");
@@ -91,41 +98,15 @@ export const diagrams = (html) =>
     ...parseFlowchart(unescapeHtml(m[2])),
   }));
 
-/** The data the explorer and the city read. */
-export const viewData = (html) =>
-  JSON.parse(html.match(/<script type="application\/json" id="view-data">([\s\S]*?)<\/script>/)[1]);
-
-/** The explorer's tree: each group's heading target (null for the group apart) and its links in order. */
-export const treeGroups = (html) =>
-  (html.match(/<nav class="tree"[\s\S]*?<\/nav>/)?.[0] ?? "")
-    .split('<li class="context">')
-    .slice(1)
-    .map((chunk) => ({
-      head: chunk.match(/^<details><summary><a href="#([^"]+)"/)?.[1] ?? null,
-      links: [...chunk.matchAll(/<a href="#([^"]+)"/g)].map((m) => m[1]),
-      chunk,
-    }));
-
-/** The document part of a page: banners, landscape, flows and details. */
-export const documentOf = (html) =>
-  html.slice(html.indexOf('<main class="document"'), html.indexOf("</main>"));
-
-/** No step anywhere on a page, in its document, the explorer's tree or the city's data, is shown as having no realizing feature. */
+/** No step on a page the view CLI ships, in its details or its data, is shown as having no realizing feature. */
 export function assertNoUnrealizedStep(html) {
-  assert.doesNotMatch(documentOf(html), /no realizing feature/);
-  assert.doesNotMatch(
-    treeGroups(html)
-      .map((g) => g.chunk)
-      .join(""),
-    /state-unrealized/,
-  );
+  const source = /<template id="business-source">([\s\S]*?)<\/template>/.exec(html);
+  assert.ok(source, "a page the view CLI ships");
+  assert.doesNotMatch(source[1], /no realizing feature/);
   const layered = /<script type="application\/json" id="layered-data">([\s\S]*?)<\/script>/.exec(
     html,
   );
-  const elements = layered
-    ? Object.values(JSON.parse(layered[1]).elements)
-    : viewData(html).elements;
-  assert.ok(elements.every((e) => e.s !== "unrealized"));
+  assert.ok(Object.values(JSON.parse(layered[1]).elements).every((e) => e.s !== "unrealized"));
 }
 
 /** `count` processes of one step each in the ordering context: a landscape of more nodes than that. */

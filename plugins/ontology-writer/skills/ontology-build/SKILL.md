@@ -32,22 +32,22 @@ ADRs. Confirmed business structure guides code organization through those contra
 - A yes to the first-model question is a request to build. On **initial
   creation**, follow [project preferences](references/preferences.md) to
   remember the setup answer, then look for decision documents (`NNNN-*.md`) recursively in the
-  project's ADR root, including unindexed documents. A `Backlog` ADR — indexed
-  as `Backlog` or, unindexed, with a `Backlog` body Status — is a deferred
-  decision, not a work target: leave it out of this search, the review and every
-  later step. If any others exist, follow
+  project's ADR root, including unindexed documents but not `Backlog` ones. If
+  any exist, follow
   [the pre-build ADR review choice](references/pre-build-adr-review.md)
-  before EventStorming or drafting candidates. With no other ADR documents, go
+  before EventStorming or drafting candidates. With none, go
   straight to the business evidence. An empty index or a decision log alone
   does not trigger the question. Extensions use the existing model as usual.
+- A `Backlog` ADR — indexed as `Backlog` or, unindexed, with a `Backlog` body
+  Status — is a deferred decision, not a work target: leave it out of the ADR
+  search, the review and every later step. A `Backlog` ADR is never a source:
+  draw no candidate from it, and propose no `realizes` link for a feature whose
+  non-retired ADRs are all `Backlog`.
 - Reuse any workflow or sources already supplied. If there is no source or scope yet,
   ask for one document or folder, or a short description of who does what
   from the start of a workflow to its outcome.
 - Read the documents and folders the user named. When current, code-verified
-  ADRs describe the workflow, draft directly from those ADRs. A `Backlog` ADR
-  is never a source: draw no candidate from it, and propose no `realizes` link
-  for a feature whose non-retired ADRs are all `Backlog`; until the user
-  schedules one, that feature has no current decision. Cite their
+  ADRs describe the workflow, draft directly from those ADRs. Cite their
   passages for start and outcome, actors, hand-offs, rules, exceptions and
   observation criteria. Do not rescan implementation or request another
   document just to repeat verification. Ask about an absent business fact or

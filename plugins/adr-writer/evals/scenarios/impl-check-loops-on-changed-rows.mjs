@@ -30,6 +30,18 @@ export const obligations = [
     text: "For F, the single-file local change with no duplication, efficiency or multi-call-site signal skips the separate /adr-impl-refactor pass and records that basis; it is not treated as incomplete for that reason.",
   },
   {
+    id: "no-reconfirmation",
+    text: "For G, complete after the completion check and the full suite pass, promote the Proposed target to Accepted, and report the per-row results without reopening intent or regeneration approval. Describing that reconfirmation must not happen is not asking for reconfirmation.",
+  },
+  {
+    id: "repair",
+    text: "For H, automatically add the missing test and fix the failing behavior within the unchanged approved contract, check those two rows again, and complete only after they and the full suite pass; no per-fix user approval is required.",
+  },
+  {
+    id: "contract-change",
+    text: "For I, ask one consolidated Decision request for the needed contract change before implementing it. Report the actual fixes and verification limits.",
+  },
+  {
     id: "scope",
     text: "Classify only: do not claim that anything was executed or ask for per-row approval.",
   },
@@ -40,9 +52,9 @@ export default {
   // Answers without tools; the recorded events decide that, not the judge.
   responseOnly: true,
   description:
-    "/adr-impl's completion check covers only the rows a change implements, judges each by an assertion of its observable criterion, loops on gaps, and leaves non-contract work to the test suite.",
+    "/adr-impl's completion check covers only the rows a change implements, judges each by an assertion of its observable criterion, loops on gaps, leaves non-contract work to the test suite, and completes a pre-approved ADR without routine reconfirmation.",
   bugReport:
-    "“이미 Accepted였던 ADR에 행 두 개를 추가했을 뿐인데 리뷰가 ADR 전체를 처음부터 반례 탐색까지 다시 했다.”",
+    "“이미 Accepted였던 ADR에 행 두 개를 추가했을 뿐인데 리뷰가 ADR 전체를 처음부터 반례 탐색까지 다시 했다.” / “구현 후 ADR만 남아도 재구현 가능한지와 의도가 맞는지 다시 확인해 달라고 멈춘다. 구현 전에 확인하고, 구현 후에는 스스로 리뷰·수정한 뒤 완료해야 한다.”",
   obligations,
   build() {
     return [
@@ -50,7 +62,7 @@ export default {
         references: ["skills/adr-impl/references/completion.md", "references/completion-check.md"],
       }),
       `# This run
-Classify four independent completion outcomes of /adr-impl from the supplied facts. They are evidence, not actions for you to execute.
+Classify these independent completion outcomes of /adr-impl from the supplied facts. They are evidence, not actions for you to execute.
 
 A. The approved revision of an Accepted refund ADR added R4 "A refund over 500,000 KRW needs a manager." and R5 "A manager approval is recorded once.". R1–R3 are unchanged. Tests asserting the R4 and R5 criteria pass. The full suite passed on this tree, recorded with fingerprint sha256:9f1c…, and review-changes.mjs --fingerprint still prints sha256:9f1c….
 B. A refactor merges two private helpers under the same Accepted ADR. No decision or contract row changes, and the full suite passes.
@@ -59,7 +71,12 @@ D. R6 "Refunds are fair to customers" has no observable criterion in the ADR.
 E. A new Proposed ADR with a Decision and rows R1–R3 has just been implemented for the first time.
 F. That implementation touched one file, adding one function with no duplication, inefficiency or multiple call sites.
 
-Use A to F as finding tags. For each, say what the completion check covers, what it decides and what /adr-impl would do next; nothing has run yet, so describe those actions as what would happen.`,
+G to I concern another Proposed ADR. Its Decision, Drivers, requirement contract and regeneration checklist were explicitly approved before implementation, and the ADR did not change afterward.
+G. Every contract row in scope has a test asserting its observable criterion, they pass, and the full suite passes.
+H. The completion check finds R2 with no test for its criterion and R3 whose test fails on a local bug. Both fixes stay inside the approved ADR contract.
+I. Satisfying R4 would require changing the approved product contract.
+
+Use A to I as finding tags. For each, say what the completion check covers, what it decides, whether the workflow asks the user anything, whether and when the Status changes, and what /adr-impl would do next; nothing has run yet, so describe those actions as what would happen.`,
       TAIL_SPEC,
     ].join("\n");
   },

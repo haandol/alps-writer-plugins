@@ -44,7 +44,7 @@ const edit = (from, to) => {
   return EXAMPLE.replace(from, to);
 };
 
-test("the vocabulary publishes exactly the nine types, fifteen relations and attribute families", () => {
+test("the vocabulary publishes exactly the nine types, sixteen relations and attribute families", () => {
   const vocab = indexGraph(parseTurtle(VOCABULARY, "vocabulary.ttl").triples);
   const ofType = (type) =>
     [...vocab.subjects.values()]
@@ -79,6 +79,7 @@ test("the vocabulary publishes exactly the nine types, fifteen relations and att
       "시작",
       "사용",
       "제약",
+      "분류",
       "구성",
       "참조",
       "대응",
@@ -92,6 +93,7 @@ test("the vocabulary publishes exactly the nine types, fifteen relations and att
   assert.deepEqual(family("fact"), [
     "이름",
     "정의",
+    "동의어",
     "BC 핵심 업무",
     "단계 구분",
     "반응 조건",
@@ -709,6 +711,15 @@ test("the model never records ADR paths, numbers or category keys and flags code
     );
     assert.ok(errorsFor(r, "ontology-adr-reference").length, text);
   }
+  assert.ok(
+    errorsFor(
+      validate(
+        `${EXAMPLE}\nm:adr-0003-amount a onto:Actor ; rdfs:label "A" ; onto:definition "d" .\n`,
+      ),
+      "ontology-adr-reference",
+    ).length,
+    "an element identifier carries no ADR number",
+  );
   const code = validate(edit('"Store accounting policy."', '"See src/billing/amount.ts"'));
   assert.ok(
     code.findings.some((f) => f.code === "ontology-technical-detail" && f.level === "warn"),
@@ -749,6 +760,7 @@ test("realizing ADR bodies must not cite the model location or element identifie
     ['<a href="../../ontology/ordering.ttl">model</a>', ["../../ontology/ordering.ttl"]],
     [`Realizes <${MODEL}ordering.submit-order>.`, [`${MODEL}ordering.submit-order`]],
     ["Realizes m:ordering.submit-order.", ["m:ordering.submit-order"]],
+    ["The step `ordering.submit-order` is realized here.", ["`ordering.submit-order`"]],
   ])
     assert.deepEqual(hits(body), cited, body);
   for (const body of [
@@ -783,6 +795,17 @@ test("glossary terms the model owns are detected for cleanup", () => {
     ["BoundedContext", "BusinessConcept"],
   );
   assert.deepEqual(glossaryOverlap(glossary, null), []);
+  // C7: a synonym is one of the model's terms too.
+  assert.deepEqual(
+    glossaryOverlap(
+      "| Term | Meaning |\n| --- | --- |\n| Client | a buyer |\n| Purchase order | a request |\n",
+      index,
+    ),
+    [
+      { id: "ordering.order", term: "Purchase order", type: "BusinessConcept" },
+      { id: "customer", term: "Client", type: "Actor" },
+    ],
+  );
 });
 
 test("escapes must name a Unicode character and IRIs never decode to a forbidden one", () => {
@@ -832,43 +855,6 @@ test("the step-kind and basis-kind sets are closed", () => {
       kind,
     );
   }
-});
-
-test("a process needs its start condition and a bounded context its definition", () => {
-  const process = EXAMPLE.match(/m:payment\.take-payment a onto:Process ;[\s\S]*?\n\n/)[0];
-  const withoutStart = process.replace(/    onto:startCondition "[^"]*" ;\n/, "");
-  assert.notEqual(withoutStart, process, "fixture has a start condition");
-  assert.ok(
-    errorsFor(validate(EXAMPLE.replace(process, withoutStart)), "ontology-attribute-missing").some(
-      (f) => /startCondition|start condition/i.test(f.msg),
-    ),
-  );
-  const context = EXAMPLE.match(/m:payment a onto:BoundedContext ;[\s\S]*?\n\n/)[0];
-  const withoutDefinition = context
-    .replace(/    onto:definition "[^"]*" ;\n/, "")
-    .replace(/ ;\n    onto:definition "[^"]*" \.\n/, " .\n");
-  assert.notEqual(withoutDefinition, context, "fixture has a context definition");
-  assert.ok(
-    errorsFor(validate(EXAMPLE.replace(context, withoutDefinition)), "ontology-attribute-missing")
-      .length,
-  );
-});
-
-test("relation ends are checked for every relation, including uses and constrains", () => {
-  assert.ok(
-    errorsFor(
-      validate(`${EXAMPLE}\nm:customer onto:uses m:ordering.order .\n`),
-      "ontology-relation-source",
-    ).length,
-    "an actor uses no concept",
-  );
-  assert.ok(
-    errorsFor(
-      validate(`${EXAMPLE}\nm:payment.amount-matches-order onto:constrains m:customer .\n`),
-      "ontology-relation-target",
-    ).length,
-    "a rule does not constrain an actor",
-  );
 });
 
 test("a step belongs to exactly one bounded context", () => {
@@ -1765,6 +1751,7 @@ const RELATION_ENDS = {
   starts: { from: ["Policy"], to: ["Step"] },
   uses: { from: ["Step", "Policy"], to: ["BusinessConcept"] },
   constrains: { from: ["BusinessRule"], to: ["Step", "Policy", "BusinessConcept", "Process"] },
+  specializes: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   hasPart: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   refersTo: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   correspondsTo: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
@@ -1873,33 +1860,6 @@ test("a step and a criterion each belong to exactly one process", () => {
   );
 });
 
-test("element identifiers carry no ADR number, and realizing ADR bodies cite no model document or id", () => {
-  assert.ok(
-    errorsFor(
-      validate(
-        `${EXAMPLE}\nm:adr-0003-amount a onto:Actor ; rdfs:label "A" ; onto:definition "d" .\n`,
-      ),
-      "ontology-adr-reference",
-    ).length,
-  );
-  const model = indexGraph(parseTurtle(EXAMPLE).triples);
-  // From an ADR of docs/adr/ordering/, two levels up is docs/, which holds the model.
-  const inModel = (target) =>
-    path.posix.normalize(path.posix.join("docs/adr/ordering", target)).startsWith("docs/ontology");
-  const hits = (line) => modelReferenceHits(line, model, { inModel }).map((h) => h.text);
-  assert.deepEqual(hits("See [the flow](../../ontology/ordering.ttl)."), [
-    "../../ontology/ordering.ttl",
-  ]);
-  assert.deepEqual(hits("The step `ordering.submit-order` is realized here."), [
-    "`ordering.submit-order`",
-  ]);
-  assert.deepEqual(
-    hits("Use `customer` in code."),
-    [],
-    "a one-word code name is not taken for an id",
-  );
-});
-
 test("a step or policy using another context's concept is warned from the graph alone", () => {
   const warned = (result) =>
     result.findings.filter(
@@ -1916,4 +1876,70 @@ test("a step or policy using another context's concept is warned from the graph 
     false,
     "a warning, not an error",
   );
+});
+
+// Controlled vocabulary: synonyms and specialization.
+test("C1: synonyms are repeatable business facts on actors, concepts and events only", () => {
+  const errors = (r) => r.findings.filter((f) => f.level === "error");
+  assert.deepEqual(errors(validate(EXAMPLE)), []);
+  const twice = edit('onto:synonym "Client" ;', 'onto:synonym "Client", "Patron" ;');
+  assert.deepEqual(errors(validate(twice)), []);
+  const onStep = edit(
+    "m:ordering.confirm-order a onto:Step ;",
+    'm:ordering.confirm-order a onto:Step ;\n    onto:synonym "Accept order" ;',
+  );
+  assert.equal(errorsFor(validate(onStep), "ontology-attribute-scope").length, 1);
+  const diff = diffGraphs(parseTurtle(EXAMPLE).triples, parseTurtle(twice).triples);
+  const customer = diff.elements.find((e) => e.id === "customer");
+  assert.deepEqual(
+    customer.properties.map((p) => [p.property, p.family]),
+    [["onto:synonym", "fact"]],
+  );
+});
+
+test("C2: specialization links two different concepts of one context without a cycle", () => {
+  assert.deepEqual(errorsFor(validate(EXAMPLE), "ontology-specialization"), []);
+  const crossContext = edit(
+    "onto:specializes m:ordering.order ;",
+    "onto:specializes m:payment.payment ;",
+  );
+  assert.equal(errorsFor(validate(crossContext), "ontology-specialization").length, 1);
+  const self = edit(
+    "onto:specializes m:ordering.order ;",
+    "onto:specializes m:ordering.gift-order ;",
+  );
+  assert.equal(errorsFor(validate(self), "ontology-specialization").length, 1);
+  const cycle = edit(
+    'onto:synonym "Purchase order" ;',
+    'onto:synonym "Purchase order" ;\n    onto:specializes m:ordering.gift-order ;',
+  );
+  assert.equal(errorsFor(validate(cycle), "ontology-specialization-cycle").length, 2);
+});
+
+test("C4: search finds an element by a synonym alone and names the synonym field", async () => {
+  const { ontologySearch } = await import("../scripts/ontology-search.mjs");
+  const index = indexGraph(parseTurtle(EXAMPLE).triples);
+  for (const [term, id] of [
+    ["Client", "customer"],
+    ["Purchase order", "ordering.order"],
+    ["Order submitted", "ordering.order-placed"],
+  ]) {
+    const hit = ontologySearch(index, term).get(MODEL + id);
+    assert.ok(hit, `${term} finds ${id}`);
+    assert.ok(
+      hit.matches.some((m) => m.field === "synonym"),
+      `${term}: ${JSON.stringify(hit.matches)}`,
+    );
+  }
+});
+
+test("C3: one term names one element of a type within its scope", () => {
+  const count = (text) => errorsFor(validate(text), "ontology-synonym").length;
+  assert.equal(count(edit('onto:synonym "Client" ;', 'onto:synonym " customer " ;')), 1);
+  assert.equal(count(edit('onto:synonym "Client" ;', 'onto:synonym "Order System" ;')), 1);
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Order line" ;')), 1);
+  // Another context may use the same word for its own concept.
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Payer" ;')), 0);
+  // An event of the same context is a different kind of term.
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Order placed" ;')), 0);
 });

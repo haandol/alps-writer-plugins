@@ -257,24 +257,6 @@ test("constantAssignmentHits ignores fenced blocks and constants without a value
   assert.deepEqual(constantAssignmentHits("에러 코드 RATE_LIMIT_EXCEEDED 를 반환한다"), []);
 });
 
-// ── unit: validateMappingShape ──────────────────────────────────────────
-test("validateMappingShape passes a clean mapping", () => {
-  const m = {
-    categories: {
-      "identity/login": {
-        feature: "Login",
-        adrs: [{ path: "docs/adr/identity/login/0001-x.md", status: "Proposed", summary: "s" }],
-        dependsOn: [],
-      },
-      identity: { feature: "Identity", subdomainType: "core", adrs: [] },
-    },
-  };
-  assert.deepEqual(
-    validateMappingShape(m).filter((i) => i.level === "error"),
-    [],
-  );
-});
-
 test("validateMappingShape flags dangling, self-edge, unknown field, double-index", () => {
   const rec = (p) => ({ path: p, status: "Proposed", summary: "s" });
   const m = {

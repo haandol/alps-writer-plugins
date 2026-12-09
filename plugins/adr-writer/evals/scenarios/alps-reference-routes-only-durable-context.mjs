@@ -5,6 +5,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const REFERENCE = `
 Incident INC-417
@@ -54,7 +55,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("alps-init"),
+      alpsSessionText("alps-init"),
       alpsGuideText(4),
       `\n---\n\n# This run`,
       REFERENCE,

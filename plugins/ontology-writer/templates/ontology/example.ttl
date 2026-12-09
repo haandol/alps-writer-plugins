@@ -5,6 +5,7 @@
 m:customer a onto:Actor ;
     rdfs:label "Customer" ;
     onto:definition "A person who buys products from the store." ;
+    onto:synonym "Client" ;
     onto:performs m:ordering.submit-order, m:payment.request-payment .
 
 m:order-system a onto:Actor ;
@@ -34,9 +35,16 @@ m:ordering.buyer a onto:BusinessConcept ;
     onto:correspondsTo m:payment.payer ;
     onto:inContext m:ordering .
 
+m:ordering.gift-order a onto:BusinessConcept ;
+    rdfs:label "Gift order" ;
+    onto:definition "An order the buyer sends to another recipient." ;
+    onto:specializes m:ordering.order ;
+    onto:inContext m:ordering .
+
 m:ordering.order a onto:BusinessConcept ;
     rdfs:label "Order" ;
     onto:definition "A customer's confirmed request to buy products." ;
+    onto:synonym "Purchase order" ;
     onto:hasPart m:ordering.order-line ;
     onto:refersTo m:ordering.buyer ;
     onto:inContext m:ordering .
@@ -65,6 +73,7 @@ m:ordering.order-confirmed a onto:BusinessEvent ;
 m:ordering.order-placed a onto:BusinessEvent ;
     rdfs:label "Order placed" ;
     onto:definition "A customer submitted an order." ;
+    onto:synonym "Order submitted" ;
     onto:triggers m:payment.request-on-order ;
     onto:inContext m:ordering .
 

@@ -15,7 +15,7 @@
 //                         [--skip "<doc>#<heading>[::own]"]... "<doc>#<heading>[::own]"...
 // Sets: author, author-draft, author-write, author-check, layout, reviewer, reviewer-check.
 // With --set, the table of contents also omits the sections of that set's siblings
-// (the sets sharing its prefix), which the same step prints.
+// (the sets sharing its prefix), which the same workflow prints at its own step.
 //   e.g. "concepts.md#Status" "concepts.md#The abstraction ladder::own"
 // `::own` (or --own for every request) stops a section at its first subsection.
 // `--skip` names a section this session already printed and still holds: a request
@@ -49,11 +49,12 @@ function readOrNull(file) {
 /**
  * Named section sets for roles whose rule set is long. Each set prints within a
  * host's inline tool output (about 30,000 characters), so no host saves it to a
- * file or truncates it. /adr-new prints `author`, `author-draft` (what the ADR
- * records) and `author-write` (how it is written) together at the start,
- * `layout` on the new-ADR path and `author-check` for its R1-R20 self-check; the
- * adr-reviewer prints `reviewer` and `reviewer-check`, whose rules print their
- * further cited sections on demand.
+ * file or truncates it. /adr-new prints `author` (whether and where a decision
+ * belongs) and `author-draft` (what the ADR records) before eliciting, `layout`
+ * on the new-ADR path, `author-write` (how it is written) when drafting and
+ * `author-check` for its R1-R20 self-check; Status, changes to an existing ADR,
+ * data documents and the dependency model print on demand. The adr-reviewer prints `reviewer` and
+ * `reviewer-check`, whose rules print their further cited sections on demand.
  */
 const LAYOUT = [
   "structure.md#Directory structure — DDD domain (bounded context) × feature (vertical slice)::own",
@@ -64,23 +65,29 @@ export const SECTION_SETS = Object.freeze({
   author: [
     "concepts.md#The abstraction ladder::own",
     "concepts.md#Named applications of the same test",
-    // The admission gate and identity check come from authoring-rules, which state them in full.
-    "concepts.md#What an ADR covers — the gray zone between business and code::own",
     "concepts.md#What an ADR is not (anti-patterns)",
     "authoring-rules.md#ADR admission gate — decide whether the decision belongs here",
     "authoring-rules.md#Decision identity check — update before create",
-    "authoring-rules.md#What an ADR must satisfy — the regeneration test",
+    // The regeneration test without what a document review establishes, which reviews print.
+    "authoring-rules.md#What an ADR must satisfy — the regeneration test::own",
+    "authoring-rules.md#Reviewable contract rows and observable evidence",
+    "authoring-rules.md#Relied-on boundaries — each context stands on its own",
+    "authoring-rules.md#Intent completeness and provability::own",
     "authoring-rules.md#The requirement gate and two filters",
     "authoring-rules.md#One ADR = one decision",
   ],
+  // What to keep / exclude own the gray zone, so concepts.md's summary of it is not printed.
+  // Requirements without the change order for an existing contract, which revisions print.
   "author-draft": [
-    "authoring-rules.md#Requirements — what the result must honor",
+    "authoring-rules.md#Requirements — what the result must honor::own",
+    "authoring-rules.md#Concrete numbers — keep requirement values, drop tuning values",
+    "authoring-rules.md#Non-numeric requirements — value sets, mandatory fields, permissions, ordering",
+    "authoring-rules.md#Requirements live in the code and in the ADR — layers, not duplication::own",
     "authoring-rules.md#What to exclude from an ADR",
     "authoring-rules.md#What to keep in an ADR",
     "authoring-rules.md#Decision Drivers",
     "authoring-rules.md#Decision-changing assumptions — use the existing structure",
     "authoring-rules.md#Alternatives — realistic comparison, not a quota",
-    "concepts.md#Dependencies run one way; references are written in neither direction",
   ],
   "author-write": [
     "README.md#ADR template",
@@ -92,10 +99,8 @@ export const SECTION_SETS = Object.freeze({
     "authoring-rules.md#DB schema and access patterns — one change unit",
     "authoring-rules.md#Diagram selection",
     "authoring-rules.md#Conventions",
-    "concepts.md#Status::own",
-    "concepts.md#Automatic transition rules",
   ],
-  "author-check": [CHECKLIST, "authoring-rules.md#Data documents — values that repeat per item"],
+  "author-check": [CHECKLIST],
   layout: LAYOUT,
   reviewer: [
     "concepts.md#The abstraction ladder::own",

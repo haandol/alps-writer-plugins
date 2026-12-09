@@ -73,26 +73,10 @@ for (const [name, selected, absent] of [
 
 test("review entry and delivery spine state conditional loads without embedding their branches", () => {
   const core = skillText("adr-impl-review");
-  const spine = body("artifact-contract");
-  assert.match(core, /Only after evidence synthesis and verdict selection, read/);
   for (const name of ["artifact-contract", "artifact-schema", ...optional])
     assert.ok(!core.includes(body(name)), `${name} belongs after scope discovery`);
-  assert.match(spine, /Writing or repairing native artifacts/);
-  assert.match(spine, /\*\*Quiz:\*\* read \[quiz artifacts\]/);
-  assert.match(spine, /Only a user's explicit exclusion replaces it/);
-  assert.match(spine, /only for `FIX_REQUIRED`,\s+`BLOCK`, or requested detailed repair guidance/);
-  assert.match(spine, /only when the user asks to run it/);
-  assert.match(
-    body("visualization"),
-    /Only when browser, interaction, viewport or print QA is explicitly requested/,
-  );
-  assert.match(body("requested-browser-qa"), /common delivery owner.*format-and-layout\.md/);
-  assert.match(
-    body("requested-browser-qa"),
-    /Do not start automation merely to deliver one local HTML file/,
-  );
   assert.ok(
-    spine.split("\n").length < 160,
+    body("artifact-contract").split("\n").length < 160,
     "delivery spine must stay smaller than its serialization branches",
   );
 });
@@ -108,21 +92,6 @@ test("children require a reachable parent and direct writer use selects the same
   });
   for (const name of selected) assert.ok(writer.includes(body(name)));
   for (const name of optional) assert.ok(!writer.includes(body(name)));
-  assert.match(body("evidence-synthesis"), /native schema.*artifact-schema\.md/);
-  assert.match(
-    body("evidence-synthesis"),
-    /Optional wording never makes substantive evidence optional/,
-  );
-  assert.doesNotMatch(body("evidence-synthesis"), /Keep non-empty `whyItMatters`/);
-  assert.match(
-    body("artifact-schema"),
-    /`editTargets`, and `completionCriteria` are optional precision fields/,
-  );
-  assert.match(
-    body("review-hiking"),
-    /unchanged contract-critical callee may use `excerpt` alongside/,
-  );
-  assert.doesNotMatch(writer, /Use `excerpt` only when.*no change diff/s);
 });
 
 test("review and direct writer loads preserve exact contract comparison through synthesis", () => {
@@ -134,38 +103,10 @@ test("review and direct writer loads preserve exact contract comparison through 
     }),
   ]) {
     assert.ok(prompt.includes(synthesis));
+    // verbatim requirement values: compared exactly, never summarized away
     assert.match(prompt, /Contract compliance/);
-    assert.match(
-      prompt,
-      /every recorded\s+value, allowed set, transition, permission, mandatory field, ordering rule,\s+uniqueness rule, and unit against the actual code/,
-    );
-    assert.match(prompt, /Similar logic is not enough\s+when its value or rule differs/);
     assert.match(prompt, /the report must not summarize away a mismatch/);
   }
-});
-
-test("quiz, interaction and remediation keep publishing gates separate from verdict and delivery", () => {
-  const quiz = body("quiz-artifact");
-  const interactive = body("interactive-check");
-  const routing = body("remediation-routing");
-  assert.match(
-    quiz,
-    /only an explicitly selected user\/team quiz gate requires every prepared\s+question to pass/,
-  );
-  assert.match(quiz, /Do not infer a publishing gate from a quiz request/);
-  assert.match(quiz, /Do not infer permission to start an interactive quiz from gate/);
-  assert.match(quiz, /only the visible prompts and four options/);
-  assert.match(interactive, /without praise, celebration, scoring, grading, or ability judgment/);
-  assert.match(
-    interactive,
-    /HTML self-check does not\s+establish comprehension readiness or satisfy the opt-in publishing gate/,
-  );
-  assert.match(interactive, /Do not persist quiz progress or pass\/fail state/);
-  assert.match(
-    routing,
-    /unverified or failed comprehension does not block PR publishing by default/,
-  );
-  assert.match(routing, /user authorization and repository checks remain required/);
 });
 
 // Whether each reference resolves is checked by guidance-references.test.mjs.

@@ -53,7 +53,6 @@
 }
 .story-camera button,
 .story-close,
-.story-structure-link,
 .story-question-actions button {
   cursor: pointer;
   padding: 0.4rem 0.7rem;
@@ -491,9 +490,6 @@
   margin: 0;
   font-size: 0.9rem;
 }
-.story-structure-link {
-  margin-bottom: 14px;
-}
 .story-inspector .event-stage {
   outline: none;
 }
@@ -537,23 +533,6 @@
 .story-question-actions button {
   font-size: 0.68rem;
   padding: 0.25rem 0.45rem;
-}
-.event-standalone .model-tabs {
-  display: flex;
-  gap: 8px;
-}
-.event-standalone .model-tabs button {
-  border: 1px solid #dfe3eb;
-  border-radius: 8px;
-  background: white;
-  padding: 10px 16px;
-  color: #69758b;
-  cursor: pointer;
-}
-.event-standalone .model-tabs [aria-selected="true"] {
-  color: #4455a5;
-  background: #eff1fc;
-  border-color: #ccd2f1;
 }
 @media (max-width: 600px) {
   .story-heading h3 {

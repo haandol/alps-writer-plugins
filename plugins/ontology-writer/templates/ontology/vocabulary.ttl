@@ -98,6 +98,12 @@ onto:constrains a rdf:Property ;
     rdfs:label "constrains"@en, "제약"@ko ;
     rdfs:comment "A business rule applies to its target. Accepted targets: Step, Policy, BusinessConcept, Process."@en .
 
+onto:specializes a rdf:Property ;
+    rdfs:label "specialization"@en, "분류"@ko ;
+    rdfs:comment "One concept is a kind of another concept of the same context."@en ;
+    rdfs:domain onto:BusinessConcept ;
+    rdfs:range onto:BusinessConcept .
+
 onto:hasPart a rdf:Property ;
     rdfs:label "composition"@en, "구성"@ko ;
     rdfs:comment "One concept has another concept as a part."@en ;
@@ -143,6 +149,11 @@ onto:collaboratesWith a rdf:Property ;
 onto:definition a rdf:Property ;
     rdfs:label "definition"@en, "정의"@ko ;
     rdfs:comment "Fact attribute. What the element means in business language. Required on every element except observation criteria."@en ;
+    rdfs:range rdfs:Literal .
+
+onto:synonym a rdf:Property ;
+    rdfs:label "synonym"@en, "동의어"@ko ;
+    rdfs:comment "Fact attribute. Another term the business uses for an actor, concept or event; the name stays the preferred term. May repeat."@en ;
     rdfs:range rdfs:Literal .
 
 onto:coreLogic a rdf:Property ;

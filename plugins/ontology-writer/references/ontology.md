@@ -137,6 +137,13 @@ another context's object, define the concept in its own context and link it with
 `onto:correspondsTo`. Validation warns (`ontology-cross-context-concept`) when a
 step or policy uses another context's concept directly.
 
+The name is the preferred term. Other words the business uses for the same
+actor, concept or event are its `onto:synonym` values, so one term names one
+element of a type in its context (for actors, in the model). A concept that is a
+kind of another concept of the same context `onto:specializes` it; a part is
+`onto:hasPart`. Settle both while authoring, from evidence; the view's glossary
+is derived from them, never a separate document.
+
 **Relations:**
 
 | Property                | Name                 | From                                         | To                                     | Meaning                                                                       |
@@ -149,6 +156,7 @@ step or policy uses another context's concept directly.
 | `onto:starts`           | starts               | Policy                                       | Step                                   | the policy starts the step when it holds                                      |
 | `onto:uses`             | uses                 | Step, Policy                                 | BusinessConcept                        | reads, changes or decides with the concept                                    |
 | `onto:constrains`       | constrains           | BusinessRule                                 | Step, Policy, BusinessConcept, Process | the rule applies to the target                                                |
+| `onto:specializes`      | specialization       | BusinessConcept                              | BusinessConcept                        | a kind of the other concept, in the same context, without a cycle             |
 | `onto:hasPart`          | composition          | BusinessConcept                              | BusinessConcept                        | one concept has the other as a part                                           |
 | `onto:refersTo`         | reference            | BusinessConcept                              | BusinessConcept                        | one concept points at the other                                               |
 | `onto:correspondsTo`    | correspondence       | BusinessConcept                              | BusinessConcept                        | the same thing in another context                                             |
@@ -180,6 +188,7 @@ the current `Accepted` date it cannot be recorded, and Ontology Writer says so.
 | ------------------------ | ----------- | ----------------------------- | ----------------------------------------------------------------------------- |
 | `rdfs:label`             | fact        | every element                 | name, one text value                                                          |
 | `onto:definition`        | fact        | every element but criteria    | meaning in business language                                                  |
+| `onto:synonym`           | fact        | Actor, Concept, Event         | another term for the element, any number                                      |
 | `onto:coreLogic`         | fact        | BoundedContext                | one authored BC-scale explanation of inputs, principal decisions and outcomes |
 | `onto:stepKind`          | fact        | Step                          | `"system"` or `"outside-system"`                                              |
 | `onto:reactionCondition` | fact        | Policy                        | relation and meaning the policy checks, no exact values                       |
@@ -249,6 +258,7 @@ on the part it could read.
 | `ontology-relation-source`, `ontology-relation-target`, `ontology-relation-dangling`                                                | follow the relation table; point at existing elements                                                 |
 | `ontology-attribute-*`                                                                                                              | required attributes, one value, allowed values, attribute only on its types                           |
 | `ontology-membership`, `ontology-policy`, `ontology-correspondence`                                                                 | memberships, performers, triggers and started steps, cross-context correspondence                     |
+| `ontology-specialization`, `ontology-specialization-cycle`, `ontology-synonym`                                                      | a kind-of link stays inside one context without a cycle; one term names one element                   |
 | `ontology-rule-reach`                                                                                                               | a rule reaches two or more steps; a rule inside one step belongs to the ADR                           |
 | `ontology-flow-cross`                                                                                                               | connect processes with an event and a policy                                                          |
 | `ontology-layer-core-missing`, `ontology-layer-link-missing`, `ontology-layer-context-missing`                                      | author the missing BC knowledge through the approval path; legacy warnings become construction errors |

@@ -16,6 +16,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 새 Lite ALPS 작성을 시작했다.
@@ -36,7 +37,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("lite-alps-init"),
+      alpsSessionText("lite-alps-init"),
       alpsLiteGuideText(1),
       `\n---\n\n# This run`,
       SOURCE,

@@ -24,11 +24,7 @@ const groups = [
     "근거 검토",
     "안내",
     "재질문과 재사용",
-    [
-      "alps-research-offers-reuse-",
-      "alps-research-offers-not-again-",
-      "alps-research-offers-after-",
-    ],
+    ["alps-research-offers-after-"],
   ],
   ["제품 계약", "수용과 개선", "근거 검토", "조사와 판정", ["alps-research-reports-"]],
   ["제품 계약", "수용과 개선", "근거 검토", "반영", ["alps-research-applies-"]],
@@ -69,7 +65,7 @@ const groups = [
     "제품 계약",
     "계약 이전",
     "업무 경계와 승인",
-    ["feature-handoff-preserves-", "feature-handoff-delegation-", "feature-handoff-routes-model-"],
+    ["feature-handoff-preserves-", "feature-handoff-routes-model-"],
   ],
   // Before the authoring groups, whose "author-keeps-" prefix would claim a Backlog probe.
   ...[
@@ -116,11 +112,7 @@ const groups = [
     [
       "업무 맥락 확인",
       "작성 경로",
-      [
-        "author-checks-business-context",
-        "author-checks-business-recorded-",
-        "author-checks-business-scenarios",
-      ],
+      ["author-checks-business-context", "author-checks-business-recorded-"],
     ],
     [
       "업무 맥락 확인",
@@ -128,7 +120,6 @@ const groups = [
       [
         "author-checks-business-compliance-",
         "author-checks-business-proposed-",
-        "author-checks-business-rejected-",
         "author-checks-business-confirm-",
       ],
     ],
@@ -159,11 +150,6 @@ const groups = [
       ["author-sync-starts-", "author-checks-business-without-"],
     ],
     ["조회 착수와 기준 상태", "확인된 빈 기록", ["author-records-confirmed-"]],
-    [
-      "조회 착수와 기준 상태",
-      "조회 후 변경안 작성",
-      ["author-checks-business-rule-proposal", "author-checks-business-value-proposal"],
-    ],
     [
       "조회 착수와 기준 상태",
       "확정되지 않은 맥락",
@@ -256,7 +242,7 @@ const groups = [
   ["결정 관리", "업무 온톨로지", "변경 승인", ["ontology-edit-"]],
   ["결정 관리", "업무 온톨로지", "준비 상태와 실행 정렬", ["ontology-sync-", "ontology-align-"]],
   ["결정 관리", "업무 온톨로지", "세션 안내와 맥락 조회", ["ontology-session-", "ontology-query-"]],
-  ["구현 보장", "의존성과 계획", "선행 상태와 계획", ["impl-blocks-", "impl-plans-", "impl-edit-"]],
+  ["구현 보장", "의존성과 계획", "선행 상태와 계획", ["impl-blocks-", "impl-plans-"]],
   ["구현 보장", "의존성과 계획", "의도와 기본값 판단", ["impl-resolves-", "impl-uses-intent-"]],
   [
     "구현 보장",
@@ -273,7 +259,6 @@ const groups = [
       "impl-reports-business-context-",
       "impl-reports-business-scenarios-",
       "impl-reports-business-alignment-",
-      "impl-reports-business-unsettled-",
     ],
   ],
   [
@@ -282,18 +267,13 @@ const groups = [
     "업무 맥락과 상태 전이",
     ["impl-reports-business-auto-", "impl-reports-business-pending-"],
   ],
-  ["구현 보장", "규모와 전달", ["impl-high-", "impl-lands-", "impl-isolates-"]],
+  ["구현 보장", "규모와 전달", ["impl-high-", "impl-isolates-"]],
   ["구현 보장", "실행 수단", ["refactor-", "bedrock-"]],
   [
     "리뷰와 설명",
     "판정 근거",
     "계약 충족의 증거",
-    [
-      "impl-review-evidence-",
-      "impl-review-provability",
-      "impl-review-stays-local-",
-      "impl-review-checks-",
-    ],
+    ["impl-review-evidence-", "impl-review-provability", "impl-review-stays-local-"],
   ],
   [
     "리뷰와 설명",
@@ -302,7 +282,7 @@ const groups = [
     ["impl-review-enum-", "impl-review-surfaces-"],
   ],
   ["리뷰와 설명", "역할과 완료", ["impl-review-selects-risk-"]],
-  ["리뷰와 설명", "이해도 확인", ["impl-review-comprehension-", "impl-review-selects-useful-"]],
+  ["리뷰와 설명", "이해도 확인", ["impl-review-selects-useful-"]],
   ["리뷰와 설명", "보고서 품질", "인지부하", ["comprehension-"]],
   [
     "리뷰와 설명",

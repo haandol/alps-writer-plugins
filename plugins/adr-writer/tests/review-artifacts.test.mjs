@@ -1208,12 +1208,10 @@ Notice: Only a successful response reaches the completion write.`;
   });
 });
 
+// review-diagrams checks the official grammar for each type; one type outside the
+// former allowlist is enough to show the assignment takes it and checks its identity.
 test("diagram assignment accepts official types beyond the former allowlist and still checks type identity", () => {
-  for (const [type, source] of [
-    ["classDiagram", "classDiagram\nAnimal <|-- Duck"],
-    ["C4Context", 'C4Context\nPerson(user, "User")'],
-    ["xychart-beta", "xychart-beta\nx-axis [A,B]\nbar [1,2]"],
-  ])
+  for (const [type, source] of [["xychart-beta", "xychart-beta\nx-axis [A,B]\nbar [1,2]"]])
     withArtifacts((dir) => {
       const findings = validFindings(dir);
       const hill = findings.reviewHike.hills[1];

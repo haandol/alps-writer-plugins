@@ -20,6 +20,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 현재 Lite ALPS Sections 1-6이 승인되어 저장되었고, 명시적 제외 범위는 없다.
@@ -55,7 +56,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("lite-alps-init"),
+      alpsSessionText("lite-alps-init"),
       alpsLiteGuideText(8),
       `\n---\n\n# This run`,
       SOURCE,

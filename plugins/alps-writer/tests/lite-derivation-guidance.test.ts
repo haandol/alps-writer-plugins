@@ -13,7 +13,9 @@ const templates = new TemplateService();
 
 const liteSourceBlock = (section: number): string => {
   const blocks = [
-    ...templates.getSectionGuide(section).matchAll(/<lite_source>\n([\s\S]*?)\n<\/lite_source>/g),
+    ...templates
+      .getSectionGuide(section, true)
+      .matchAll(/<lite_source>\n([\s\S]*?)\n<\/lite_source>/g),
   ];
   assert.equal(blocks.length, 1, `guide ${section} has one <lite_source> block`);
   return blocks[0][1];
@@ -34,21 +36,8 @@ test("every Full Section guide opens its Lite source block with the same rules",
   assert.match(preamble, /Lite change proposal/);
 });
 
-// The alps-full-routes-business-gap-to-lite eval judges the routing itself; these
-// anchors show each rule reached the guides, the overview and the skill.
-test("Full NFR and metric guides route undefined business conditions and settled tensions to Lite", () => {
-  assert.match(flat(liteSourceBlock(5)), /observation condition/);
-  assert.match(flat(liteSourceBlock(2)), /tension decision/);
-  assert.match(flat(liteSourceBlock(8)), /tension decision/);
-
-  const overview = flat(templates.getOverview());
-  assert.match(overview, /observation condition/);
-  assert.match(overview, /tension decision/);
-  assert.match(read("skills", "alps-init", "SKILL.md"), /tension decision/);
-});
-
 test("an unusable source or incomplete document is always followed by its next steps", async () => {
-  const overview = flat(templates.getOverview());
+  const overview = flat(templates.getOverview(true));
   assert.ok(overview.includes("`Lite source path:`"));
 
   // `Next steps:` is the label status prints; every surface relays it.
@@ -60,5 +49,9 @@ test("an unusable source or incomplete document is always followed by its next s
   };
   for (const [surface, source] of Object.entries(surfaces))
     assert.ok(source.includes("`Next steps:`"), surface);
-  assert.match(surfaces["lite-alps-init"], /deep-research review/);
+  // A skill-less session reaches every Section's guide through the instructions.
+  assert.match(
+    surfaces["server instructions"],
+    /alps_template\(action: 'guide', profile, section: N, doc_path\)/,
+  );
 });

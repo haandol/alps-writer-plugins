@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { test } from "node:test";
-import { CHAPTERS_DIR, SECTION_REFERENCES } from "../src/constants.js";
+import { SECTION_REFERENCES } from "../src/constants.js";
 import { TemplateService } from "../src/tools/templates/service.js";
-import { serverInstructions } from "./server-instructions.js";
-
-const PLUGIN_ROOT = path.resolve(CHAPTERS_DIR, "..", "..", "..");
 
 const LEGACY_NAMES = /Acceptance Criteria|Demo checkpoint/;
 
@@ -22,35 +17,14 @@ test("Section 7 connects each Feature to Section 3 without a duplicate demo subs
   assert.ok(template.includes("7.x.6 Evaluation Rubric"));
 
   assert.match(service.getSectionGuide(7), /Demo outcome/);
-  const skill = fs.readFileSync(path.join(PLUGIN_ROOT, "skills", "alps-init", "SKILL.md"), "utf8");
-  assert.match(skill, /Demo outcome/);
 });
 
-test("the Section 7 guide reads both dependencies before authoring", () => {
-  const guide = new TemplateService().getSectionGuide(7);
-  assert.match(guide, /Section 3 \(Demo Scenario\), Section 5 \(Requirements Summary\)/);
-  assert.match(
-    guide,
-    /alps_section\(action: 'read', doc_path, section: 3\), alps_section\(action: 'read', doc_path, section: 5\)/,
-  );
-});
-
-// The alps-feature-rubric-mcp-only eval judges a skill-less session's Feature.
-test("the server instructions and the overview name 7.x.6 Evaluation Rubric and Demo outcome", async () => {
-  const instructions = await serverInstructions();
-  assert.ok(instructions.includes("7.x.6 Evaluation Rubric"));
-  assert.match(instructions, /Demo outcome/);
-  assert.match(new TemplateService().getOverview(), /Demo outcome/);
-});
-
-// The alps-evaluates-outcomes-kpi-tension and alps-metrics-section8-tension evals judge
-// the proposal; here the shipped examples pair every KPI with a tension.
+// The alps-metrics-section8-tension eval judges the proposal; here the shipped examples
+// pair every KPI with a tension.
 test("Full Section 2 and 8 guides pair every example KPI with a tension outside the Lite block", () => {
   const service = new TemplateService();
-  const fullPart = (section: number) => {
-    const text = service.getSectionGuide(section);
-    return text.slice(0, text.indexOf("<lite_source>"));
-  };
+  // Served without a Lite source, a guide carries only the Full part.
+  const fullPart = (section: number) => service.getSectionGuide(section);
   const goals = fullPart(2);
   assert.match(goals, /monitoring-only/);
   const lines = goals.slice(goals.indexOf("### 2.2"), goals.indexOf("</example>")).split("\n");

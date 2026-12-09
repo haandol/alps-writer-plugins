@@ -9,11 +9,11 @@ import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { openerCommand } from "../scripts/adr-impl-review-open.mjs";
 import { checkRealizes } from "../scripts/ontology-lib.mjs";
-import { renderView } from "../scripts/ontology-view.mjs";
 import { commitAll, git, initRepo, withTmp, write, writeAdrFiles } from "./helpers.mjs";
 import { CLI, EXAMPLE } from "./ontology-helpers.mjs";
 import {
   MAPPING,
+  businessSource,
   sections,
   v,
   withoutEngine,
@@ -268,7 +268,7 @@ test("index-link errors belong to their category and an unreadable index is show
   mapping.categories[category].realizes = ["ordering.order-placed"];
   const findings = [...v.findings, ...checkRealizes(mapping, v.index)];
   assert.ok(findings.some((f) => f.code === "ontology-link-dangling"));
-  const html = withoutEngine(renderView({ index: v.index, mapping, findings }));
+  const html = businessSource({ index: v.index, mapping, findings });
   assert.match(html, /<section class="errors"[\s\S]*ontology-link-dangling/);
   assert.doesNotMatch(articleOf(html, "ordering.order-placed"), /badge broken|· error/);
   for (const d of diagrams(html))

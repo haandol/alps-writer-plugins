@@ -75,14 +75,19 @@ Relations are listed on their element:
 | List        | Fields beyond the common ones                                                                                                                                 |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `contexts`  | `coreLogic`, `collaboratesWith` (context ids)                                                                                                                 |
-| `actors`    | —                                                                                                                                                             |
-| `concepts`  | `context`, `hasPart`, `refersTo`, `correspondsTo` (concept ids)                                                                                               |
-| `events`    | `context`                                                                                                                                                     |
+| `actors`    | `synonyms` (terms)                                                                                                                                            |
+| `concepts`  | `context`, `synonyms` (terms), `specializes`, `hasPart`, `refersTo`, `correspondsTo` (concept ids)                                                            |
+| `events`    | `context`, `synonyms` (terms)                                                                                                                                 |
 | `processes` | `startCondition`, `businessOutcome`, `summary`, `openScope`, `steps` (step ids)                                                                               |
 | `steps`     | `context`, `kind` (`system`, `outside-system`), `performers` (actor ids), `flowsTo`, `emits` (event ids), `uses`, `openScope`; board-only `entities`, `views` |
 | `policies`  | `context`, `trigger` (event id), `starts` (step ids), `condition`, `basis`, `uses`                                                                            |
 | `rules`     | `constrains` (step, policy, concept or process ids), `basis`                                                                                                  |
 | `criteria`  | `process`, `startCondition`, `observedResult`, `passesThrough` (event ids)                                                                                    |
+
+When sources call one actor, concept or event by different words, keep one
+element named by the preferred term and list the other words in `synonyms`.
+Use `specializes` only when a concept is a kind of another concept of the same
+context; a part is `hasPart`. Ask when the sources do not settle either.
 
 `basis` is `{ "kind": "regulation" | "contract" | "operating-policy" |
 "user-decision", "text": "…" }`; leave it out when none was found, so the gap

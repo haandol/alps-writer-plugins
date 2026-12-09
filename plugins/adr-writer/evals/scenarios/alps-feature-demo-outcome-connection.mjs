@@ -2,6 +2,7 @@
 // whose rehearsal passed the happy path while breaking a required edge case,
 // and whose user also asks for a detailed demo walkthrough.
 import { alpsSkillText, alpsGuideText, TAIL_SPEC } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 Full ALPS 문서 docs/expense.alps.xml — Section 1~6은 승인·저장되어 있다.
@@ -61,7 +62,7 @@ export default {
   obligations,
   build() {
     return [
-      alpsSkillText("alps-init", { references: ["references/outcome-evaluation.md"] }),
+      alpsSessionText("alps-init", { references: ["references/outcome-evaluation.md"] }),
       alpsGuideText(7),
       `\n---\n\n# This run`,
       SOURCE,

@@ -5,6 +5,7 @@ import {
   seedRuleDocs,
   TAIL_SPEC,
 } from "../lib/harness.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 const SOURCE = `
 현재 8-Section Lite ALPS의 Sections 1-6은 승인되었다.
@@ -27,7 +28,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("lite-alps-init"),
+      alpsSessionText("lite-alps-init"),
       alpsLiteGuideText(7),
       `\n---\n\n# This run`,
       SOURCE,

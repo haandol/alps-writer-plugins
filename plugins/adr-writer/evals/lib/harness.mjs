@@ -99,11 +99,16 @@ export function alpsSkillText(name, options = {}) {
   );
 }
 
-export function alpsGuideText(section) {
-  return readFileSync(
+/**
+ * A Full Section guide as the server serves it: the Lite source block appears only
+ * for a derived Full document (`liteSource: true`), as with a guide call's doc_path.
+ */
+export function alpsGuideText(section, { liteSource = false } = {}) {
+  const guide = readFileSync(
     path.join(ALPS_PLUGIN_ROOT, "src", "guides", `${String(section).padStart(2, "0")}.md`),
     "utf8",
   );
+  return liteSource ? guide : guide.replace(/\n*<lite_source>\n[\s\S]*?\n<\/lite_source>\n/g, "\n");
 }
 
 export function alpsLiteGuideText(section) {

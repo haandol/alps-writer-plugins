@@ -52,11 +52,12 @@ and write nothing. A change that affects no ADR continues without it.
 - **Index links.** Prepare the `.mapping.json` change: every `linkChanges`
   entry — a link to a removed step or to a step of a retiring process — removed
   or moved, links of new realizing features added.
-- **Glossary.** When the model would define a business concept or context term
-  the glossary also defines, propose removing that entry as part of the same
-  decision. The summary's `glossaryCleanup` covers the layouts the glossary reader
-  recognizes, so also read `docs/adr/glossary.md` yourself for the concepts and
-  contexts the change saves. The cleanup covers only that root glossary; remove an
+- **Glossary.** When the model would define — or, after a direct edit of either
+  document, already defines — a business concept or context term the glossary
+  also defines, propose removing that entry as part of the same decision. The
+  summary's `glossaryCleanup` covers the layouts the glossary reader recognizes,
+  so also read `docs/adr/glossary.md` yourself for the concepts and contexts the
+  change saves or the model owns. The cleanup covers only that root glossary; remove an
   entry a context's own `docs/adr/<context>/glossary.md` holds by editing that file in
   the same change unit. When the entry is a heading that only organizes other
   terms, propose rewording that heading (for example `## Payment terms`) instead of
@@ -75,30 +76,25 @@ and write nothing. A change that affects no ADR continues without it.
 
 ## One approval summary
 
-Show, in one summary: the model's semantic diff in business language; the
+Present the summary in the conversation, not as a report, unless the user asks
+for one. Show, in one summary: the model's semantic diff in business language; the
 affected features found through the index; the index-link changes; the processes
 that become `Proposed`; for each affected ADR whether it is revised and why, and
-for each revised ADR the semantic diff of Decision, Decision Drivers, requirement
-contract and Consequences and its regeneration checklist (group the unrevised ones
-by reason, one line each); new realizing candidates; the glossary cleanup decision; change-log
-lines; and any Turtle comments the rewrite drops. Approving it approves exactly
-the shown ontology change and ADR revisions; do not ask again for the same
-revision in `/adr-impl`. State the values, conditions and open scope the request
-already settled as given; ask only about what it leaves unresolved.
+for each revised ADR the semantic diff of the sections it changes and its
+regeneration checklist (group the unrevised ones by reason, one line each); new
+realizing candidates; the glossary cleanup decision; change-log lines; and any
+Turtle comments the rewrite drops. Approving it approves exactly the shown
+ontology change and ADR revisions; do not ask again for the same revision in
+`/adr-impl`. Elements, relations, values, conditions and open scope that the
+request or another path already confirmed are given, not asked again; when the
+model a confirmation relied on changed, re-present only the changed range. Ask
+only about what remains unresolved.
 
-Name the outcome for each of the four ADR sections, including a section whose
-meaning stays unchanged. For each proposed revision state how a later
-implementer can rebuild the behavior and distinguish success from failure.
-Tell the user how the base hash protects this approval. If the model, index,
-draft, glossary, log or an affected ADR changed, preserve the new contents,
-rerun the comparison and obtain approval for the changed range before saving.
-In the body of the summary, before the single closing approval question,
-explain the approved handoff: save the model and its links, save each approved
-ADR revision in place as Proposed, finish `/adr-impl` in prerequisite order,
-then run `/ontology-align`. The process remains Proposed until real criteria
-pass. If there are no revisions, proceed to alignment at the existing handoff.
-Keep that sequence in the explanation; the one next action here is deciding
-whether to approve the exact change unit.
+Before the single closing approval question, say in a line or two what approval
+starts: a save bound to this comparison's base hash, which reruns the comparison
+if anything changed since; each revised ADR saved in place as `Proposed` and
+implemented through `/adr-impl` in prerequisite order; then `/ontology-align`.
+The process stays `Proposed` until its real criteria pass.
 
 ## Apply the approved change unit
 
@@ -126,7 +122,7 @@ It rechecks the approval after staging and compares each file before replacing
 or restoring it. If another writer has edited a published file, the failure
 report names the file it preserved. Inspect it before retrying the change.
 
-The approval recheck takes place before publication.
+The approval recheck takes place before publication in either mode.
 When it refuses because the bound state changed after the summary — the model,
 index, glossary, change log, draft, an affected ADR or the confirmations —
 nothing was written: compare each affected ADR with the version the draft

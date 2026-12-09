@@ -195,7 +195,6 @@
     new ResizeObserver(schedule).observe(viewport);
     host.addEventListener("toggle", schedule, true);
     owner.addEventListener("eventstorming-perspective", schedule);
-    document.addEventListener("ontology-view-change", schedule);
     host.landscape = { camera: () => ({ ...camera }), selected: () => selected, flow: flow.state };
   }
 })();

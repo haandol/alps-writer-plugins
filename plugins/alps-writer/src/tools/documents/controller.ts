@@ -40,6 +40,10 @@ export class DocumentController {
     return this.service.forDocument(docPath).readGlossary();
   }
 
+  hasLiteSource(docPath: string): boolean {
+    return this.service.forDocument(docPath).hasLiteSource();
+  }
+
   getAlpsDocumentStatus(docPath: string): string {
     return this.service.forDocument(docPath).getStatus();
   }

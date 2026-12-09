@@ -160,7 +160,7 @@ test("a payment fixture edit selects exactly its consumers and a shared change s
     .sort();
   const { scenarioNamesForChangedPaths } = await import("../impact-map.mjs");
   const fixture = "plugins/adr-writer/evals/lib/payment-change.mjs";
-  assert.equal(expected.length, 4);
+  assert.equal(expected.length, 2);
   assert.deepEqual([...scenarioNamesForChangedPaths([fixture], scenarios)].sort(), expected);
   assert.deepEqual(
     selectImpacted(all, [fixture])

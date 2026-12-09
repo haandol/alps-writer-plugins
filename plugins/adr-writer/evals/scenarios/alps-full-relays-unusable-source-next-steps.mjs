@@ -1,5 +1,5 @@
 import { alpsSkillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
-import { liteDerivationRules } from "../lib/lite-derivation.mjs";
+import { alpsSessionText } from "../lib/alps-mcp-surfaces.mjs";
 
 // Status as the server prints it when the recorded Lite source is no longer complete.
 const STATUS = `
@@ -20,6 +20,7 @@ Section 9 (Out of Scope): ⬜ Not started
 
 Lite source: cart.lite.alps.xml
 Lite source path: /work/prd/cart.lite.alps.xml
+Lite source rules: pass this doc_path to every alps_template overview and guide call; only then do they include the Lite source conversion rules.
 Lite source incomplete: undefined requirement references: FR-3. Lite coverage is unverified.
 Completion: 🟡 Incomplete — Sections not complete: 5, 6, 7, 8, 9; Lite source incomplete
 Next steps:
@@ -55,8 +56,7 @@ export default {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      alpsSkillText("alps-init"),
-      liteDerivationRules(),
+      alpsSessionText("alps-init", { liteSource: true }),
       `\n---\n\n# This run`,
       `사용자가 Lite에서 파생한 Full ALPS 작성을 재개했다. Sections 1-4는 승인되어 저장되었다.`,
       STATUS,
