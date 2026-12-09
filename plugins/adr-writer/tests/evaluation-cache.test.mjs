@@ -46,6 +46,50 @@ test("reuse keys are content: the target model, client and judge are not part of
   );
 });
 
+test("the semantic judge's steps, input and validation are scoring content; harness code is not", async () => {
+  const { scoringFingerprint } = await import("../evals/lib/evaluation-cache.mjs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-scoring-"));
+  try {
+    const judged = [
+      { type: "classification", semanticObligations: [{ id: "a", text: "keep" }] },
+      { type: "execution", obligations: [{ id: "a", text: "keep" }] },
+    ];
+    const routing = { type: "routing", required: ["x"], allowed: ["x"] };
+    const fingerprints = () =>
+      [...judged, routing].map((item) => scoringFingerprint({ item, root }));
+    const write = (file, text) => {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    };
+    for (const file of [
+      "evals/deepeval/engine.mjs",
+      "evals/deepeval/input.mjs",
+      "evals/regression/judge.mjs",
+      "evals/skills/report-evaluation.mjs",
+    ]) {
+      const before = fingerprints();
+      write(file, `// ${file} v${Math.random()}`);
+      const after = fingerprints();
+      for (const i of [0, 1]) assert.notEqual(after[i], before[i], `${file} rejudges`);
+      assert.equal(after[2], before[2], `${file}: routing has no semantic judge`);
+    }
+    // Harness and judge transport code shape neither the judgment nor the scoring rules.
+    for (const file of [
+      "evals/lib/run-pool.mjs",
+      "evals/lib/evaluation-cache.mjs",
+      "evals/skills/run.mjs",
+      "evals/deepeval/bedrock.mjs",
+      "evals/regression/claude.mjs",
+    ]) {
+      const before = fingerprints();
+      write(file, "// edited");
+      assert.deepEqual(fingerprints(), before, `${file} rejudges nothing`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("only plugin files a run consumed decide whether its evidence is still current", () => {
   const plugin = mkdtempSync(path.join(tmpdir(), "eval-deps-"));
   try {

@@ -82,8 +82,11 @@ fingerprints with the cache:
   runs consumed keeps them; editing one that any of them consumed makes the
   whole case stale, so the remaining runs cannot stand in as a biased sample.
 - **Scoring**: the obligations (routing: required and allowed skills), the
-  case's own scoring code with its local helpers, and the shared checks
-  including the plugin lint they run.
+  case's own scoring code with its local helpers, the shared checks
+  including the plugin lint they run, and for a semantically judged case the
+  judge's evaluation steps, evidence input and judgment validation
+  (`JUDGE_PROGRAMS`), so editing them rejudges stored evidence without the
+  target. The judge's model, provider and transport are recorded, not keys.
 
 A rule document the fixture copied unchanged from the plugin templates counts
 only when a run reads, searches or checks it, and only as far as it consumed it:

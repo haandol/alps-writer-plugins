@@ -576,19 +576,37 @@ function moduleClosure(file, seen = new Set()) {
 const LINT = CHECKERS.filter((file) => !file.includes("status-transition"));
 /** Checkers in the scoring fingerprint of a case with its own scorer; editing one rejudges it. */
 export const OWN_SCORER_PROGRAMS = LINT;
+/**
+ * The semantic judge's scoring rules: its evaluation steps, the evidence input it
+ * is given, and the judgment schema and validation. Editing one rejudges every
+ * judged case. The judge's model, provider and transport are recorded settings,
+ * not scoring content.
+ */
+export const JUDGE_PROGRAMS = [
+  "evals/deepeval/engine.mjs",
+  "evals/deepeval/input.mjs",
+  "evals/regression/judge.mjs",
+  "evals/skills/report-evaluation.mjs",
+];
 const sharedChecks = (item) =>
   item.type === "routing"
     ? []
     : item.type === "execution"
-      ? ["evals/skills/mechanical-checks.mjs", "evals/lib/execution-checks.mjs", ...LINT]
-      : ["evals/skills/mechanical-checks.mjs", ...(item.score ? LINT : [])];
+      ? [
+          "evals/skills/mechanical-checks.mjs",
+          "evals/lib/execution-checks.mjs",
+          ...LINT,
+          ...JUDGE_PROGRAMS,
+        ]
+      : ["evals/skills/mechanical-checks.mjs", ...(item.score ? LINT : []), ...JUDGE_PROGRAMS];
 
 /**
  * Fingerprint of the scoring content: the obligations (or routing
- * expectations), the case's own scoring code with its local helpers, and the
- * shared checks. The judge is recorded, not part of the key.
+ * expectations), the case's own scoring code with its local helpers, the shared
+ * checks and the semantic judge's rules, read under `root`. The judge's model
+ * and transport are recorded, not part of the key.
  */
-export function scoringFingerprint({ item, code = [] }) {
+export function scoringFingerprint({ item, code = [], root = PLUGIN }) {
   const own = item.score || item.verifyEvidence;
   const modules = new Set();
   if (own)
@@ -607,7 +625,7 @@ export function scoringFingerprint({ item, code = [] }) {
     modules: [...modules]
       .sort()
       .map((file) => [path.relative(EVALS, file), closures.get(file).hash]),
-    shared: sharedChecks(item).map((file) => [file, fileHash(path.join(PLUGIN, file))]),
+    shared: sharedChecks(item).map((file) => [file, fileHash(path.join(root, file))]),
   });
 }
 
