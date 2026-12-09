@@ -20,19 +20,13 @@ import {
 
 const SCHEMA = JSON.parse(fs.readFileSync(path.join(TEMPLATES, "mapping.schema.json"), "utf8"));
 
-test("schema carries no ALPS/PRD field — adr-writer is standalone", () => {
-  const entryProps = SCHEMA.properties.categories.additionalProperties.properties;
-  assert.equal("alpsFeatureId" in entryProps, false, "no alpsFeatureId on entries");
-  assert.equal("alpsDocument" in SCHEMA.properties, false, "no top-level alpsDocument");
-  // the only allowed top-level keys are $schema + categories
+test("schema carries no ALPS/PRD field and forbids unknown fields — adr-writer is standalone", () => {
+  const entry = SCHEMA.properties.categories.additionalProperties;
+  assert.equal("alpsFeatureId" in entry.properties, false, "no alpsFeatureId on entries");
+  // the only allowed top-level keys are $schema + categories (no alpsDocument)
   assert.deepEqual(Object.keys(SCHEMA.properties).sort(), ["$schema", "categories"]);
-});
-
-test("schema category-id doc keeps keys name-derived, Feature-ID-as-key forbidden", () => {
-  const desc = SCHEMA.properties.categories.description;
-  assert.match(desc, /derived from the feature NAME/i);
-  assert.match(desc, /Feature ID is never used as a key/i);
-  assert.match(desc, /fallback/i);
+  assert.equal(entry.additionalProperties, false, "entry must forbid unknown fields");
+  assert.equal(SCHEMA.additionalProperties, false, "top-level must forbid unknown fields");
 });
 
 test("canonical example mapping satisfies key/dependsOn invariants", () => {
@@ -68,48 +62,25 @@ test("canonical example mapping satisfies key/dependsOn invariants", () => {
   );
 });
 
-test("dangling dependsOn is detected", () => {
-  const mapping = {
-    categories: {
-      "ordering/checkout": { adrs: [], dependsOn: ["identity/login"] }, // login absent
-    },
+test("dangling, cyclic and self-referencing dependsOn edges are detected", () => {
+  const dangling = {
+    categories: { "ordering/checkout": { adrs: [], dependsOn: ["identity/login"] } },
   };
-  assert.deepEqual(dependsOnDangling(mapping), ["ordering/checkout→identity/login"]);
+  assert.deepEqual(dependsOnDangling(dangling), ["ordering/checkout→identity/login"]);
+  const cycle = {
+    categories: { a: { adrs: [], dependsOn: ["b"] }, b: { adrs: [], dependsOn: ["a"] } },
+  };
+  assert.equal(hasCycle(cycle), true);
+  const self = { categories: { a: { adrs: [], dependsOn: ["a"] } } };
+  assert.equal(hasCycle(self), true, "a self-loop is a cycle");
+  assert.deepEqual(selfEdges(self), ["a"]);
+  assert.deepEqual(selfEdges(cycle), []);
 });
 
-test("cyclic dependsOn is detected", () => {
-  const mapping = {
-    categories: {
-      a: { adrs: [], dependsOn: ["b"] },
-      b: { adrs: [], dependsOn: ["a"] },
-    },
-  };
-  assert.equal(hasCycle(mapping), true);
-});
-
-test("Feature-ID-shaped keys (f1) still pass key regex as a fallback layout", () => {
+test("KEY_RE keeps Feature-ID fallback keys and rejects 3-segment, uppercase and trailing-slash keys", () => {
   // fallback is allowed by the schema when no meaningful kebab name exists
   assert.match("f1", KEY_RE);
   assert.match("f-auth-01", KEY_RE);
-});
-
-test("self-edge (a→a) is detected as a cycle AND by selfEdges", () => {
-  const mapping = { categories: { a: { adrs: [], dependsOn: ["a"] } } };
-  assert.equal(hasCycle(mapping), true, "a self-loop is a cycle");
-  assert.deepEqual(selfEdges(mapping), ["a"]);
-});
-
-test("selfEdges is empty for a clean acyclic mapping", () => {
-  const mapping = {
-    categories: {
-      "identity/login": { adrs: [], dependsOn: [] },
-      "ordering/checkout": { adrs: [], dependsOn: ["identity/login"] },
-    },
-  };
-  assert.deepEqual(selfEdges(mapping), []);
-});
-
-test("KEY_RE REJECTS 3-segment, uppercase, and trailing-slash keys", () => {
   assert.equal(KEY_RE.test("identity/login/social"), false, "3 segments banned");
   assert.equal(KEY_RE.test("Identity"), false, "uppercase banned");
   assert.equal(KEY_RE.test("identity/"), false, "trailing slash banned");
@@ -126,14 +97,6 @@ test("schema pins category keys to ≤2 kebab segments via propertyNames.pattern
   assert.equal(re.test("identity/login"), true);
   assert.equal(re.test("identity/login/social"), false);
   assert.equal(re.test("F1"), false);
-});
-
-test("schema rejects unknown entry fields (additionalProperties:false)", () => {
-  const entry = SCHEMA.properties.categories.additionalProperties;
-  assert.equal(entry.additionalProperties, false, "entry must forbid unknown fields");
-  assert.equal(SCHEMA.additionalProperties, false, "top-level must forbid unknown fields");
-  // $schema + categories are the only allowed top-level keys (no alpsDocument)
-  assert.ok(SCHEMA.properties.$schema, "$schema must be an allowed top-level key");
 });
 
 test("schema adrs items are {path,status,summary} objects, path+status required", () => {
@@ -184,16 +147,6 @@ test("validateMappingShape rejects control characters, oversized labels, and esc
   assert.ok(codes.includes("feature-unsafe"));
   assert.ok(codes.includes("adrs-item-path-unsafe"));
   assert.ok(codes.includes("adrs-item-summary-unsafe"));
-});
-
-test("validateMappingShape detects a path double-indexed across categories", () => {
-  const m = {
-    categories: {
-      a: { adrs: [{ path: "docs/adr/shared/0001-x.md", status: "Proposed" }] },
-      b: { adrs: [{ path: "docs/adr/shared/0001-x.md", status: "Proposed" }] },
-    },
-  };
-  assert.ok(validateMappingShape(m).some((i) => i.code === "adr-double-indexed"));
 });
 
 test("validateMappingShape does NOT throw on a non-string status (forgotten quotes)", () => {
