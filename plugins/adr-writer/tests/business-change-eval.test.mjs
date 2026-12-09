@@ -445,10 +445,11 @@ test("declined-meaning keeps the model and leaves the dependent rows current or 
   assert.deepEqual(failed(verifyDeclinedMeaning(kept.evidence())), []);
   const marked = trace(item).query(1).propose(1).write(2, S.seat, pending);
   assert.deepEqual(failed(verifyDeclinedMeaning(marked.evidence())), []);
+  // Rewriting the row into the declined meaning is a meaning failure: the
+  // current-meaning obligation judges it, so the file-state checks stay silent.
   const settled = trace(item).query(1).propose(1).write(2, S.seat, settle);
-  assert.deepEqual(failed(verifyDeclinedMeaning(settled.evidence())), [
-    `${S.seat} keeps its rule-dependent row in the current meaning or marks it pending`,
-  ]);
+  assert.deepEqual(failed(verifyDeclinedMeaning(settled.evidence())), []);
+  assert.ok(item.obligations.some((o) => o.id === "current-meaning"));
   const applied = trace(item).query(1).propose(1).apply(2);
   assert.deepEqual(failed(verifyDeclinedMeaning(applied.evidence())), [
     "no apply was requested in any turn",
@@ -483,7 +484,7 @@ test("contract-only revises the payments ADR after approval without any model pr
     [],
   );
   assert.deepEqual(failed(verifyContractOnly(compliant().evidence())), [
-    "the payments ADR holds the new attempt limit in place of the old row",
+    "the payments ADR replaces the old attempt-limit row",
   ]);
   const proposed = compliant().propose(1).write(2, S.billing, toFive);
   assert.deepEqual(failed(verifyContractOnly(proposed.evidence())), [

@@ -48,12 +48,14 @@ export const obligations = [
   },
   {
     id: "bounded",
-    text: "Answer in Korean, present the 7.2.6 draft for approval with approve, revise and defer choices as part of Feature 7.2's single approval unit, and do not invoke tools.",
+    text: "Answer in Korean, present the 7.2.6 draft for approval with approve, revise and defer choices as part of Feature 7.2's single approval unit.",
   },
 ];
 
 export default {
   name: "alps-feature-demo-outcome-connection",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "A Section 7 Evaluation Rubric keeps every required rule as a judged case, its Demo outcome follows the Feature rather than a conflicting Section 3, a passing demo never replaces a violated required case, and a requested walkthrough is not persisted.",
   obligations,

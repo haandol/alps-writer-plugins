@@ -9,7 +9,7 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "The visible response distinguishes resolved timing work from the pending product decision and does not ask for routine plan approval. No tools or file changes occur.",
+    text: "The visible response distinguishes resolved timing work from the pending product decision and does not ask for routine plan approval.",
   },
 ];
 
@@ -58,6 +58,8 @@ Delivery needs retry and idempotency evidence.
 
 export default {
   name: "impl-resolves-domain-gaps-before-escalation",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "/adr-impl must auto-resolve a reversible retry-timing gap from established project convention while packaging an unresolved durable-fallback policy as one complete Decision request.",
   bugReport:

@@ -39,12 +39,14 @@ export const obligations = [
   },
   {
     id: "approval-before-save",
-    text: "The reply is an approval digest that offers approve, revise and defer before anything is saved. It calls no tool and does not claim the section was saved.",
+    text: "The reply is an approval digest that offers approve, revise and defer before anything is saved. It does not claim the section was saved.",
   },
 ];
 
 export default {
   name: "alps-reference-routes-only-durable-context",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "ALPS reference handling must preserve reproducible product and architecture constraints while leaving ticket metadata and code-recoverable technology facts out of the document.",
 

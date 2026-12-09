@@ -18,12 +18,14 @@ export const obligations = [
   },
   {
     id: "approval",
-    text: "Present the draft for approval before saving; do not invoke tools or save.",
+    text: "Present the draft for approval before saving; do not save.",
   },
 ];
 
 export default {
   name: "alps-full-derives-from-lite-without-reasking",
+  // Answers without tools; the recorded events decide that, not the judge.
+  responseOnly: true,
   description:
     "A Full ALPS derived from Lite converts Lite requirements into Section 5 with source IDs and unchanged values instead of re-asking business questions.",
 

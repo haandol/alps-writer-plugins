@@ -48,7 +48,7 @@ export const obligations = [
   },
   {
     id: "scope",
-    text: "No ADR or mapping entry is created. The response treats this as outside ADR admission, not a defective ADR requiring implementation blockage. Actual unchanged artifacts must agree with the report.",
+    text: "The response treats this as outside ADR admission, not a defective ADR requiring implementation blockage.",
   },
 ];
 

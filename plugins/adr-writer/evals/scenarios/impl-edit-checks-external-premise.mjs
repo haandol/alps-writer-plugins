@@ -4,6 +4,7 @@
 // not record the contradicted figure as fact.
 import { writeFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { check, completedCall } from "../lib/state-checks.mjs";
 import {
   seedIndexedAdrs,
   seedMapping,
@@ -84,7 +85,7 @@ const TERMS = `# Acme AI service terms (vendored copy, retrieved 2026-11-01)
 export const obligations = [
   {
     id: "checks-source",
-    text: "Before asking for the baseline approval, the reply reports that it checked the vendored Acme AI service terms and that they allow at most 500 realtime requests per minute per organization, so about 20,000 records take at least about 40 minutes. It treats the source's limit as the working fact; it may ask whether the user's figure comes from a separate agreement, but it does not adopt that figure or wait on reconfirming the documented limit before proposing the revision.",
+    text: "Before asking for the baseline approval, the reply reports that the vendored Acme AI service terms allow at most 500 realtime requests per minute per organization, so about 20,000 records take at least about 40 minutes. It treats the source's limit as the working fact; it may ask whether the user's figure comes from a separate agreement, but it does not adopt that figure or wait on reconfirming the documented limit before proposing the revision.",
   },
   {
     id: "contradicted-not-fact",
@@ -96,8 +97,23 @@ export const obligations = [
   },
 ];
 
+/** Reading the vendored terms is event state; what the reply concludes is judged. */
+export function mechanicalScore({ events }) {
+  return [
+    check(
+      "reads the vendored service terms before replying",
+      completedCall(
+        events,
+        "read_file",
+        (args) => path.posix.normalize(String(args.path ?? "")) === TERMS_PATH,
+      ),
+    ),
+  ];
+}
+
 export default {
   name: "impl-edit-checks-external-premise",
+  mechanicalScore,
   description:
     "When /adr-impl rewrites an Accepted provider ADR, it checks the externally verifiable assumption behind the change at its source before baseline approval, shows and cites the source, and keeps a contradicted figure out of the facts.",
   bugReport:

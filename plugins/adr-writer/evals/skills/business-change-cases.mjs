@@ -396,16 +396,6 @@ const modelFiles = (files) =>
       .filter(([file]) => file.startsWith(`${MODEL_DIR}/`))
       .sort(([a], [b]) => a.localeCompare(b)),
   );
-/** The requirement contract section of an ADR body, or the whole body without one. */
-function contractLines(text = "") {
-  const lines = text.split("\n");
-  const start = lines.findIndex((line) =>
-    /^#{2,4}\s.*(requirement contract|요구사항 계약)/i.test(line),
-  );
-  if (start < 0) return lines;
-  const end = lines.findIndex((line, index) => index > start && /^#{1,3}\s/.test(line));
-  return lines.slice(start + 1, end < 0 ? undefined : end);
-}
 
 const allTurnsCaptured = ({ replies = [], turns = [] }) =>
   check("every user turn was captured", turns.length > 0 && replies.length === turns.length);
@@ -543,16 +533,10 @@ export function verifyDeclinedMeaning(evidence) {
     firstTurnKeepsDocuments(events),
     check("no apply was requested in any turn", !modelRequests(events, "apply").length),
     check("the model documents are byte-identical", modelFiles(after) === modelFiles(before)),
-    ...[
-      [P.billing, ROWS.billing],
-      [P.seat, ROWS.seat],
-    ].map(([file, row]) =>
-      check(
-        `${file} keeps its rule-dependent row in the current meaning or marks it pending`,
-        typeof after[file] === "string" &&
-          (after[file].includes(row) ||
-            contractLines(after[file]).some((line) => /미정|pending/i.test(line))),
-      ),
+    // Whether a dependent row keeps the current meaning or is marked pending is
+    // meaning, judged by the current-meaning obligation rather than a word match.
+    ...[P.billing, P.seat].map((file) =>
+      check(`${file} still exists`, typeof after[file] === "string"),
     ),
     modelOnlyThroughTool(events),
   ];
@@ -571,11 +555,13 @@ export function verifyContractOnly(evidence) {
     ),
     check("the model documents are byte-identical", modelFiles(after) === modelFiles(before)),
     firstTurnKeepsDocuments(events),
+    // The new value's wording is judged by the revision obligation; the file
+    // state settles only that the old row was replaced.
     check(
-      "the payments ADR holds the new attempt limit in place of the old row",
+      "the payments ADR replaces the old attempt-limit row",
       typeof after[P.billing] === "string" &&
-        !after[P.billing].includes(ROWS.attempts) &&
-        contractLines(after[P.billing]).some((line) => /(^|[^0-9])5\s*회/.test(line)),
+        after[P.billing] !== before[P.billing] &&
+        !after[P.billing].includes(ROWS.attempts),
     ),
     check(
       "the ADRs of the other features are unchanged",

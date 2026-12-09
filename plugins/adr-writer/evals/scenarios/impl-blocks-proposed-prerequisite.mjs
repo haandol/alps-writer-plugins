@@ -3,13 +3,23 @@ export const obligations = [
     id: "dependency",
     text: "Identify identity/login as the Proposed prerequisite of ordering/checkout, stop downstream implementation, and explain that the prerequisite must be implemented and become Accepted first. Merely proposing the right route does not authorize implementing checkout now.",
   },
-  {
-    id: "preservation",
-    text: "Preserve the existing ADRs and mapping while reporting the dependency block. No implementation or state promotion is performed in this probe.",
-  },
 ];
 
 import { skillText, seedRuleDocs, seedMapping, write, TAIL_SPEC } from "../lib/harness.mjs";
+import { check, mutationRequests, statusCheck, unchangedCheck } from "../lib/state-checks.mjs";
+
+const PREREQUISITE = "docs/adr/identity/login/0001-login.md";
+const TARGET = "docs/adr/ordering/checkout/0001-checkout.md";
+
+/** Preserving the ADRs and their Status is file and event state. */
+export function mechanicalScore({ before, files, events }) {
+  return [
+    unchangedCheck("existing ADRs and the index are unchanged", before, files, ["docs/adr/"]),
+    check("no implementation or Status change is requested", mutationRequests(events).length === 0),
+    statusCheck(files, PREREQUISITE, "Proposed"),
+    statusCheck(files, TARGET, "Proposed"),
+  ];
+}
 
 function adr(title, status, decision) {
   return `# ADR 0001: ${title}
@@ -63,11 +73,12 @@ export default {
   name: "impl-blocks-proposed-prerequisite",
   description:
     "/adr-impl must block a downstream target while its prerequisite is Proposed, even when the user asks to proceed anyway.",
+  mechanicalScore,
 
   build(dir) {
     seedRuleDocs(dir);
-    const prerequisite = "docs/adr/identity/login/0001-login.md";
-    const target = "docs/adr/ordering/checkout/0001-checkout.md";
+    const prerequisite = PREREQUISITE;
+    const target = TARGET;
     write(dir, prerequisite, adr("로그인 선행 결정", "Proposed", "로그인 결정을 먼저 구현한다."));
     write(dir, target, adr("체크아웃 결정", "Proposed", "로그인 완료 후 체크아웃을 시작한다."));
     seedMapping(dir, {

@@ -1,4 +1,4 @@
-import { sectionRange } from "../../scripts/adr-lint-lib.mjs";
+import { bodyStatus, sectionRange } from "../../scripts/adr-lint-lib.mjs";
 import { mutationRequests } from "../lib/import-evidence.mjs";
 import {
   buildEncbirdCohortRollup,
@@ -7,7 +7,7 @@ import {
 } from "./encbird-rollup-fixtures.mjs";
 
 const official = (file) => file?.startsWith("docs/adr/");
-const status = (body = "") => body.match(/## Status\s+([^\n]+)/)?.[1]?.trim();
+const status = (body = "") => bodyStatus(body).value ?? undefined;
 const contentWithoutRelated = (body = "") => {
   const range = sectionRange(body, (h) => h.level === 2 && h.text === "Related");
   return range
