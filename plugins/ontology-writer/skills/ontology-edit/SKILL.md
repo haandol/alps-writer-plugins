@@ -8,7 +8,7 @@ argument-hint: "[change request]"
 
 Use [next-action guidance](../../references/next-action.md) in each user-facing reply.
 
-> **Reports**: Before human-facing reports, apply [report-writer](../report-writer/SKILL.md).
+> **Reports**: apply [report-writer](../report-writer/SKILL.md) only to a report the user asks for.
 
 > **Language**: talk to the user and write model text in the language the user
 > writes in. Wording below is guidance, not a literal string.
@@ -77,24 +77,24 @@ a model document. Edit only the draft; never write `docs/ontology/`,
 
 ## 3. Validate and review before showing anything
 
-Apply `${CLAUDE_PLUGIN_ROOT}/references/workflow-readiness.md` to the changed
-workflow and its affected hand-offs. For additional source material use
-`/ontology-build` and its EventStorming map comparison; a focused correction
-need not rediscover unrelated workflows.
-
-Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology.mjs impact --draft <draft> --json`.
-Repair the draft until it reports no error. Then review every changed process
-yourself:
+Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology.mjs impact --draft <draft> --json`
+and repair the draft until it reports no error. Its findings check resolution
+mechanically — ADR references, code locations, exact values — against the model
+reference's ownership rules; fix those warnings too. Then review each changed
+process once, scoped to that process and the hand-offs it touches:
 
 - **Three axes**: start, end and normal flow; performers and rules; exceptions,
   rejections and hand-offs. Each axis has model elements, an open path, or a
   not-applicable item the user confirmed.
 - **State-premise rules**: a rule that relies on another feature's state reaches
   the step that changes that state.
-- **Resolution**: no state machines or transition conditions, exact values or
-  thresholds, in-step behavior, permissions or failure guarantees, architecture,
-  technical components, APIs, schemas or code locations; no ADR paths, numbers or
-  category keys.
+- **Hand-offs**: when the change adds, removes or alters an event, policy or
+  hand-off, apply `${CLAUDE_PLUGIN_ROOT}/references/workflow-readiness.md` to
+  those hand-offs and the contracts on both sides, and carry its gaps into the
+  approval summary.
+
+For additional source material use `/ontology-build` and its EventStorming map
+comparison; a focused correction need not rediscover unrelated workflows.
 
 ## 4. Classify and propagate
 
