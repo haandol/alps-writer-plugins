@@ -44,7 +44,7 @@ const edit = (from, to) => {
   return EXAMPLE.replace(from, to);
 };
 
-test("the vocabulary publishes exactly the nine types, fifteen relations and attribute families", () => {
+test("the vocabulary publishes exactly the nine types, sixteen relations and attribute families", () => {
   const vocab = indexGraph(parseTurtle(VOCABULARY, "vocabulary.ttl").triples);
   const ofType = (type) =>
     [...vocab.subjects.values()]
@@ -79,6 +79,7 @@ test("the vocabulary publishes exactly the nine types, fifteen relations and att
       "시작",
       "사용",
       "제약",
+      "분류",
       "구성",
       "참조",
       "대응",
@@ -92,6 +93,7 @@ test("the vocabulary publishes exactly the nine types, fifteen relations and att
   assert.deepEqual(family("fact"), [
     "이름",
     "정의",
+    "동의어",
     "BC 핵심 업무",
     "단계 구분",
     "반응 조건",
@@ -1765,6 +1767,7 @@ const RELATION_ENDS = {
   starts: { from: ["Policy"], to: ["Step"] },
   uses: { from: ["Step", "Policy"], to: ["BusinessConcept"] },
   constrains: { from: ["BusinessRule"], to: ["Step", "Policy", "BusinessConcept", "Process"] },
+  specializes: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   hasPart: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   refersTo: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
   correspondsTo: { from: ["BusinessConcept"], to: ["BusinessConcept"] },
@@ -1916,4 +1919,53 @@ test("a step or policy using another context's concept is warned from the graph 
     false,
     "a warning, not an error",
   );
+});
+
+// ADR ontology/0006 — controlled vocabulary: synonyms and specialization.
+test("C1: synonyms are repeatable business facts on actors, concepts and events only", () => {
+  const errors = (r) => r.findings.filter((f) => f.level === "error");
+  assert.deepEqual(errors(validate(EXAMPLE)), []);
+  const twice = edit('onto:synonym "Client" ;', 'onto:synonym "Client", "Patron" ;');
+  assert.deepEqual(errors(validate(twice)), []);
+  const onStep = edit(
+    "m:ordering.confirm-order a onto:Step ;",
+    'm:ordering.confirm-order a onto:Step ;\n    onto:synonym "Accept order" ;',
+  );
+  assert.equal(errorsFor(validate(onStep), "ontology-attribute-scope").length, 1);
+  const diff = diffGraphs(parseTurtle(EXAMPLE).triples, parseTurtle(twice).triples);
+  const customer = diff.elements.find((e) => e.id === "customer");
+  assert.deepEqual(
+    customer.properties.map((p) => [p.property, p.family]),
+    [["onto:synonym", "fact"]],
+  );
+});
+
+test("C2: specialization links two different concepts of one context without a cycle", () => {
+  assert.deepEqual(errorsFor(validate(EXAMPLE), "ontology-specialization"), []);
+  const crossContext = edit(
+    "onto:specializes m:ordering.order ;",
+    "onto:specializes m:payment.payment ;",
+  );
+  assert.equal(errorsFor(validate(crossContext), "ontology-specialization").length, 1);
+  const self = edit(
+    "onto:specializes m:ordering.order ;",
+    "onto:specializes m:ordering.gift-order ;",
+  );
+  assert.equal(errorsFor(validate(self), "ontology-specialization").length, 1);
+  const cycle = edit(
+    'onto:synonym "Purchase order" ;',
+    'onto:synonym "Purchase order" ;\n    onto:specializes m:ordering.gift-order ;',
+  );
+  assert.equal(errorsFor(validate(cycle), "ontology-specialization-cycle").length, 2);
+});
+
+test("C3: one term names one element of a type within its scope", () => {
+  const count = (text) => errorsFor(validate(text), "ontology-synonym").length;
+  assert.equal(count(edit('onto:synonym "Client" ;', 'onto:synonym " customer " ;')), 1);
+  assert.equal(count(edit('onto:synonym "Client" ;', 'onto:synonym "Order System" ;')), 1);
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Order line" ;')), 1);
+  // Another context may use the same word for its own concept.
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Payer" ;')), 0);
+  // An event of the same context is a different kind of term.
+  assert.equal(count(edit('onto:synonym "Purchase order" ;', 'onto:synonym "Order placed" ;')), 0);
 });

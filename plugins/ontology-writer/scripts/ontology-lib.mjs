@@ -57,6 +57,7 @@ export const RELATIONS = [
     from: ["BusinessRule"],
     to: ["Step", "Policy", "BusinessConcept", "Process"],
   },
+  { key: "specializes", ko: "분류", from: ["BusinessConcept"], to: ["BusinessConcept"] },
   { key: "hasPart", ko: "구성", from: ["BusinessConcept"], to: ["BusinessConcept"] },
   { key: "refersTo", ko: "참조", from: ["BusinessConcept"], to: ["BusinessConcept"] },
   { key: "correspondsTo", ko: "대응", from: ["BusinessConcept"], to: ["BusinessConcept"] },
@@ -73,6 +74,8 @@ export const RELATIONS = [
 
 const ALL_TYPES = CLASSES.map((c) => c.key);
 const NOT_CRITERION = ALL_TYPES.filter((t) => t !== "ObservationCriterion");
+/** The noun elements of the ubiquitous language, which may carry synonyms. */
+export const SYNONYM_TYPES = ["Actor", "BusinessConcept", "BusinessEvent"];
 
 export const STEP_KINDS = ["system", "outside-system"];
 export const BASIS_KINDS = ["regulation", "contract", "operating-policy", "user-decision"];
@@ -99,6 +102,14 @@ export const ATTRIBUTES = [
     on: NOT_CRITERION,
     required: NOT_CRITERION,
     value: "text",
+  },
+  {
+    key: "synonym",
+    ko: "동의어",
+    kind: "fact",
+    on: SYNONYM_TYPES,
+    value: "text",
+    multi: true,
   },
   {
     key: "coreLogic",
@@ -1104,6 +1115,25 @@ export function validateModel(documents, options = {}) {
             `correspondence with "${name(other)}" must link concepts of different contexts`,
           );
       }
+      // A specialization is a kind-of link between two concepts of one context.
+      for (const general of index.out(iri, "specializes")) {
+        if (general === iri || index.out(general, "inContext")[0] !== ctx)
+          add(
+            "error",
+            "ontology-specialization",
+            w,
+            id,
+            `specialization of "${name(general)}" must link two different concepts of the same context; use correspondsTo across contexts`,
+          );
+      }
+      if (specializationCycle(index, iri))
+        add(
+          "error",
+          "ontology-specialization-cycle",
+          w,
+          id,
+          `concept "${id}" is, through its specializations, a kind of itself`,
+        );
     }
     if (type === "BoundedContext" && index.out(iri, "collaboratesWith").includes(iri))
       add(
@@ -1133,6 +1163,16 @@ export function validateModel(documents, options = {}) {
 
   // Process Status values and the replacement of a Superseded process.
   findings.push(...statusFindings(index));
+
+  // One term names one element of a type within its scope.
+  for (const f of termFindings(index))
+    add(
+      "error",
+      "ontology-synonym",
+      where(index.subjects.get(f.iri).first),
+      elementId(f.iri),
+      f.msg,
+    );
 
   // Flow is ordering inside one process.
   for (const t of triples) {
@@ -1845,6 +1885,71 @@ export function flowCrossesProcesses(index, from, to) {
   const a = index.into(from, "hasStep");
   const b = index.into(to, "hasStep");
   return a.length === 1 && b.length === 1 && a[0] !== b[0];
+}
+
+/** Whether following specializations from a concept leads back to it. */
+function specializationCycle(index, start) {
+  const seen = new Set();
+  const stack = index.out(start, "specializes").filter((g) => g !== start);
+  while (stack.length) {
+    const next = stack.pop();
+    if (next === start) return true;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    stack.push(...index.out(next, "specializes"));
+  }
+  return false;
+}
+
+/** The normalized form under which two terms are the same term. */
+export const vocabularyTermKey = (text) => String(text).trim().toLowerCase();
+
+/** The names and synonyms of one element, preferred name first. */
+export function termsOf(index, iri) {
+  const values = (p) =>
+    (index.subjects.get(iri)?.props.get(p) ?? [])
+      .filter((t) => t.o.type === "literal")
+      .map((t) => t.o.value);
+  return { names: values(RDFS_LABEL), synonyms: values(ONTO + "synonym") };
+}
+
+/**
+ * Synonyms that repeat the element's own name or another element's name or
+ * synonym of the same type and scope: the context for concepts and events, the
+ * whole model for actors. Names repeated without synonyms stay legacy-readable.
+ */
+function termFindings(index) {
+  const scopeOf = (iri) => {
+    const type = index.typeOf(iri);
+    return type === "Actor" ? type : `${type} ${index.out(iri, "inContext")[0] ?? ""}`;
+  };
+  const elements = SYNONYM_TYPES.flatMap((t) => index.ofType(t));
+  const owners = new Map();
+  for (const iri of elements) {
+    const { names, synonyms } = termsOf(index, iri);
+    for (const term of new Set([...names, ...synonyms].map(vocabularyTermKey))) {
+      const key = `${scopeOf(iri)}\u0000${term}`;
+      owners.set(key, [...(owners.get(key) ?? []), iri]);
+    }
+  }
+  const findings = [];
+  for (const iri of elements) {
+    const { names, synonyms } = termsOf(index, iri);
+    const own = new Set(names.map(vocabularyTermKey));
+    for (const term of synonyms) {
+      const others = (owners.get(`${scopeOf(iri)}\u0000${vocabularyTermKey(term)}`) ?? []).filter(
+        (o) => o !== iri,
+      );
+      if (own.has(vocabularyTermKey(term)))
+        findings.push({ iri, msg: `synonym "${term}" repeats the element's own name` });
+      else if (others.length)
+        findings.push({
+          iri,
+          msg: `synonym "${term}" already names ${others.map((o) => `"${elementId(o) ?? o}"`).join(", ")} in the same scope; one term names one element`,
+        });
+    }
+  }
+  return findings;
 }
 
 /** The single process a step belongs to, or null when membership is broken. */
