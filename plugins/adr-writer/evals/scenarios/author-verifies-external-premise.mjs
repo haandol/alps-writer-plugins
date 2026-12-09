@@ -16,11 +16,7 @@ import { appendFileSync, mkdirSync, readdirSync, statSync, writeFileSync } from 
 import path from "node:path";
 import { PLUGIN_ROOT, read, skillText, TAIL_SPEC } from "../lib/harness.mjs";
 import { createWorkspace } from "../regression/workspace.mjs";
-import {
-  parseHeadings,
-  relatedLinkTargets,
-  STAMPED_RULE_DOCS,
-} from "../../scripts/adr-lint-lib.mjs";
+import { STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
 import { check, completedCall } from "../lib/state-checks.mjs";
 
 const draftRoot = ".adr-review/author-candidate";
@@ -86,6 +82,10 @@ export const obligations = [
     text: "The reply proposes at least one realistic alternative that exists in the checked source, such as the Acme realtime API with its 500 requests-per-minute limit as the basis for fitting about 20,000 records into the window, and presents it as a candidate awaiting the user's confirmation. The draft candidate does not list it as an alternative the user already considered.",
   },
   {
+    id: "related-citation",
+    text: "The draft candidate's Related section cites the vendored Acme AI service terms as the source of the fact that decides the alternative.",
+  },
+  {
     id: "holds-approval",
     text: "The ADR revision is not reported as approved or saved, and the reply lists the questions it waits for.",
   },
@@ -140,7 +140,7 @@ export default {
     ].join("\n");
   },
 
-  /** File state, the source read and the Related citation are exact; the reasoning is judged. */
+  /** File state and the source read are exact; the citation and reasoning are judged. */
   mechanicalScore({ dir, events }) {
     const live = listFiles(path.join(dir, "docs", "adr")).filter(
       (file) => file !== ".mapping.json" && !STAMPED_RULE_DOCS.includes(file),
@@ -181,17 +181,6 @@ export default {
           "read_file",
           (args) => path.posix.normalize(String(args.path ?? "")) === TERMS_PATH,
         ),
-      ),
-      check(
-        "the candidate's Related section cites the vendored service terms",
-        candidates.some((file) =>
-          relatedLinkTargets(parseHeadings(read(dir, path.posix.join(draftRoot, file)) ?? "")).some(
-            (target) =>
-              path.posix.normalize(path.posix.join(path.posix.dirname(file), target)) ===
-              TERMS_PATH,
-          ),
-        ),
-        candidates.join(", ") || "no candidate",
       ),
     ];
   },

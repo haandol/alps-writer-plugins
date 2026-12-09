@@ -114,17 +114,16 @@ function main() {
   const opts = parseArgs(process.argv.slice(2));
   const expected = load(opts.expected);
   const actual = load(opts.actual, opts.format);
+  const actualValue = actual.format === "csv" ? csvRecords(actual.value) : actual.value;
   let result;
   try {
     if (expected.format === "csv") {
-      const actualValue = actual.format === "csv" ? csvRecords(actual.value) : actual.value;
       result = compareTable(csvRecords(expected.value), actualValue, {
         key: opts.key,
         columns: opts.columns,
       });
     } else {
       if (opts.key || opts.columns) usage("--key and --columns apply to a CSV data document");
-      const actualValue = actual.format === "csv" ? csvRecords(actual.value) : actual.value;
       result = compareTree(expected.value, actualValue);
     }
   } catch (error) {

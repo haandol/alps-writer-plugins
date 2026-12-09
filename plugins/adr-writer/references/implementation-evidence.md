@@ -58,8 +58,7 @@ For each obligation, connect input and starting state, observable result and
 pass/fail criterion to the enforcing code path and to the test's actual setup,
 assertions, mocks and skipped branches, including before/after state (an error
 response does not show that nothing was written). Derive expected results from
-the contract, not current output. An assertion that matches source code or prose
-against a string pattern proves wording, not the obligation. Ask whether a contract-breaking implementation
+the contract, not current output. Ask whether a contract-breaking implementation
 could still pass, including through interacting obligations, bypass entry
 points and shared state, and confirm a concrete counterexample with existing
 tools or a non-destructive reproduction when feasible, without new mutation
@@ -68,14 +67,6 @@ artifact directory; product code and existing tests stay untouched. Record each
 considered edge category's cases or a grounded exclusion. A mock proves only the
 behavior exercised through it, not the provider guarantee or omitted entry path
 it assumes.
-
-A data document an ADR links is part of its contract. Compare its rows with
-the implementation's values using
-`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-data-compare.mjs --expected <data-doc> --actual <values>`,
-taking the values from a structured source — a configuration file read by its
-format parser, or structured output of a run — rather than from source text.
-Code does not read the data document. Without a structured source, report the
-comparison unverified and verify the rows through behavior.
 
 Keep partial evidence visible:
 
@@ -90,6 +81,19 @@ Keep partial evidence visible:
 - Test counts, line/branch coverage and average scores cannot discharge a
   missing required obligation; finite tests support a bounded completion claim,
   not a proof over every execution.
+
+### Only when a check compares text or a data document
+
+Apply this only to an obligation whose evidence compares values or whose
+values live in a data document; it adds no obligation and changes no count.
+An assertion that matches source code or prose against a string pattern proves
+wording, not the obligation. A data document an ADR links holds that ADR's
+contract values: compare its rows with the implementation's values using
+`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-data-compare.mjs --expected <data-doc> --actual <values>`,
+taking the values from a structured source — a configuration file read by its
+format parser, or structured output of a run — rather than from source text.
+Code does not read the data document. Without a structured source, report the
+comparison unverified and verify the rows through behavior.
 
 ## Review classification
 

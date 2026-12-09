@@ -309,7 +309,10 @@ function main() {
     ? []
     : target.file
       ? [target.path]
-      : findFiles(target.path, (name) => isAdrFile(name) || isDecisionLog(name));
+      : findFiles(
+          target.path,
+          (name) => isAdrFile(name) || isDecisionLog(name) || dataDocFormat(name) !== null,
+        );
   const files = entries.filter((file) => isAdrFile(path.basename(file)));
   // paths relative to repo root (docs/adr/...), forward-slashed for matching
   const relFromRepo = (p) => path.relative(process.cwd(), p).split(path.sep).join("/");
@@ -529,11 +532,11 @@ function main() {
   // folder that links it; a link from another context depends on that
   // context's data instead of its published behavior.
   const contextOf = (p) => path.relative(adrRoot, p).split(path.sep)[0];
-  const dataDocs = target.file
-    ? []
-    : (present ? findFiles(target.path, (name) => dataDocFormat(name) !== null) : []).filter(
-        (file) => path.dirname(path.resolve(file)) !== path.resolve(adrRoot),
-      );
+  const dataDocs = entries.filter(
+    (file) =>
+      dataDocFormat(path.basename(file)) !== null &&
+      path.dirname(path.resolve(file)) !== path.resolve(adrRoot),
+  );
   for (const file of dataDocs) {
     const rel = relFromRepo(file);
     const text = readSafe(file);
