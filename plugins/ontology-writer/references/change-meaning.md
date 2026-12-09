@@ -25,6 +25,3 @@ Keep same-meaning confirmations separate from structural changes.
   confirmation; otherwise it saves without renewing and says why. On the day of
   the current `Accepted` date the date cannot change, so the edit stays flagged
   until a later confirmation; tell the user.
-- Elements and relations another path already confirmed are not asked again;
-  when the model that confirmation relied on changed, re-present only the changed
-  range.
