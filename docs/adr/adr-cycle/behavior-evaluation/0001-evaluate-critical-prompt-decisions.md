@@ -4,7 +4,7 @@ Date: 2026-08-15
 
 ## Status
 
-Proposed
+Accepted (2026-12-09)
 
 ## Purpose
 
