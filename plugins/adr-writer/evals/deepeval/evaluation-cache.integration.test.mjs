@@ -133,14 +133,14 @@ test("a changed fixture is executed again rather than reused", async () => {
   }
 });
 
-test("automatic repeats: one run on pass, two for a new case, up to three after a failure", async () => {
+test("automatic repeats: one run on pass, two for a new case, up to three after a failure without confirmation", async () => {
   const { root, calls, run } = await harness();
   try {
     const fresh = await run([], { isNew: () => true });
     assert.equal(fresh.report.runs.length, 2, "a new case runs twice");
     assert.equal(fresh.report.repeatPolicy, "auto");
 
-    const failing = await run(["--no-reuse"], { pass: false });
+    const failing = await run(["--no-reuse", "--confirm-model", "none"], { pass: false });
     assert.deepEqual(
       failing.report.runs.map((r) => r.verdict),
       ["NOT_PROVEN", "NOT_PROVEN", "NOT_PROVEN"],
@@ -150,7 +150,7 @@ test("automatic repeats: one run on pass, two for a new case, up to three after 
 
     // Every cached sample with identical fingerprints stays in the sample, the
     // earlier passes and the later failures alike, so neither is hidden.
-    const replay = await run([]);
+    const replay = await run(["--confirm-model", "none"]);
     assert.equal(calls.target, 5, "the failing sample is reused, not re-executed");
     assert.deepEqual(
       replay.report.runs.map((r) => [r.verdict, r.origin]),
@@ -408,7 +408,7 @@ test("a rejudge keeps the original entry, sends no earlier verdict to the judge,
     let judged = 0;
     const prompts = [];
     const run = (out, cases, judge) =>
-      main(["--live", "--out", path.join(root, out)], {
+      main(["--live", "--confirm-model", "none", "--out", path.join(root, out)], {
         cases,
         cache,
         isNew: () => false,
@@ -578,19 +578,130 @@ test("a confirmation model checks a routine failure once, and errors still repea
   }
 });
 
-test("a change defers uncached response cases only a wide shared-file rule selected", async () => {
+test("routine regression confirms a semantic failure once on Opus and passes the case on its pass", async () => {
+  const { CONFIRM_MODEL, REGRESSION_MODEL } = await import("../skills/run.mjs");
+  const { readFileSync } = await import("node:fs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-default-"));
+  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+  const cache = openCache(path.join(root, "cache"));
+  const models = [];
+  let confirmationPasses = true;
+  let outputs = 0;
+  const run = (args = []) =>
+    main(["--live", "--out", path.join(root, `run-${++outputs}`), ...args], {
+      cases: [item],
+      cache,
+      isNew: () => false,
+      clientVersion: "client-test",
+      target: async ({ model }) => {
+        models.push(model);
+        return { text: response, models: [model], costUSD: 0.1 };
+      },
+      // The routine model fails; the confirmation model passes unless told otherwise.
+      judge: async () => judgeReply(item, models.at(-1) === CONFIRM_MODEL && confirmationPasses),
+    });
+  try {
+    const confirmed = await run();
+    assert.deepEqual(models, [REGRESSION_MODEL, CONFIRM_MODEL], "one confirmation, no repeats");
+    assert.equal(confirmed.report.confirmModel, CONFIRM_MODEL);
+    assert.deepEqual(
+      confirmed.report.runs.map((r) => [r.verdict, r.confirmation ?? null]),
+      [
+        ["NOT_PROVEN", null],
+        ["PASS", CONFIRM_MODEL],
+      ],
+      "both runs stay visible",
+    );
+    assert.deepEqual(confirmed.report.outcomes[item.id], {
+      verdict: "PASS",
+      confirmation: CONFIRM_MODEL,
+      confirmedAfterFailure: true,
+    });
+    const html = readFileSync(confirmed.html, "utf8");
+    assert.ok(
+      html.includes("회귀 결과: 충족(확인 실행)"),
+      "the case says it passed on confirmation",
+    );
+    assert.ok(html.includes(`확인 실행에서 충족 1개: ${item.id} — ${CONFIRM_MODEL}`));
+
+    // The cached pair is current evidence: reused together, the confirmation not repeated.
+    const replay = await run();
+    assert.equal(models.length, 2, "nothing is executed again");
+    assert.deepEqual(
+      replay.report.runs.map((r) => [r.verdict, r.origin, r.confirmation ?? null]),
+      [
+        ["PASS", "reused", CONFIRM_MODEL],
+        ["NOT_PROVEN", "reused", null],
+      ],
+    );
+    assert.equal(replay.report.outcomes[item.id].confirmedAfterFailure, true);
+
+    // A failure on both models stays a failure.
+    confirmationPasses = false;
+    const failed = await run(["--no-reuse"]);
+    assert.deepEqual(models.slice(2), [REGRESSION_MODEL, CONFIRM_MODEL]);
+    assert.deepEqual(failed.report.outcomes[item.id], {
+      verdict: "NOT_PROVEN",
+      confirmation: CONFIRM_MODEL,
+      confirmationVerdict: "NOT_PROVEN",
+    });
+    assert.ok(readFileSync(failed.html, "utf8").includes("확인 실행도 충족하지 못했습니다"));
+
+    // Opting out repeats the routine model instead.
+    const optOut = await run(["--no-reuse", "--confirm-model", "none"]);
+    assert.deepEqual(models.slice(4), [REGRESSION_MODEL, REGRESSION_MODEL, REGRESSION_MODEL]);
+    assert.equal(optOut.report.confirmModel, null);
+    assert.deepEqual(optOut.report.outcomes[item.id], {
+      verdict: "NOT_PROVEN",
+      confirmation: null,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a regression outcome lets a confirmation settle only a routine semantic failure", async () => {
+  const { regressionOutcome } = await import("../skills/metrics.mjs");
+  const run = (verdict, confirmation) => ({ verdict, ...(confirmation ? { confirmation } : {}) });
+  assert.deepEqual(regressionOutcome([run("PASS")]), { verdict: "PASS", confirmation: null });
+  assert.deepEqual(regressionOutcome([run("PASS"), run("NOT_PROVEN")]), {
+    verdict: "NOT_PROVEN",
+    confirmation: null,
+  });
+  assert.equal(regressionOutcome([run("NOT_PROVEN"), run("PASS", "opus")]).verdict, "PASS");
+  assert.deepEqual(regressionOutcome([run("NOT_PROVEN"), run("ERROR", "opus")]), {
+    verdict: "NOT_PROVEN",
+    confirmation: "opus",
+    confirmationVerdict: "ERROR",
+  });
+  assert.deepEqual(regressionOutcome([run("ERROR"), run("PASS")]), {
+    verdict: "PASS",
+    confirmation: null,
+  });
+  assert.equal(regressionOutcome([run("ERROR")]).verdict, "ERROR");
+  assert.equal(regressionOutcome([run("NOT_RUN")]).verdict, "NOT_RUN");
+});
+
+test("a change defers uncached cases only a broad rule selected, execution included", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "eval-defer-"));
   const all = await catalog();
   const report = all.find((c) => c.skill === "report-writer" && c.type === "classification");
   const unrelated = all.find((c) => c.id === "impl-high-load-keeps-progress");
+  const execution = all.find((c) => c.type === "execution");
   const cache = openCache(path.join(root, "cache"));
   const prepare = (extra = []) =>
     main(
       ["--prepare", "--changed", "HEAD", "--out", path.join(root, `p-${extra.length}`), ...extra],
       {
-        cases: [report, unrelated],
+        cases: [report, unrelated, execution],
         cache,
-        changedPaths: ["shared/report-writer/SKILL.md"],
+        // The report guidance reaches the report case. The shared response contract
+        // and a reference an execution run might read are broad rules.
+        changedPaths: [
+          "shared/report-writer/SKILL.md",
+          "plugins/adr-writer/evals/skills/response-contract.mjs",
+          "plugins/adr-writer/references/nothing-loads-this.md",
+        ],
         probes: [],
         target: async () => assert.fail("preparation never calls the target"),
         judge: async () => assert.fail("preparation never calls the judge"),
@@ -598,9 +709,9 @@ test("a change defers uncached response cases only a wide shared-file rule selec
     );
   try {
     const narrow = await prepare();
-    assert.deepEqual(narrow.report.selection.deferred, [unrelated.id]);
+    assert.deepEqual(narrow.report.selection.deferred.sort(), [execution.id, unrelated.id].sort());
     assert.deepEqual(
-      narrow.report.runs.map((r) => r.caseId),
+      [...new Set(narrow.report.runs.map((r) => r.caseId))],
       [report.id],
       "the report-writer case still runs",
     );
@@ -608,8 +719,28 @@ test("a change defers uncached response cases only a wide shared-file rule selec
     assert.deepEqual(wide.report.selection.deferred, []);
     assert.deepEqual(
       new Set(wide.report.runs.map((r) => r.caseId)),
-      new Set([report.id, unrelated.id]),
+      new Set([report.id, unrelated.id, execution.id]),
     );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a harness-only edit selects no case and calls no model", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "eval-harness-only-"));
+  const all = await catalog();
+  try {
+    const noCall = async () => assert.fail("a harness-only edit never calls a model");
+    const result = await main(["--live", "--changed", "HEAD", "--out", path.join(root, "a")], {
+      cases: all.filter((c) => c.type !== "execution").slice(0, 5),
+      cache: openCache(path.join(root, "cache")),
+      changedPaths: ["plugins/adr-writer/evals/lib/evaluation-cache.mjs"],
+      probes: [],
+      target: noCall,
+      judge: noCall,
+    });
+    assert.equal(result.status, 0);
+    assert.equal(result.report, undefined, "nothing was selected to run");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

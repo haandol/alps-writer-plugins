@@ -146,7 +146,7 @@ test("five-repeat preparation groups outcomes without dropping native trial reco
   assert.ok(existsSync(result.html));
 });
 
-test("a payment fixture edit selects exactly its consumers and a shared change still selects all", async () => {
+test("a payment fixture edit selects exactly its consumers and a shared module its importers", async () => {
   const all = await catalog();
   const { loadScenarios } = await import("../run.mjs");
   const scenarios = await loadScenarios();
@@ -168,10 +168,13 @@ test("a payment fixture edit selects exactly its consumers and a shared change s
       .sort(),
     expected,
   );
+  const harness = selectImpacted(all, ["plugins/adr-writer/evals/lib/harness.mjs"]);
+  assert.ok(expected.every((id) => harness.some((item) => item.id === id)));
   assert.equal(
     selectImpacted(all, [fixture, "plugins/adr-writer/evals/lib/harness.mjs"]).length,
-    all.length,
+    harness.length,
   );
+  assert.ok(!harness.some((item) => item.type === "routing"), "routing never imports the harness");
 });
 
 test("one case fills the requested workers while each repeat keeps its own results and failures", async () => {
@@ -422,7 +425,10 @@ test("shared instruction changes select the appropriate suites and metadata come
     ),
   );
   assert.equal(selectImpacted(all, ["README.md"]).length, 0);
-  assert.equal(selectImpacted(all, ["shared/report-writer/SKILL.md"]).length, all.length);
+  assert.deepEqual(
+    selectImpacted(all, ["shared/report-writer/SKILL.md"]).map((c) => c.id),
+    all.filter((c) => c.skill === "report-writer" || c.type === "execution").map((c) => c.id),
+  );
   for (const e of skillCatalog()) assert.ok(readFileSync(e.file, "utf8").includes(e.description));
   assert.throws(
     () => checkReferences("${CLAUDE_PLUGIN_ROOT}/references/missing.md", PLUGIN),

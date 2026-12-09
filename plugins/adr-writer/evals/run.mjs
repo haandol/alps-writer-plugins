@@ -77,6 +77,7 @@ function parseArgs(argv) {
     else if (a === "--live") o.live = true;
     else if (a === "--out") o.out = argv[++i];
     else if (a === "--cmd") o.cmd = argv[++i];
+    else if (a === "--confirm-model") o.confirmModel = argv[++i];
     else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
       o.judge[a.slice(8)] = argv[++i];
       o.judgeArgs.push(a, argv[i]);
@@ -87,6 +88,8 @@ function parseArgs(argv) {
       process.exit(0);
     } else die(`unknown argument: ${a}`);
   }
+  if (o.confirmModel !== undefined && (!o.confirmModel || !o.live || !o.changed))
+    die("--confirm-model <model|none> applies to --live --changed");
   if (!Number.isInteger(o.runs) || o.runs < 1) die(`--runs must be a positive integer`);
   if (!Number.isInteger(o.jobs) || o.jobs < 1) die("--jobs must be a positive integer");
   if (o.only && o.changed) die(`--only and --changed are mutually exclusive`);
@@ -114,13 +117,16 @@ function readHelp() {
                      [--list] [--dry-run | --live]
                      [--out report.md] [--cmd '<agent command>']
                      [--include-transcript] [--include-fixture-paths]
+                     [--confirm-model <model|none>]
 
 --live --changed is the routine regression check. It hands the classification
 suite to the cache-aware skill runner (eval:llm): the impact map proposes
 candidates, a result whose behaviour and scoring fingerprints are current is
 reused, a scoring-only change is rejudged, and the rest run once on the low-cost
-regression model, repeating only a failure. --runs N asks for N fresh repeats
-instead; --out names a new, empty report directory.
+regression model. A semantic failure there is confirmed once on Opus, and a pass
+there passes the case (--confirm-model names another model, none repeats the
+regression model instead); an execution or judging error repeats. --runs N asks
+for N fresh repeats instead; --out names a new, empty report directory.
 
 Scenarios live in evals/scenarios/*.mjs. Each exports { name, description,
 bugReport?, build(dir) -> prompt, and fixed semantic obligations.
@@ -445,6 +451,7 @@ async function changedRegression(opts, injected) {
       "--jobs",
       String(opts.jobs),
       ...(opts.runsGiven ? ["--runs", String(opts.runs)] : []),
+      ...(opts.confirmModel ? ["--confirm-model", opts.confirmModel] : []),
       ...(opts.out ? ["--out", opts.out] : []),
       ...opts.judgeArgs,
     ],

@@ -28,6 +28,33 @@ export function summarize(runs) {
 }
 
 /**
+ * One case's regression result under the automatic policy. A semantic failure on
+ * the routine model is settled by its confirmation run: a pass there passes the
+ * case, marked as confirmed after the routine failure, and every run stays in
+ * the results. Without a confirmation, one failure is not outweighed by passes.
+ * An error is no judgment: it decides the case only when nothing was scored.
+ */
+export function regressionOutcome(runs) {
+  const routine = runs.filter((r) => !r.confirmation);
+  const confirmation = runs.filter((r) => r.confirmation);
+  const has = (list, verdict) => list.some((r) => r.verdict === verdict);
+  if (has(routine, "NOT_PROVEN")) {
+    if (!confirmation.length) return { verdict: "NOT_PROVEN", confirmation: null };
+    const model = confirmation[0].confirmation;
+    if (has(confirmation, "PASS"))
+      return { verdict: "PASS", confirmation: model, confirmedAfterFailure: true };
+    return {
+      verdict: "NOT_PROVEN",
+      confirmation: model,
+      confirmationVerdict: has(confirmation, "NOT_PROVEN") ? "NOT_PROVEN" : "ERROR",
+    };
+  }
+  for (const verdict of ["PASS", "ERROR"])
+    if (has(routine, verdict)) return { verdict, confirmation: null };
+  return { verdict: "NOT_RUN", confirmation: null };
+}
+
+/**
  * Judge token use across runs. The provider reports no price for the judge, so its
  * cost is estimated only from `ADR_EVAL_JUDGE_PRICE` — USD per million tokens as
  * "input,output,cacheWrite,cacheRead" — and is otherwise null, never zero.

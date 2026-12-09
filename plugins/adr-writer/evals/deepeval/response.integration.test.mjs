@@ -81,13 +81,14 @@ function judge(item, score, quote) {
 test("every shipped classification probe has a fixed GEval contract and prepares without inference", async () => {
   const items = (await catalog()).filter((c) => c.type === "classification");
   for (const item of items) assert.ok(item.semanticObligations?.length, item.id);
-  for (const changed of ["deepeval/engine.mjs", "regression/judge.mjs", "lib/harness.mjs"]) {
-    const affected = selectImpacted(items, [`plugins/adr-writer/evals/${changed}`]);
-    assert.deepEqual(
-      affected.map((c) => c.id),
-      items.map((c) => c.id),
-    );
-  }
+  // Every probe's source builds its prompt with the harness; the judge is execution
+  // environment no case loads, recorded with each result rather than selecting it.
+  assert.deepEqual(
+    selectImpacted(items, ["plugins/adr-writer/evals/lib/harness.mjs"]).map((c) => c.id),
+    items.map((c) => c.id),
+  );
+  for (const changed of ["deepeval/engine.mjs", "regression/judge.mjs"])
+    assert.deepEqual(selectImpacted(items, [`plugins/adr-writer/evals/${changed}`]), []);
   assert.throws(() => responseObligations({ name: "empty" }), /Missing authored/);
   const selected = items.filter((c) => c.skill === "report-writer");
   // Report probes are named report-*: each routes to report-writer, and only they do.
