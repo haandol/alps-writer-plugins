@@ -1,6 +1,6 @@
 ---
 name: ontology-view
-description: "Open the read-only business ontology UI: domains/BCs, business processes and realizing ADRs share one hierarchy in EventStorming and 3D. Use to browse or visualize a saved model or explicit draft; supplied evidence stays separate from model adoption."
+description: "Open the read-only business ontology UI: domains/BCs, business processes and realizing ADRs share one hierarchy in EventStorming and 3D, with a glossary of the model's terms. Use to browse or visualize a saved model or explicit draft; supplied evidence stays separate from model adoption."
 argument-hint: "[--include-retired]"
 ---
 
@@ -15,7 +15,9 @@ never edits the model, the ADR index or ADRs, and it has no saving behavior.
 EventStorming and 3D share one hierarchy: **domain/BC → business process →
 realizing functional ADR**. Switching views keeps the scope, search, page,
 selection and return path. Use the model's processes as the business units and
-follow their realization links to the final ADR contract.
+follow their realization links to the final ADR contract. The glossary lists the
+model's actor, concept and event terms by BC with synonyms and specializations;
+it is derived from the model, never stored separately.
 
 ## Open the requested scope
 

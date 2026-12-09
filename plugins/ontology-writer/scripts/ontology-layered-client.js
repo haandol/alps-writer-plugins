@@ -1043,6 +1043,21 @@
     remember();
   });
   $("help-toggle").addEventListener("click", () => showPanel("help-panel"));
+  $("glossary-toggle").addEventListener("click", () => showPanel("glossary-panel"));
+  $("glossary-close").addEventListener("click", () => ($("glossary-panel").hidden = true));
+  // The glossary keeps every entry whose name, synonyms or definition holds each word.
+  $("glossary-search").addEventListener("input", () => {
+    const words = $("glossary-search").value.toLowerCase().split(/\s+/).filter(Boolean);
+    const entries = [...document.querySelectorAll("[data-glossary-entry]")];
+    let shown = 0;
+    for (const entry of entries) {
+      entry.hidden = !words.every((w) => entry.dataset.glossaryText.includes(w));
+      if (!entry.hidden) shown++;
+    }
+    for (const group of document.querySelectorAll("[data-glossary-group]"))
+      group.hidden = !group.querySelector("[data-glossary-entry]:not([hidden])");
+    $("glossary-status").textContent = words.length ? `${shown} / ${entries.length}` : "";
+  });
   $("diagnostics-toggle").addEventListener("click", () => showPanel("diagnostics-panel"));
   const changeSearch = () => {
     state.query = $("layer-search").value;
