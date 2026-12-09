@@ -158,6 +158,10 @@ flowchart LR
 - ADR 본문과 `.mapping.json`은 PRD 경로, 구간 번호와 기능 식별자를 저장하지 않는다.
 - Import completeness와 comparison report는 저장하지 않는 일시적 evidence다.
 
+#### Relied-on boundary
+
+- 이 결정은 ADR 작성(adr-authoring 컨텍스트)의 admission gate에 기댄다. 요구사항 계약, 도메인 불변식, 허용 상태와 전이, 권한, 시스템·신뢰 경계, 외부 제공자 채택과 fallback, 지속적인 알고리즘·트레이드오프는 ADR 대상이고, 같은 계약과 경계를 유지한 채 교체할 수 있는 라이브러리, SDK, framework, 모듈 구조와 자격증명 연결 방식은 구현 디테일이다. 이 결정은 gate를 통과한 입력만 ADR 소유로 분류하고, 구현 디테일은 implementation discretion으로 분류하며, gate로 판정할 수 없는 입력은 unresolved material로 남겨 그 Feature의 인계를 완료하지 않는다.
+
 ### Alternatives
 
 1. **PRD와 ADR의 계약을 계속 동기화**

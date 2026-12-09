@@ -8,6 +8,13 @@ The current Purpose, all still-valid Decision Drivers, adopted choice, rationale
 and requirement contract remain together in the ADR body. Reading this log is
 optional for understanding the current decision.
 
+## 2026-12-09 — BC 사이 결합을 개념 대응과 공개 사건 계약으로 제한
+
+- **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md)
+- **Change type**: requirement rule addition
+- **What**: 단계와 정책은 다른 컨텍스트의 업무 개념을 직접 쓰지 않고 자기 개념과 대응으로 잇는다(검증 경고). 사건 인계의 준수 계약은 내는 쪽 실현 ADR이 공개 계약을 소유하고, 반응하는 쪽 실현 ADR이 기대는 부분만 Relied-on boundary에 적는다.
+- **Why**: 다른 BC의 내부 개념을 직접 쓰거나 서로의 소비자를 적는 연결은 BC와 ADR 사이 의존을 넓혀, 한쪽의 내부 변경이 다른 쪽 모델과 계약을 함께 바꾸게 한다.
+
 ## 2026-12-04 — 온톨로지 ADR을 정책 수준으로 압축하고 판정 주체를 완료 확인으로 맞춤
 
 - **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md), [retrieve-business-context-for-agents](./context-retrieval/0002-retrieve-business-context-for-agents.md)
