@@ -19,25 +19,25 @@ test("Section 7 connects each Feature to Section 3 without a duplicate demo subs
   assert.match(service.getSectionGuide(7), /Demo outcome/);
 });
 
-// The alps-metrics-section8-tension eval judges the proposal; here the shipped examples
-// pair every KPI with a tension.
-test("Full Section 2 and 8 guides pair every example KPI with a tension outside the Lite block", () => {
+// The alps-metrics-section8-tension eval judges the proposal; here the opt-in examples
+// pair every KPI with a tension and the guides keep the monitoring-only rule.
+test("Full Section 2 and 8 examples pair every KPI with a monitoring-only tension", () => {
   const service = new TemplateService();
-  // Served without a Lite source, a guide carries only the Full part.
-  const fullPart = (section: number) => service.getSectionGuide(section);
-  const goals = fullPart(2);
-  assert.match(goals, /monitoring-only/);
-  const lines = goals.slice(goals.indexOf("### 2.2"), goals.indexOf("</example>")).split("\n");
-  const kpis = lines.flatMap((line, i) => (/^- .+: \*\*/.test(line) ? [i] : []));
-  assert.ok(kpis.length >= 2);
-  for (const i of kpis)
-    assert.match(lines[i + 1] ?? "", /^ {2}- Tension: .+\. .+/, `${lines[i]} has no tension`);
+  for (const section of [2, 8]) assert.match(service.getSectionGuide(section), /monitoring-only/);
 
-  const metrics = fullPart(8);
-  assert.match(metrics, /monitoring-only/);
-  const kpiRows = metrics
+  const goals = service.getSection(2, true);
+  assert.match(goals, /^Tension \(monitoring only\): .+ — .+/m);
+
+  const rows = service
+    .getSection(8, true)
     .split("\n")
-    .filter((line) => line.startsWith("|") && /Section 2 [\w-]+ KPI/.test(line));
-  assert.ok(kpiRows.length >= 2);
-  for (const row of kpiRows) assert.match(row, /tension for /, `${row.trim()} has no tension pair`);
+    .filter((line) => line.startsWith("|"));
+  assert.ok(
+    rows.some((row) => /Tension for the revisit KPI/.test(row)),
+    "8.1 links the tension",
+  );
+  assert.ok(
+    rows.some((row) => /tension, monitoring only.*No target/.test(row)),
+    "8.2 gives the tension no target",
+  );
 });

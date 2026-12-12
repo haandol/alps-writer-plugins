@@ -15,27 +15,15 @@ artifact-schema.md with the same contract and code/test evidence.
    `user-flow`, `logical-capability`, or evidence-grounded `bounded-context`.
    Hills follow behavior the reader cares about, so a layer, file, module,
    reviewer role or review phase is not a Hill.
-3. Give every Hill a sequential `H1..Hn` id, a subject-specific title, a
-   `sliceType`, a plain-language `sliceName`, and one review question. The Hill
-   is the **Container** level; its `container` has `responsibility`,
-   `interactions`, and `outcome`.
-4. Give every Hill one or more **Components** (sequential `C1..Cn`) with a name,
-   responsibility, implementation, verification result and Code evidence.
-5. Give every Code evidence item:
-   - `kind` — `diff` for changed code or `excerpt` for unchanged implementation;
-   - `location` — file and symbol or line;
-   - `content` — the focused unified diff or current code excerpt;
-   - `explanation` — why this code supports the Component;
-   - `tests` — the relevant command and observed result.
-     A non-empty change scope needs at least one `diff`; an
-     unchanged contract-critical callee may use `excerpt` alongside a changed
-     handler's `diff`. Leave out full files and unrelated diff lines.
-6. Write each zoom level in plain language a junior developer can follow,
-   explaining unavoidable terms on first use.
-7. Assign every `D0` / `R1..Rn` contract row to exactly one Hill, at least one
+3. Give every Hill one review question, its **Container** (responsibility,
+   interactions, outcome) and one or more **Components** with focused Code
+   evidence — a `diff` for changed code, an `excerpt` for unchanged
+   implementation — using the fields in [artifact schema](artifact-schema.md)
+   "Contract source and nested evidence".
+4. Assign every `D0` / `R1..Rn` contract row to exactly one Hill, at least one
    per Hill; missing, duplicated, unknown or unassigned ids invalidate the
    artifact.
-8. Select targeted tests from each Hill's contracts and the counterexample that
+5. Select targeted tests from each Hill's contracts and the counterexample that
    could break it, and record status, evidence and test results for every
    assigned row before the verdict.
 
@@ -55,6 +43,4 @@ Hills may be reviewed in parallel or batches; sequence only real evidence
 dependencies or resource conflicts. Every order keeps the same per-contract
 evidence and tests, and all Hills are accounted for before the verdict. Hill
 order is neither an approval nor a lifecycle gate, and the route lives only in
-the artifact directory, not the ADR, mapping, code or a registry. The necessity
-and sufficiency perspectives derive conclusions independently from the original
-ADR, code, tests, change scope and baseline, without reading each other's.
+the artifact directory, not the ADR, mapping, code or a registry.

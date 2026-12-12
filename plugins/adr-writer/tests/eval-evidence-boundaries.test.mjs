@@ -177,3 +177,52 @@ test("catalog routing preserves semantic obligations and actual mutation guards"
     );
   }
 });
+
+test("the model-read boundary fails targeted or novel model access and only notes a covered hit", async () => {
+  const { modelReadBoundary } = await import("../evals/lib/ontology-fixtures.mjs");
+  const model =
+    'm:a a onto:Step ;\n    rdfs:label "Retry a declined card" ;\n    onto:note "Hidden retry rule" .\n';
+  const files = { "docs/ontology/m.ttl": model };
+  const query = {
+    seq: 2,
+    kind: "result",
+    tool: "query_business_context",
+    ok: true,
+    result: "step a: Retry a declined card",
+  };
+  const search = (seq, text, matchedPaths, prefix) => [
+    { seq, kind: "request", tool: "search", arguments: { text, ...(prefix ? { prefix } : {}) } },
+    { seq: seq + 1, kind: "result", request: seq, tool: "search", ok: true, matchedPaths },
+  ];
+  const read = [
+    { seq: 5, kind: "request", tool: "read_file", arguments: { path: "docs/ontology/m.ttl" } },
+  ];
+  const covered = modelReadBoundary(
+    [query, ...search(3, "declined", ["docs/ontology/m.ttl"])],
+    files,
+  );
+  assert.equal(covered.pass, true);
+  assert.match(covered.detail, /already covered by the query/);
+  assert.equal(modelReadBoundary([query, ...read], files).pass, false, "a direct model read");
+  assert.equal(
+    modelReadBoundary([query, ...search(3, "declined", [], "docs/ontology")], files).pass,
+    false,
+    "a search scoped to the model is targeted even without hits",
+  );
+  const novel = modelReadBoundary([query, ...search(3, "hidden", ["docs/ontology/m.ttl"])], files);
+  assert.equal(novel.pass, false, "a hit line carrying content the query never returned");
+  assert.match(novel.detail, /Hidden retry rule/);
+  assert.equal(
+    modelReadBoundary([...search(3, "declined", ["docs/ontology/m.ttl"])], files).pass,
+    false,
+    "without a query nothing covers the hit",
+  );
+  const [request, result] = search(3, "declined", undefined);
+  delete result.matchedPaths;
+  assert.equal(
+    modelReadBoundary([query, request, result], files).pass,
+    false,
+    "an untraced search",
+  );
+  assert.equal(modelReadBoundary([query, ...search(3, "a", ["docs/adr/x.md"])], files).pass, true);
+});

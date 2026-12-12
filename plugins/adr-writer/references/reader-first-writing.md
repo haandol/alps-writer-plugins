@@ -8,13 +8,8 @@ retain their required schema.
 
 ## Start from the reader's question
 
-Before drafting, identify:
-
-- the reader and the decision they need to make;
-- the intent or problem the artifact must explain;
-- the evidence level of each statement: observed fact, supported inference, or proposal.
-
-Connect the concrete problem and intended outcome to the answer before supporting
+Write for the reader's decision, and keep each statement's evidence level
+(observed fact, supported inference, proposal) visible. Connect the concrete problem and intended outcome to the answer before supporting
 detail. Keep an urgent finding visible immediately; supply only the context the
 reader needs to interpret it. Put prerequisites where they first matter.
 
@@ -74,24 +69,6 @@ language over a new label that appears only once.
 
 ## Preserve useful texture
 
-- Use short paragraphs and one main idea per paragraph.
-- Keep concrete actors, conditions, values, failures, and trade-offs.
-- Explain one verified example far enough for the reader to follow the causal
-  link.
-- Keep uncertainty when it names a specific unverified premise or limitation.
-- Use bold emphasis only for the few claims the reader must retain.
-
-Do not shorten by removing requirement values, permissions, states, failure
-guarantees, evidence, or risk. Reader-first writing reduces reconstruction work;
-it does not reduce the contract.
-
-## Final pass
-
-Read the artifact once in the reader's order and ask:
-
-1. Can the title and opening alone explain the problem, intended outcome, and answer or proposed direction, with any qualification that changes the claim?
-2. Does the most important behavior or decision appear before implementation trivia?
-3. Do section openings let the reader choose a narrower question to inspect, and could a causal flow replace a forced list?
-4. Does every table or diagram add a relationship rather than repeat prose?
-5. Did any statement become more certain, personal, or dramatic than its evidence?
-6. Can any repeated contrast, bridge phrase, label, or summary be removed without losing meaning?
+Keep concrete actors, conditions, values, failures, trade-offs and any specific
+unverified premise. Do not shorten by removing requirement values, permissions,
+states, failure guarantees, evidence, or risk.

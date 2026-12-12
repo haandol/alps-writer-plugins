@@ -13,20 +13,15 @@ the executed cases found no counterexample.
 The **implementation verdict** (do code and tests honor the ADR?) and **PR
 comprehension readiness** (can the reader explain the behavior and causal path?)
 are separate: `PASS` never implies comprehension readiness. The quiz is required
-— one or more questions within the effective reader level's limit, or
-`comprehensionCheck.excluded` only when the user explicitly excluded it —
-following report-writer's [comprehension workflow](../../report-writer/references/comprehension.md)
-while preserving verdicts, native audit fields and PR-specific readiness.
+unless the user explicitly excluded it; the [artifact contract](./artifact-contract.md)
+and report-writer's [comprehension workflow](../../report-writer/references/comprehension.md)
+own it.
 
 Read `docs/adr/<context>/glossary.md` and the root `docs/adr/glossary.md` when a
-term needs a definition (missing glossaries are normal); unclear or conflicting
-meanings are reported without editing. When `docs/ontology/` holds Turtle
-documents, apply `${CLAUDE_PLUGIN_ROOT}/references/business-context.md`: connect
-the feature's business scenarios to ADR rows and execution evidence, and report
-each model/ADR alignment gap — including a rule, hand-off or criterion no ADR
-states — separately from the implementation verdict, with its owning route (an
-ADR change, or the model through ontology-writer). Such gaps are not code
-violations or promotion conditions; completion is judged by the ADR rows.
+term needs a definition, reporting unclear or conflicting meanings without
+editing. When `docs/ontology/` holds Turtle documents, apply
+`${CLAUDE_PLUGIN_ROOT}/references/business-context.md` and report each
+alignment gap separately from the implementation verdict.
 
 Write the human-facing report in the language the user requests or uses, else
 the ADR's dominant language, keeping stable anchors and precise technical terms.
@@ -37,19 +32,6 @@ style, parallelism and model are yours to choose. Read
 `${CLAUDE_PLUGIN_ROOT}/references/subagent-dispatch.md` before planning
 execution and pick the smallest strategy that keeps the perspectives and
 evidence, recording only material isolation limits.
-
-```mermaid
-flowchart TD
-    ADR["Target ADR"] --> SCOPE["Find complete implementation scope"]
-    SCOPE --> RISK
-    STANDARD --> CONTEXT["Short Context + behavior and code evidence"]
-    FULL --> HIKE["Review Container/Hill → Component → Code"]
-    CHANGE["Implementation change context"] --> RISK{"Protected surface?"}
-    RISK -->|No| STANDARD["Standard: ledger + sufficiency + targeted tests"]
-    RISK -->|Yes or unclear| FULL["Full: necessity + sufficiency + evidence artifacts"]
-    CONTEXT --> RULING["Validated HTML Evidence Package"]
-    HIKE --> RULING
-```
 
 The review consumes the approved intent and regeneration checklist; it is not a
 routine post-implementation gate that reopens them.
@@ -74,18 +56,10 @@ says how. Each finding answers "which level owns this fact?":
 - Code that enforces a contract (caps, transition guards, permission checks,
   required-field validation) is required; "it passes without this" is not
   evidence for removal.
-- Apply the ADR admission gate before raising code to the ADR. Replaceable
-  libraries, SDKs, frameworks, middleware, module layouts, credential chains,
-  signers, auth adapters and tuning are code-level choices while contracts and
-  architecture/security boundaries hold, not `Undecided behavior`.
-- Material discretion is still reported once, by the sufficiency pass, as
-  Notable implementation choices: choices affecting runtime behavior, failure
-  handling, operations, cost or maintenance, with the value, code evidence,
-  intent fit (via the contract and boundaries it preserves, not invented
-  history) and why it matters. An unverified external premise behind a choice
-  (provider guarantee, provenance, ordering, uniqueness, trust boundary,
-  platform behavior) that could break safety or the contract is an
-  `Unverified risk`.
+- Apply the ADR admission gate before raising code to the ADR: replaceable
+  means are code-level choices, reported once by the sufficiency pass as Notable
+  implementation choices ([evidence synthesis](./evidence-synthesis.md)), not
+  `Undecided behavior`.
 
 Whether the ADR itself sits at the right resolution is `/adr-review`'s question.
 
@@ -128,14 +102,11 @@ Build the **complete implementation scope** from the ADR itself, since the
 category name, the diff or a caller's file list each miss code:
 
 1. Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path> --compact` once and give every perspective its ordered `D0`/`R1..Rn` IDs and labels as the ledger skeleton; each reads the rows themselves in the full ADR. A `requirement-contract-missing` warning means the rows sit under another heading: within `/adr-impl`, move them under `### Requirement contract` through the owning ADR edit (presentation only) before reviewing; a standalone review records the limit.
-2. Search from each row's terms, behaviors, states, boundaries, providers and
-   failure results; trace direct and indirect callers and callees, including
-   renamed symbols, configuration, generated code and older paths.
-3. Map ideal and edge-case tests to rows by the behavior they exercise, covering
-   compound rows' clauses, derived obligations and guarantees elsewhere in the
-   ADR.
-4. Record the confirmed files, tests and call paths. A row or core path you
-   cannot narrow is a recorded limit, `UNVERIFIED` coverage and `INCONCLUSIVE`.
+2. Trace every row to its enforcing code and tests — callers and callees,
+   renamed symbols, configuration, generated code and older paths — and map
+   ideal and edge-case tests to rows, covering compound clauses and derived
+   obligations. A row or core path you cannot narrow is a recorded limit,
+   `UNVERIFIED` coverage and `INCONCLUSIVE`.
 
 Give the perspectives the full ADR and its `.mapping.json` entry, the
 implementation inventory and call paths, the raw diff as separate change
@@ -167,9 +138,10 @@ contract row.
 ### 1.2 Choose the explanation depth
 
 Standard mode needs a short Context plus each capability's claim, rows and
-direct evidence. Read [explanation depth](./explanation.md) for full
-mode or a separate explanation, [Review Hiking](./review-hiking.md) for
-detailed zooms and [visualization](./visualization.md) for diagrams.
+direct evidence; full mode applies both zooms. Read [explanation input](./explanation.md)
+for a separate explanation, [Review Hiking](./review-hiking.md) for
+detailed zooms and [visualization](./visualization.md) for diagrams, reusing
+Implementation Hill boundaries that still match shipping behavior.
 
 ## Standard mode
 

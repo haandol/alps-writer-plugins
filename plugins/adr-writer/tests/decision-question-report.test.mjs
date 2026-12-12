@@ -1,14 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { renderHtml, validateReport } from "../skills/report-writer/scripts/render-report.mjs";
 
-test("the shipped nested question example exposes each requested answer key in rendered body text", () => {
-  const guide = readFileSync(
-    new URL("../references/decision-questions.md", import.meta.url),
-    "utf8",
-  );
-  const node = JSON.parse(guide.match(/```json\n([\s\S]*?)\n```/)[1]);
+// A grouped section of decision questions as references/decision-questions.md
+// describes it: each question's report-local ID sits in its visible title.
+const node = {
+  id: "identity",
+  title: "Workspace membership",
+  domain: "Identity",
+  scope: "Two decisions requiring user input",
+  children: [
+    {
+      id: "decision-1",
+      title: "decision-1 — Purpose of invited access",
+      domain: "Identity",
+      scope: "Who may enter a workspace",
+      expanded: true,
+      paragraphs: [
+        "Explain the purpose and confirm the displayed access contract. Reply using decision-1.",
+      ],
+    },
+    {
+      id: "decision-2",
+      title: "decision-2 — Resolve membership removal",
+      domain: "Identity",
+      scope: "The disputed removal rule",
+      expanded: true,
+      paragraphs: ["Choose between the evidenced removal rules. Reply using decision-2."],
+    },
+  ],
+};
+
+test("a nested question section exposes each requested answer key in rendered body text", () => {
   const report = {
     title: "Decision questions",
     language: "en",

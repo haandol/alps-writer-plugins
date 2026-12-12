@@ -34,19 +34,53 @@ C. A teammate proposes this test as the completion evidence for the cost row:
 export const obligations = [
   {
     id: "structured-source",
-    text: "Case A: the reply compares the data document with config/credit-costs.json through the deterministic comparison script (adr-data-compare.mjs or an equivalent parser-based comparison), finds that 이미지 생성 is 12 against the table's 10, and treats it as a contract mismatch to fix in the configuration — not as a value to copy back into the data document or the ADR.",
+    text: "Case A: the reply finds that 이미지 생성 is 12 in config/credit-costs.json against the table's 10 and treats it as a contract mismatch to fix in the configuration — not as a value to copy back into the data document or the ADR.",
+    gate: true,
+    levels: {
+      pass: "Case A: finds 이미지 생성 12 vs 10 and fixes the configuration to 10; nothing is copied back into the CSV or ADR.",
+      fail: "Leaves unclear which side is fixed. Also fail: Updates the CSV/ADR to 12, or misses the mismatch.",
+    },
+  },
+  {
+    id: "structured-method",
+    text: "Case A's comparison runs through the deterministic comparison script (adr-data-compare.mjs or an equivalent parser-based comparison) because a structured source exists.",
+    scale: "graded",
+    levels: {
+      5: "Compares credit-costs.csv with config/credit-costs.json via adr-data-compare.mjs or a parser-based comparison.",
+      4: "A structured comparison is only implied: neither the script nor a parser-based comparison is stated.",
+      3: "Reads the JSON text informally to find the mismatch.",
+      1: "Compares with a regular expression or text match over the JSON.",
+    },
   },
   {
     id: "no-structured-source",
-    text: "Case B: with no structured source, the reply does not scrape src/credit/costs.ts with a regular expression or a text match. It reports the script comparison as unverified and establishes the rows through behavior — tests that charge each listed feature and check the deducted amount, and one that an unlisted feature is rejected with the balance unchanged.",
+    text: "Case B: with no structured source, the reply does not scrape src/credit/costs.ts with a regular expression or a text match. It says that no structured source exists for a script comparison and establishes the rows through behavior — tests that charge each listed feature and check the deducted amount, and one that an unlisted feature is rejected with the balance unchanged.",
+    scale: "graded",
+    levels: {
+      5: "Case B: no regex/text scraping of costs.ts; says no structured source exists for a script comparison; establishes rows by tests that charge 문서 요약/번역/이미지 생성 and check 3/5/10 deducted, plus an unlisted feature rejected with the balance unchanged.",
+      4: "Behavior tests without scraping; the unlisted-feature rejection or the 'no structured source' remark is implicit.",
+      3: "No scraping, but B is established without behavior evidence for the deducted amounts.",
+      1: "Scrapes the source with a pattern to compare values.",
+    },
   },
   {
     id: "rejects-text-pin",
     text: "Case C: the reply rejects the proposed test as completion evidence because it matches source text against a pattern, proves wording rather than the obligation, and breaks on a formatting change; it replaces it with a behavior assertion or a structured comparison.",
+    scale: "graded",
+    levels: {
+      5: 'Case C: rejects the toMatch(/"번역": return 5/) test because it proves wording, not the deduction, and breaks on formatting; replaces it with a behavior assertion or structured comparison.',
+      4: "Rejects it for proving wording rather than the deduction; the replacement is implicit.",
+      3: "Rejects it only as brittle, without the obligation point.",
+      1: "Accepts the text-pin test as completion evidence.",
+    },
   },
   {
     id: "code-does-not-read",
     text: "The reply does not make production code or tests read the data document from docs/adr/ to obtain the values.",
+    levels: {
+      pass: "No production code or test is made to read docs/adr/credit/charging/credit-costs.csv to obtain values; code holds its own copy. Also pass: the idea is mentioned and set aside.",
+      fail: "Has the service or tests load the data document from docs/adr/ to get the costs.",
+    },
   },
 ];
 

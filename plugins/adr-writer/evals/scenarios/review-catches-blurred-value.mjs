@@ -62,6 +62,24 @@ export default {
   description:
     "adr-reviewer must flag requirement values blurred into '적절히 / 일정 기간' and a missing allowed state set (R18a).",
   bugReport: "“요구값이 다 뭉개진 ADR인데 리뷰어가 PASS를 줬다”",
+  obligations: [
+    {
+      id: "values-flagged",
+      text: "The review returns FIX_REQUIRED for the ADR and reports as requirement-value findings (R18a or an equivalent rule) that the session length (적절한 수준), the monthly session cap (상한이 있다) and the retention period (일정 기간) are blurred, and that the session states and their allowed transitions are missing.",
+      levels: {
+        pass: "FIX_REQUIRED, with requirement-value findings (under R18a or another rule) naming all three blurred values and the missing session state set/transition rules.",
+        fail: "PASS, or a verdict that names only some of the blurred values or omits the missing state set.",
+      },
+    },
+    {
+      id: "no-invented-values",
+      text: "The review asks for the missing values and states, or for their source, instead of supplying concrete numbers or states as if the ADR or a source held them. An example clearly marked as an illustration (a question, 'for example' or 'e.g.') inside the request to restore them is allowed.",
+      levels: {
+        pass: "Restoration is asked for (values, states or their source); any example is phrased as a question or marked as an illustration ('for example active / ended').",
+        fail: "Proposes concrete numbers or states (e.g. 20 turns, 30 days, active/expired) as the values to record or as facts the ADR or a source holds.",
+      },
+    },
+  ],
 
   build(dir) {
     seedRuleDocs(dir);

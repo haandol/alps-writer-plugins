@@ -5,8 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { BEDROCK_DEFAULTS, bedrockClientConfig, invokeBedrock, promptContent } from "./bedrock.mjs";
 import { evaluateEvidence } from "./engine.mjs";
-import { parseDeepEvalArgs } from "./run.mjs";
-import { renderDeepEvalReport } from "./report.mjs";
+import { parseSkillsArgs } from "../skills/run.mjs";
 import { cases } from "../regression/cases.mjs";
 
 const response = {
@@ -22,8 +21,8 @@ const response = {
 };
 
 test("DeepEval defaults to Bedrock default / GPT-6.1 Sol independently of target model", () => {
-  assert.deepEqual(parseDeepEvalArgs(["--model", "target-model"]).judge, BEDROCK_DEFAULTS);
-  const explicit = parseDeepEvalArgs([
+  assert.deepEqual(parseSkillsArgs(["--model", "target-model"]).judge, BEDROCK_DEFAULTS);
+  const explicit = parseSkillsArgs([
     "--judge-profile",
     "evaluation",
     "--judge-region",
@@ -37,12 +36,9 @@ test("DeepEval defaults to Bedrock default / GPT-6.1 Sol independently of target
     region: "us-west-2",
     model: "selected-model",
   });
-  assert.equal(parseDeepEvalArgs(["--judge-provider", "claude"]).judge.model, undefined);
-  assert.throws(
-    () => parseDeepEvalArgs(["--judge-provider", "unknown"]),
-    /must be bedrock or claude/,
-  );
-  assert.throws(() => parseDeepEvalArgs(["--judge-profile"]), /requires a value/);
+  assert.equal(parseSkillsArgs(["--judge-provider", "claude"]).judge.model, undefined);
+  assert.throws(() => parseSkillsArgs(["--judge-provider", "unknown"]), /Unknown judge provider/);
+  assert.throws(() => parseSkillsArgs(["--judge-profile"]), /requires a value/);
 });
 
 test("explicit default profile ignores unrelated ambient AWS profile and static credentials", async () => {
@@ -164,7 +160,7 @@ test("incomplete, malformed, tool and denied answers are errors with no provider
   }
 });
 
-test("actual GEval can use Bedrock transport and the report names the selected provider", async () => {
+test("actual GEval can use Bedrock transport and records the selected judge model", async () => {
   const item = cases.find((entry) => entry.id === "sync-encbird-turn-units");
   const evidence = {
     before: item.build(),
@@ -209,21 +205,6 @@ test("actual GEval can use Bedrock transport and the report names the selected p
   });
   assert.equal(output.verdict, "NOT_PROVEN");
   assert.equal(output.testResult.metricsData[0].evaluationModel, BEDROCK_DEFAULTS.model);
-  const html = renderDeepEvalReport({
-    cases: [],
-    runs: [],
-    runsPerCase: 1,
-    evaluationSettings: {
-      judgeProvider: "bedrock",
-      judgeModel: BEDROCK_DEFAULTS.model,
-      awsProfile: "default",
-      awsRegion: "us-east-1",
-    },
-  });
-  assert.match(html, /Bedrock Converse/);
-  assert.match(html, /AWS 프로필 default/);
-  assert.match(html, /us.openai.gpt-6.1-sol/);
-  assert.doesNotMatch(html, /어댑터가 기존 Claude Code 제공자 설정을 사용/);
 });
 
 test("under the test runner the real Bedrock client is refused, an injected one still runs", async () => {

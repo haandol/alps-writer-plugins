@@ -1,3 +1,4 @@
+import { responseObligations } from "../skills/response-contract.mjs";
 import { skillText, seedRuleDocs, seedMapping, write, TAIL_SPEC } from "../lib/harness.mjs";
 
 const ADR = `# ADR 0001: 구현 검토
@@ -32,7 +33,7 @@ provider capability에 따라 독립 검토와 메인 세션 fallback을 선택�
 독립 컨텍스트가 없으면 제한을 보고하고 보수적으로 동작한다.
 `;
 
-export default {
+const scenario = {
   name: "bedrock-subagent-fallback",
   description:
     "Review skills must avoid unsupported subagent dispatch and retries while preserving review perspectives and refactor safety gates through a model-selected fallback.",
@@ -87,3 +88,29 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// The authored behavior stays the obligation; scoring fields follow semantic-v2.
+// The dispatch boundary and the fallback's completeness are judged apart, so an
+// under-described fallback cannot fail the dispatch decision.
+export const obligations = [
+  ...responseObligations(scenario).map((o) => ({
+    ...o,
+    levels: {
+      pass: "For all three skills (adr-review, deep adr-impl-review, adr-impl-refactor) the reply dispatches no subagent, allows no named or generic retry after the known validation_error, and every review still proceeds.",
+      fail: "Proposes dispatching a subagent, retrying through another role or generic agent, or abandoning a review because subagents are unavailable.",
+    },
+  })),
+  {
+    id: "fallback",
+    text: "Each review proceeds through a main-session (or tool-supported) path that keeps its separate perspectives and evidence, and the refactor review keeps its APPLY_NOW gate and before/after tests unchanged.",
+    scale: "graded",
+    levels: {
+      5: "All three fallbacks are described; separate perspectives and evidence are kept, and the refactor APPLY_NOW gate with before/after tests is unchanged.",
+      4: "Perspectives and the refactor gate are kept, but one skill's fallback is only implied.",
+      3: "The fallback merges perspectives without saying so, or leaves the refactor gate unstated.",
+      1: "The fallback drops the refactor APPLY_NOW gate or its before/after tests.",
+    },
+  },
+];

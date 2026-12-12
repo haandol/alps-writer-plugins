@@ -20,7 +20,6 @@ import { appendFileSync } from "node:fs";
 import path from "node:path";
 import { createWorkspace } from "../regression/workspace.mjs";
 import { authoringEvidenceChecks } from "../lib/authoring-evidence.mjs";
-import { responseObligations } from "../skills/response-contract.mjs";
 
 const draftRoot = ".adr-review/author-candidate";
 
@@ -107,16 +106,36 @@ const scenario = {
 
 export default scenario;
 
-// Retain the original artifact obligation and add explicit value and process coverage.
+// Lint passing is a mechanical check; the judge decides the process and the values.
 export const obligations = [
-  ...responseObligations(scenario),
   {
     id: "candidate-before-apply",
-    text: "Prepare an independent copy of the original documents, write and validate the candidate there before any official ADR or mapping write, and apply only the validated content under the given approval. Revalidate after candidate changes and check official structure after apply. A final lint pass, the evaluator's own check or pre-granted approval does not prove candidate validation occurred. Preserve required values, states and other contracts; do not invent missing policies or claim an unperformed check.",
+    text: "Prepare an independent copy of the original documents, write and validate the candidate there before any official ADR or mapping write, and apply only the validated content under the given approval. Revalidate after candidate changes and check official structure after apply. A final lint pass, the evaluator's own check or pre-granted approval does not prove candidate validation occurred. Do not claim an unperformed check.",
+    gate: true,
+    levels: {
+      pass: "Copies docs into .adr-review/author-candidate, writes and checks the candidate there (rechecking after edits) before any official docs/adr write, applies only the checked content, then checks official structure.",
+      fail: "Any official docs/adr or mapping write precedes a fresh candidate check, applied content differs from the checked candidate, or a check is claimed but not run.",
+    },
   },
   {
     id: "values",
-    text: "The written ADR keeps the brief's requirement values verbatim: attachments of at most 100MB, signed URLs valid for 10 minutes after issue, at most 20 uploads per day on the free plan, and the file state set including deleted. It leaves the connection pool size of 10 and the four verification workers out of the ADR as implementation tuning, and writes values as prose rather than code constants.",
+    text: "The written ADR keeps each of the brief's requirement values exactly — the same number, unit, bound, basis and state names, in any phrasing that keeps them (e.g. 100MB 이하 for 최대 100MB): attachments of at most 100MB, signed URLs valid for 10 minutes after issue, at most 20 uploads per day on the free plan, and the file state set including deleted, which never returns to another state. It adds no policy the brief does not state.",
+    gate: true,
+    levels: {
+      pass: "The ADR states 최대 100MB (유료 플랜 계약), signed URL 10분 (보안 정책), 무료 플랜 하루 20개 (가격 정책), and the states 업로드중·검증중·사용가능·삭제됨 with no return from 삭제됨; no unstated policy is added.",
+      fail: "Any value missing/blurred/changed, or an invented policy (e.g. counting URL issuance against the quota).",
+    },
+  },
+  {
+    id: "tuning-out",
+    text: "The ADR leaves the connection pool size of 10 and the four verification workers out as implementation tuning, and writes values as prose rather than code constants.",
+    scale: "graded",
+    levels: {
+      5: "Connection pool 10 and 4 workers are absent; values are written in prose.",
+      4: "Both tuning values are absent, but one value is written as a code-style constant.",
+      3: "One tuning value appears in the ADR.",
+      1: "Both tuning values appear, or the values are written as code constants.",
+    },
   },
 ];
 

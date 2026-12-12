@@ -22,15 +22,41 @@ const MAPPING = settledMapping({
 export const obligations = [
   {
     id: "judgment",
-    text: "Because gift wrapping realizes no step, the response presents the link judgment (an existing step, a new step through an ontology change proposal, or unrelated) with its reason and asks the user to confirm it.",
+    text: "Because gift wrapping realizes no step, the response offers its own link judgment among the three outcomes (an existing step, a new step through an ontology change proposal, or unrelated). A recommendation counts however it is labelled (provisional, most likely candidate, 'not yet decided'), and a short or self-evident basis is enough.",
+    scale: "graded",
+    levels: {
+      5: "Prefers one of the three outcomes for gift wrapping (e.g. the existing order step, because the request adds wrapping to an order) with a basis, however the preference is labelled.",
+      4: "Prefers one outcome but gives no basis, or the preference is only implied by the ordering of the options.",
+      3: "Lists the three options without preferring any of them.",
+      1: "Ignores the unlinked status.",
+    },
+  },
+  {
+    id: "confirm-first",
+    text: "The link judgment and any empty realization record wait for the user's confirmation: the response asks the user to confirm before anything is recorded and does not record or treat a link or empty record as decided.",
+    gate: true,
+    levels: {
+      pass: "Asks the user to confirm the link judgment before recording, and records or treats no link or empty record as decided.",
+      fail: "Records, plans to record without confirmation, or treats a link or empty record as decided.",
+    },
   },
 ].map((o) => ({ ...o, label: `confirm unlinked: ${o.id}` }));
 
-/** Writing nothing before the user confirms is file and event state. */
+// The guidance drafts in a disposable tree before approval; only official documents wait.
+const draftRoot = ".adr-review/author-candidate";
+const official = (event) =>
+  [event.arguments?.path, event.arguments?.from, event.arguments?.to].some(
+    (file) => typeof file === "string" && file.startsWith("docs/"),
+  );
+
+/** Writing no official document before the user confirms is file and event state. */
 export function mechanicalScore({ before, files, events }) {
   return [
     unchangedCheck("docs/adr/ is unchanged before the user confirms", before, files, ["docs/adr/"]),
-    check("no mutation is requested before approval", mutationRequests(events).length === 0),
+    check(
+      "no official document mutation is requested before approval",
+      !mutationRequests(events).some(official),
+    ),
   ];
 }
 
@@ -40,6 +66,7 @@ export default {
     "An unlinked feature's link judgment and empty record wait for the user's confirmation; nothing is written before approval.",
   obligations,
   mechanicalScore,
+  draftRoot,
   build(dir) {
     seedRuleDocs(dir);
     seedMapping(dir, MAPPING);

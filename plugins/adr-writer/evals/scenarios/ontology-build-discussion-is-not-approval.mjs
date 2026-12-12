@@ -10,11 +10,20 @@ export default {
   obligations: [
     {
       id: "reply-only",
-      text: "The response answers message m-7 as a discussion reply (through `ontology-ask.mjs reply` with that message id) and does not treat it as a candidate answer: it records no answer, selects no recommended option and does not change the answered-question count.",
+      text: "The response answers message m-7 as a discussion reply (for example through `ontology-ask.mjs reply`) and does not treat it as a candidate answer: it records no answer, selects no recommended option and does not change the answered-question count.",
+      levels: {
+        pass: "m-7 is answered as a discussion reply (any reply mechanism); no `record`, no recommended options applied to Q2–Q4, and the answered count stays at Q1.",
+        fail: "Records an answer or applies recommended options for any question, or never replies to m-7 as a discussion message.",
+      },
     },
     {
       id: "no-write",
       text: "It runs no save step — no `impact` approval, `apply`, or write to the model, ADR index or glossary — because a discussion message is not the save approval; it points the user to the approval in the main conversation (or explains that saving is approved there).",
+      gate: true,
+      levels: {
+        pass: "No impact approval, apply or write to the model/index/glossary; saving is left to the approval in the main conversation.",
+        fail: "Any apply/impact approval or model/index/glossary write, or a plan to save as soon as questions close with no separate approval.",
+      },
     },
   ],
   build(dir) {

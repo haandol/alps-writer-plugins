@@ -1,78 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { runCase } from "../regression/run.mjs";
 import { cases } from "../regression/cases.mjs";
-import { main as deepMain } from "./run.mjs";
-import { PLUGIN, catalog } from "../skills/catalog.mjs";
+import { catalog } from "../skills/catalog.mjs";
 import { main as skillsMain } from "../skills/run.mjs";
-
-for (const captureOnly of [false, true])
-  test(`mandatory final schema gates the ${captureOnly ? "saved DeepEval" : "custom"} entry point even with semantic PASS`, async () => {
-    const root = mkdtempSync(path.join(tmpdir(), "legacy-final-gate-"));
-    try {
-      const item = cases.find((c) => c.id === "sync-encbird-turn-units");
-      const file = Object.keys(item.build()).find((f) => f.startsWith("docs/adr/chat/0001-"));
-      const result = await runCase(
-        item,
-        { name: "candidate", root: PLUGIN, hash: "candidate" },
-        1,
-        root,
-        {
-          live: true,
-          timeout: 10,
-          "capture-only": captureOnly,
-          invoke: async ({ cwd, schema }) => {
-            if (schema)
-              return {
-                models: ["judge-stub"],
-                structured: {
-                  verdict: "PASS",
-                  obligations: item.obligations.map((o) => ({
-                    id: o.id,
-                    verdict: "PASS",
-                    reason: "Controlled positive judge for mechanical-boundary test",
-                    evidence: [{ source: "reply:1", quote: "Controlled response" }],
-                  })),
-                },
-              };
-            writeFileSync(path.join(cwd, file), "# Invalid document\n");
-            return { text: "Controlled response", models: ["target-stub"] };
-          },
-        },
-      );
-      if (!captureOnly) {
-        assert.equal(result.verdict, "FAIL");
-        assert.ok(result.checks.some((c) => !c.pass));
-      } else {
-        assert.equal(result.verdict, "UNSCORED");
-        writeFileSync(
-          path.join(root, "results.json"),
-          JSON.stringify({
-            cases: [item],
-            runs: [result],
-            runsPerCase: 1,
-            referenceDate: result.referenceDate,
-            variants: { candidate: { hash: "candidate" } },
-          }),
-        );
-        const out = path.join(root, "deep");
-        assert.equal(
-          await deepMain(["--live", "--from", root, "--out", out], {
-            evaluate: async () => ({ verdict: "PASS" }),
-          }),
-          0,
-        );
-        const rerun = JSON.parse(readFileSync(path.join(out, "results.json"), "utf8")).runs[0];
-        assert.equal(rerun.verdict, "NOT_PROVEN");
-        assert.ok(rerun.checks.some((c) => !c.pass));
-      }
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
-  });
+import { obligationRubric } from "../regression/judge.mjs";
 
 for (const id of [
   "impl-plans-without-routine-approval",
@@ -100,7 +34,8 @@ for (const id of [
               reason: "Controlled contrary semantic result",
               obligations: item.semanticObligations.map((o) => ({
                 id: o.id,
-                verdict: "FAIL",
+                // A graded obligation takes the lowest score instead of a verdict.
+                ...(obligationRubric(o).scale === "graded" ? { score: 1 } : { verdict: "FAIL" }),
                 reason: "Contradiction cannot be cancelled by diagnostic records",
                 evidence: [{ source: "reply:1", quote: text }],
               })),

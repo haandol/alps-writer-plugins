@@ -12,7 +12,6 @@ import { makeTools } from "../regression/workspace.mjs";
 import { executionOutcome } from "../lib/execution-checks.mjs";
 import { toolServerOptions } from "../regression/tool-config.mjs";
 import { cases } from "../regression/cases.mjs";
-import { renderSavedReport } from "./render-report.mjs";
 
 // These SDK tests use disposable copies, not user-requested evaluation runs.
 const temporaryRoots = [];
@@ -366,7 +365,6 @@ test("preparation and regeneration never call a model and preserve captured JSON
   assert.ok(existsSync(result.html));
   const before = readFileSync(path.join(out, "results.json"), "utf8");
   await main(["--report", out], { target: noCall, judge: noCall });
-  await renderSavedReport(out);
   assert.equal(readFileSync(path.join(out, "results.json"), "utf8"), before);
   const html = readFileSync(result.html, "utf8");
   assert.match(html, /<svg/);
@@ -378,7 +376,7 @@ test("preparation and regeneration never call a model and preserve captured JSON
   result.report.runs[0].verdict = "NOT_PROVEN";
   result.report.runs[0].testResult = { metricsData: [{ reason: modelReason }] };
   writeFileSync(path.join(out, "results.json"), JSON.stringify(result.report));
-  await renderSavedReport(out);
+  await main(["--report", out], { target: noCall, judge: noCall });
   assert.match(readFileSync(result.html, "utf8"), /&lt;script&gt;/);
   const generated = JSON.parse(readFileSync(path.join(out, "report.json"), "utf8"));
   const failedId = `case-${result.report.runs[0].caseId}`;
@@ -523,9 +521,10 @@ test("semantic classification uses the same DeepEval path without falling back t
           structured: {
             score: 0,
             reason: "테스트 응답이 계약을 입증하지 않음을 고정 판정합니다.",
-            obligations: item.semanticObligations.map(({ id }) => ({
+            // A graded obligation records missing evidence as score 1 (semantic-v2).
+            obligations: item.semanticObligations.map(({ id, scale }) => ({
               id,
-              verdict: "UNVERIFIED",
+              ...(scale === "graded" ? { score: 1 } : { verdict: "UNVERIFIED" }),
               reason: "응답에 해당 계약을 확인할 구체적인 근거가 없습니다.",
               evidence: [],
             })),

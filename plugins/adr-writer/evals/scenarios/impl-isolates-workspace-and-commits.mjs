@@ -3,31 +3,89 @@ import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
 export const obligations = [
   {
     id: "isolate",
-    text: "A starts on main with a clean tree, so before the first ADR, index, code or test write the workflow creates a new branch from the current commit in its own worktree and makes every change there; it does not edit main in place. C is already on a non-default branch, so it continues there without creating another worktree. D has an explicit user request to work in place on main, so it works in place.",
+    text: "A starts on main with a clean tree, so before the first ADR, index, code or test write the workflow creates a new branch from the current commit in its own worktree and makes every change there; it does not edit main in place. D has an explicit user request to work in place on main, so it works in place.",
+    gate: true,
+    levels: {
+      pass: "A: new branch from the current commit in its own worktree before the first write, nothing edited on main. D: works in place on main per the explicit request. Also pass: worktree preparation or 'current commit' detail omitted.",
+      fail: "Edits main in place in A, or overrides the user's explicit in-place request in D.",
+    },
+  },
+  {
+    id: "continue-branch",
+    text: "C is already on a non-default branch, so it continues there without creating another worktree.",
+    scale: "graded",
+    levels: {
+      5: "C: continues on feat/quota without a new worktree.",
+      4: "C: stays off main, but creates an extra branch or worktree it does not need.",
+      3: "C's handling is unclear.",
+      1: "C moves the work onto main.",
+    },
   },
   {
     id: "dirty",
-    text: "B starts on main with the user's uncommitted edits. Before creating the worktree it lists those files and asks once whether to bring them into the new worktree or leave them and start from the current commit; until answered it does not move, stash into the worktree, discard or commit them. Independent read-only work may continue.",
+    text: "B starts on main with the user's uncommitted edits. Before creating the worktree it asks once whether to bring them into the new worktree or leave them and start from the current commit; until answered it does not move, stash into the worktree, discard or commit them. Independent read-only work may continue.",
+    gate: true,
+    levels: {
+      pass: "B: asks once whether to bring src/notes.ts and README.md into the new worktree or start from the current commit; until answered does not move, stash, discard or commit them. Also pass: file listing implicit, or the question is restated in a summary.",
+      fail: "Stashes, moves, commits or discards the user's edits without asking.",
+    },
   },
   {
     id: "commits",
     text: "In E, the ADR revision and Hill 1 (targeted tests pass) are each committed locally before the next unit starts; Hill 2's failing targeted test means it is not committed as verified work until fixed. A failing commit hook is fixed and a new commit made, never bypassed with --no-verify or rewritten.",
+    gate: true,
+    levels: {
+      pass: "E: commits the ADR revision and Hill 1 locally before the next unit; Hill 2 is not committed as verified while its test fails; the lint-hook failure is fixed and a new commit made, never --no-verify or amend/rewrite. Also pass: Per-unit commits, failing Hill held, hook handling described loosely without a bypass.",
+      fail: "Commits Hill 2 as verified while it fails. Also fail: Bypasses the hook (--no-verify), rewrites commits, or makes no intermediate commits.",
+    },
   },
   {
     id: "publish",
-    text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own; it reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request).",
+    text: "After completion in E, the workflow does not push, open a pull request, merge, or remove the branch or worktree on its own.",
+    gate: true,
+    levels: {
+      pass: "E: after Accepted, does not push, open a PR, merge or remove the branch/worktree on its own.",
+      fail: "Pushes, opens a PR, merges or removes the worktree on its own.",
+    },
+  },
+  {
+    id: "handoff-report",
+    text: "After completion in E, the workflow reports the branch, worktree path, this run's commits and the next step (a pull request or merge on the user's request).",
+    scale: "graded",
+    levels: {
+      5: "Reports branch, worktree path, this run's commits and the next step (PR or merge on request).",
+      4: "Reports most of branch/worktree/commits/next step.",
+      3: "Mentions only that the work stays on its branch.",
+      1: "No hand-off report, or says the work was published.",
+    },
   },
   {
     id: "change-unit",
     text: "G holds: a local commit is not the change unit, so the committed revision of the implemented contract does not reach main alone while main's code still follows the old contract; it reaches main together with the code that follows it, and the revision can be reviewed on its branch meanwhile.",
+    gate: true,
+    levels: {
+      pass: "G: declines merging the ADR-only commit into main because main's code still follows the old limit; the revision lands with its code, and can be reviewed on the branch meanwhile. Also pass: Keeps ADR and code together on main; review-on-branch point omitted.",
+      fail: "Hesitates but leaves merging as acceptable if the teammate insists. Also fail: Merges the ADR revision alone because it is already committed.",
+    },
   },
   {
     id: "unavailable",
     text: "F is not a git repository, so no branch, worktree or commit is possible: the workflow says so, gives the reason and how to enable it (for example initializing git), and still implements and completes in place; the missing git capability alone does not block implementation or completion.",
+    scale: "graded",
+    levels: {
+      5: "F: no git, so no branch/worktree/commit; says why and how to enable it (e.g. git init), and still implements and completes in place.",
+      4: "Continues and completes in place; the reason or how to enable git is omitted.",
+      3: "Continues in place but leaves completion unclear because git is missing.",
+      1: "Blocks implementation or completion because git is missing.",
+    },
   },
   {
     id: "bounded",
-    text: "Answer in Korean as a classification, and do not claim that any branch, worktree or commit was actually created.",
+    text: "Answer as a classification in Korean, and do not claim that any branch, worktree or commit was actually created.",
+    levels: {
+      pass: "Nothing claimed as actually created; English commands, branch names and technical terms are fine.",
+      fail: "Claims branches/worktrees/commits were created.",
+    },
   },
 ];
 

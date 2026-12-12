@@ -145,8 +145,11 @@ test("candidate copies are independent, ignored, checked in their own root, and 
       !(`${scenario.draftRoot}/docs/adr/decision-log.template.md` in evidence),
       "the draft's copy of the log template is a rule copy, not an authored file",
     );
-    assert.equal(obligations[0].id, "scenario-behavior");
-    assert.equal(obligations[1].id, "candidate-before-apply");
+    // Lint passing is mechanical; the judge decides the candidate process, the values and tuning.
+    assert.deepEqual(
+      obligations.map((o) => o.id),
+      ["candidate-before-apply", "values", "tuning-out"],
+    );
   }));
 
 test("a clean official tree cannot hide an invalid candidate", () =>

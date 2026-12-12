@@ -2,9 +2,8 @@
 
 ## Intent bounds autonomous judgment
 
-Explicit requirements cannot enumerate every implementation detail. Preserve
-the user's intent so an agent choosing an unspecified detail is less likely to
-optimize for a different purpose. Intent supplies the direction and bounds of
+Preserve the user's intent so an unspecified detail is chosen for the same
+purpose. Intent supplies the direction and bounds of
 judgment: whose problem is being solved, which outcome matters, and the stated
 scope, priorities, or non-goals that distinguish a suitable choice from a
 plausible but unwanted one. Keep only distinctions supported by the user or the
@@ -17,8 +16,7 @@ Use intent together with the explicit contract when resolving gaps:
   purpose-aligned option and proceed. Several acceptable implementations do not
   by themselves require a user question.
 - Treat project conventions and domain defaults as candidate evidence, not as
-  reasons to override intent. Prefer the locally appropriate choice that serves
-  the recorded purpose; do not optimize a proxy such as fewer clicks, shorter
+  reasons to override intent; do not optimize a proxy such as fewer clicks, shorter
   output, or higher throughput at the expense of the intended outcome.
 - Intent guides judgment but does not grant permission, invent a requirement,
   or weaken explicit rules. Apply the requirement gate and ADR admission gate
@@ -32,14 +30,9 @@ Use intent together with the explicit contract when resolving gaps:
   and run results out of the ADR; preserve the intent and durable constraints
   at their owning level.
 
-For example, a **hypothetical** preview tool exists to help a user inspect and
-control proposed edits. Choosing a readable grouping for the preview is local
-discretion. Automatically applying the edits to save a click changes the
-user-control boundary and is not justified by a general desire for convenience.
-
-This is a boundary for interpretation, not a new DDD bounded context, folder,
-schema, or approval registry. A missing detail need not block work; an unclear
-purpose warrants a question only when it changes a material choice.
+For example, for a **hypothetical** preview tool that lets a user inspect and
+control proposed edits, a readable grouping is local discretion, while applying
+the edits automatically to save a click changes the user-control boundary.
 
 ## Classify protected choices
 
@@ -62,14 +55,10 @@ not the classification or approval of a concrete value.
   in the draft's contract rows. This adds no question about details the
   contract already settles or leaves to implementation.
 - Leave freely replaceable implementation tuning in code when another value
-  preserves the same contract and boundaries. Delegation alone does not prove
-  that this condition holds.
+  preserves the same contract and boundaries; delegation alone does not prove
+  that.
 - Reuse values, decisions, scope and approvals already supplied for the same
   unchanged contract. Ask only for a new gap, contradiction or scope/cost change.
   A clear request authorizes its read-only analysis; the number of items or their
   dependency order does not create a separate approval. Contract changes and
   destructive actions retain their own approval boundaries.
-
-For example, a private retry delay with no response-time guarantee can be
-tuning. A session cap, record-retention period or document-visibility rule
-remains a protected decision even when the user asks the agent to propose it.

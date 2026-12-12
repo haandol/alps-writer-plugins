@@ -133,30 +133,28 @@ test("a changed fixture is executed again rather than reused", async () => {
   }
 });
 
-test("automatic repeats: one run on pass, two for a new case, up to three after a failure without confirmation", async () => {
+test("automatic repeats: one run on pass, two for a new case, and a semantic failure is not repeated", async () => {
   const { root, calls, run } = await harness();
   try {
     const fresh = await run([], { isNew: () => true });
     assert.equal(fresh.report.runs.length, 2, "a new case runs twice");
     assert.equal(fresh.report.repeatPolicy, "auto");
 
-    const failing = await run(["--no-reuse", "--confirm-model", "none"], { pass: false });
+    const failing = await run(["--no-reuse"], { pass: false });
     assert.deepEqual(
       failing.report.runs.map((r) => r.verdict),
-      ["NOT_PROVEN", "NOT_PROVEN", "NOT_PROVEN"],
-      "a failed regression adds runs to measure its rate",
+      ["NOT_PROVEN"],
+      "a semantic failure is the finding; --runs N measures its rate",
     );
-    assert.equal(calls.target, 5);
+    assert.equal(calls.target, 3);
 
     // Every cached sample with identical fingerprints stays in the sample, the
     // earlier passes and the later failures alike, so neither is hidden.
-    const replay = await run(["--confirm-model", "none"]);
-    assert.equal(calls.target, 5, "the failing sample is reused, not re-executed");
+    const replay = await run([]);
+    assert.equal(calls.target, 3, "the failing sample is reused, not re-executed");
     assert.deepEqual(
       replay.report.runs.map((r) => [r.verdict, r.origin]),
       [
-        ["NOT_PROVEN", "reused"],
-        ["NOT_PROVEN", "reused"],
         ["NOT_PROVEN", "reused"],
         ["PASS", "reused"],
         ["PASS", "reused"],
@@ -165,7 +163,7 @@ test("automatic repeats: one run on pass, two for a new case, up to three after 
 
     const reproduction = await run(["--runs", "2"]);
     assert.equal(reproduction.report.repeatPolicy, "fixed");
-    assert.equal(calls.target, 7, "--runs N executes N fresh repeats");
+    assert.equal(calls.target, 5, "--runs N executes N fresh repeats");
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -403,15 +401,16 @@ test("a rejudge keeps the original entry, sends no earlier verdict to the judge,
   try {
     const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
     const cache = openCache(path.join(root, "cache"));
-    const verdicts = [false, false, true];
+    const verdicts = [false, true];
     let targets = 0;
     let judged = 0;
     const prompts = [];
     const run = (out, cases, judge) =>
-      main(["--live", "--confirm-model", "none", "--out", path.join(root, out)], {
+      main(["--live", "--out", path.join(root, out)], {
         cases,
         cache,
-        isNew: () => false,
+        // A new case runs twice, so the cache holds a failure and a pass.
+        isNew: () => true,
         target: async () => {
           targets++;
           return { text: response, models: ["target-stub"], costUSD: 0 };
@@ -419,7 +418,7 @@ test("a rejudge keeps the original entry, sends no earlier verdict to the judge,
         judge,
       });
     await run("a", [item], async () => judgeReply(item, verdicts[judged++] ?? true));
-    assert.equal(targets, 3, "a failure escalated to three runs");
+    assert.equal(targets, 2);
     const before = cache.entries(item.id).map((e) => JSON.stringify(e));
     const reworded = {
       ...item,
@@ -431,15 +430,15 @@ test("a rejudge keeps the original entry, sends no earlier verdict to the judge,
       prompts.push(prompt);
       return judgeReply(reworded, true);
     });
-    assert.equal(targets, 3, "the rejudge calls no target");
+    assert.equal(targets, 2, "the rejudge calls no target");
     assert.deepEqual(
       second.report.runs.map((r) => r.origin),
-      ["rejudged", "rejudged", "rejudged"],
+      ["rejudged", "rejudged"],
       "every stored run with this behaviour is rejudged, the earlier failures included",
     );
     assert.ok(prompts.every((prompt) => !prompt.includes("Controlled failure.")));
     const after = cache.entries(item.id);
-    assert.equal(after.length, 6, "rejudged results are stored as separate entries");
+    assert.equal(after.length, 4, "rejudged results are stored as separate entries");
     for (const entry of before) assert.ok(after.some((e) => JSON.stringify(e) === entry));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -473,19 +472,20 @@ test("--confirm asks for two runs and listing a change calls no model", async ()
   }
 });
 
-test("a scenario cannot raise the target limit beyond the request cap", async () => {
+test("every target request gets the same limit, whichever model runs", async () => {
+  const { REQUEST_TIMEOUT_MS } = await import("../skills/run.mjs");
   const root = mkdtempSync(path.join(tmpdir(), "eval-timeout-"));
   try {
     const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
     const limits = [];
-    const routine = ["--model", "sonnet"];
     for (const [out, extra] of [
-      ["a", routine],
-      ["b", [...routine, "--timeout", "300"]],
+      ["a", ["--model", "sonnet"]],
+      ["b", ["--model", "us.anthropic.claude-opus-5-5"]],
       ["c", []],
+      ["d", ["--timeout", "60"]],
     ])
       await main(["--live", "--runs", "1", ...extra, "--out", path.join(root, out)], {
-        cases: [{ ...item, agentTimeoutMs: 600_000 }],
+        cases: [item],
         cache: null,
         target: async ({ timeoutMs, model }) => {
           limits.push([model ?? null, timeoutMs]);
@@ -493,11 +493,11 @@ test("a scenario cannot raise the target limit beyond the request cap", async ()
         },
         judge: async () => judgeReply(item, true),
       });
-    // A named routine model keeps the cap; an unnamed target may be the client's default Opus.
     assert.deepEqual(limits, [
-      ["sonnet", 120_000],
-      ["sonnet", 300_000],
-      [null, 300_000],
+      ["sonnet", REQUEST_TIMEOUT_MS],
+      ["us.anthropic.claude-opus-5-5", REQUEST_TIMEOUT_MS],
+      [null, REQUEST_TIMEOUT_MS],
+      [null, 60_000],
     ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -539,149 +539,83 @@ test("a fixture inside this repository's work tree never sees the outer reposito
   }
 });
 
-test("a confirmation model checks a routine failure once, and errors still repeat on the routine model", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-"));
+test("routine regression runs once on Opus: a pass or a semantic failure is not run again, an error is retried and recorded", async () => {
+  const { REGRESSION_MODEL, AUTO_MAX_RUNS } = await import("../skills/run.mjs");
+  const { regressionOutcome } = await import("../skills/metrics.mjs");
+  const root = mkdtempSync(path.join(tmpdir(), "eval-routine-"));
   const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
   const models = [];
-  let fail = false;
   let outputs = 0;
-  const run = (args) =>
-    main(["--live", "--no-reuse", "--out", path.join(root, `run-${++outputs}`), ...args], {
+  let behaviour = "pass";
+  const lines = [];
+  const run = () =>
+    main(["--live", "--no-reuse", "--out", path.join(root, `r-${++outputs}`)], {
       cases: [item],
       isNew: () => false,
       clientVersion: "client-test",
       target: async ({ model }) => {
         models.push(model);
-        if (fail) throw new Error("provider unavailable");
-        return { text: response, models: [model ?? "default"], costUSD: 0.1 };
-      },
-      // The routine model fails; the confirmation model passes.
-      judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
-    });
-  try {
-    const confirmed = await run(["--model", "sonnet-stub", "--confirm-model", "opus-stub"]);
-    assert.deepEqual(models, ["sonnet-stub", "opus-stub"], "one confirmation, no routine repeats");
-    assert.deepEqual(
-      confirmed.report.runs.map((r) => [r.verdict, r.confirmation ?? null]),
-      [
-        ["NOT_PROVEN", null],
-        ["PASS", "opus-stub"],
-      ],
-    );
-    models.length = 0;
-    fail = true;
-    const errored = await run(["--model", "sonnet-stub", "--confirm-model", "opus-stub"]);
-    assert.deepEqual(models, ["sonnet-stub", "sonnet-stub", "sonnet-stub"]);
-    assert.ok(errored.report.runs.every((r) => r.verdict === "ERROR" && !r.confirmation));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("routine regression confirms a semantic failure once on Opus and passes the case on its pass", async () => {
-  const { CONFIRM_MODEL, REGRESSION_MODEL } = await import("../skills/run.mjs");
-  const { readFileSync } = await import("node:fs");
-  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-default-"));
-  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
-  const cache = openCache(path.join(root, "cache"));
-  const models = [];
-  let confirmationPasses = true;
-  let outputs = 0;
-  const run = (args = []) =>
-    main(["--live", "--out", path.join(root, `run-${++outputs}`), ...args], {
-      cases: [item],
-      cache,
-      isNew: () => false,
-      clientVersion: "client-test",
-      target: async ({ model }) => {
-        models.push(model);
+        if (behaviour === "error") throw new Error("connection reset");
         return { text: response, models: [model], costUSD: 0.1 };
       },
-      // The routine model fails; the confirmation model passes unless told otherwise.
-      judge: async () => judgeReply(item, models.at(-1) === CONFIRM_MODEL && confirmationPasses),
+      judge: async () => judgeReply(item, behaviour === "pass"),
     });
+  const write = process.stdout.write;
+  process.stdout.write = (chunk) => (lines.push(String(chunk)), true);
   try {
-    const confirmed = await run();
-    assert.deepEqual(models, [REGRESSION_MODEL, CONFIRM_MODEL], "one confirmation, no repeats");
-    assert.equal(confirmed.report.confirmModel, CONFIRM_MODEL);
+    for (const [kind, verdict] of [
+      ["pass", "PASS"],
+      ["fail", "NOT_PROVEN"],
+    ]) {
+      behaviour = kind;
+      models.length = 0;
+      const result = await run();
+      assert.deepEqual(models, [REGRESSION_MODEL], `${kind}: one run on Opus, nothing added`);
+      assert.deepEqual(
+        result.report.runs.map((r) => [r.verdict, r.targetModels]),
+        [[verdict, [REGRESSION_MODEL]]],
+        `${kind}: the result records the Opus target`,
+      );
+      assert.deepEqual(result.report.outcomes[item.id], { verdict });
+    }
+    behaviour = "error";
+    models.length = 0;
+    const errored = await run();
+    assert.equal(models.length, AUTO_MAX_RUNS, "an execution error is retried up to the ceiling");
     assert.deepEqual(
-      confirmed.report.runs.map((r) => [r.verdict, r.confirmation ?? null]),
-      [
-        ["NOT_PROVEN", null],
-        ["PASS", CONFIRM_MODEL],
-      ],
-      "both runs stay visible",
+      errored.report.runs.map((r) => [r.repeat, r.verdict]),
+      Array.from({ length: AUTO_MAX_RUNS }, (_, i) => [i + 1, "ERROR"]),
+      "every retry is recorded",
     );
-    assert.deepEqual(confirmed.report.outcomes[item.id], {
-      verdict: "PASS",
-      confirmation: CONFIRM_MODEL,
-      confirmedAfterFailure: true,
-    });
-    const html = readFileSync(confirmed.html, "utf8");
-    assert.ok(
-      html.includes("회귀 결과: 충족(확인 실행)"),
-      "the case says it passed on confirmation",
-    );
-    assert.ok(html.includes(`확인 실행에서 충족 1개: ${item.id} — ${CONFIRM_MODEL}`));
+    assert.deepEqual(errored.report.outcomes[item.id], { verdict: "ERROR" });
+  } finally {
+    process.stdout.write = write;
+    rmSync(root, { recursive: true, force: true });
+  }
+  assert.ok(lines.some((line) => line.startsWith("Regression: 0 passed; 1 not proven;")));
+  // One failure is not outweighed by passes; an error decides only when nothing scored.
+  const r = (verdict) => ({ verdict });
+  assert.deepEqual(regressionOutcome([r("PASS"), r("NOT_PROVEN")]), { verdict: "NOT_PROVEN" });
+  assert.deepEqual(regressionOutcome([r("ERROR"), r("PASS")]), { verdict: "PASS" });
+  assert.deepEqual(regressionOutcome([r("ERROR")]), { verdict: "ERROR" });
+  assert.deepEqual(regressionOutcome([]), { verdict: "NOT_RUN" });
+});
 
-    // The cached pair is current evidence: reused together, the confirmation not repeated.
-    const replay = await run();
-    assert.equal(models.length, 2, "nothing is executed again");
-    assert.deepEqual(
-      replay.report.runs.map((r) => [r.verdict, r.origin, r.confirmation ?? null]),
-      [
-        ["PASS", "reused", CONFIRM_MODEL],
-        ["NOT_PROVEN", "reused", null],
-      ],
-    );
-    assert.equal(replay.report.outcomes[item.id].confirmedAfterFailure, true);
-
-    // A failure on both models stays a failure.
-    confirmationPasses = false;
-    const failed = await run(["--no-reuse"]);
-    assert.deepEqual(models.slice(2), [REGRESSION_MODEL, CONFIRM_MODEL]);
-    assert.deepEqual(failed.report.outcomes[item.id], {
-      verdict: "NOT_PROVEN",
-      confirmation: CONFIRM_MODEL,
-      confirmationVerdict: "NOT_PROVEN",
-    });
-    assert.ok(readFileSync(failed.html, "utf8").includes("확인 실행도 충족하지 못했습니다"));
-
-    // Opting out repeats the routine model instead.
-    const optOut = await run(["--no-reuse", "--confirm-model", "none"]);
-    assert.deepEqual(models.slice(4), [REGRESSION_MODEL, REGRESSION_MODEL, REGRESSION_MODEL]);
-    assert.equal(optOut.report.confirmModel, null);
-    assert.deepEqual(optOut.report.outcomes[item.id], {
-      verdict: "NOT_PROVEN",
-      confirmation: null,
-    });
+test("a release check runs the user's default model fresh and never reuses cached evidence", async () => {
+  const { root, calls, run } = await harness();
+  try {
+    await run([]);
+    assert.equal(calls.target, 1);
+    const reused = await run([]);
+    assert.equal(reused.report.runs[0].origin, "reused");
+    assert.equal(calls.target, 1);
+    const release = await run(["--release"]);
+    assert.equal(calls.target, 2, "the release check executes despite current cached evidence");
+    assert.equal(release.report.runs[0].origin, undefined);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
-
-test("a regression outcome lets a confirmation settle only a routine semantic failure", async () => {
-  const { regressionOutcome } = await import("../skills/metrics.mjs");
-  const run = (verdict, confirmation) => ({ verdict, ...(confirmation ? { confirmation } : {}) });
-  assert.deepEqual(regressionOutcome([run("PASS")]), { verdict: "PASS", confirmation: null });
-  assert.deepEqual(regressionOutcome([run("PASS"), run("NOT_PROVEN")]), {
-    verdict: "NOT_PROVEN",
-    confirmation: null,
-  });
-  assert.equal(regressionOutcome([run("NOT_PROVEN"), run("PASS", "opus")]).verdict, "PASS");
-  assert.deepEqual(regressionOutcome([run("NOT_PROVEN"), run("ERROR", "opus")]), {
-    verdict: "ERROR",
-    confirmation: "opus",
-    confirmationVerdict: "ERROR",
-  });
-  assert.deepEqual(regressionOutcome([run("ERROR"), run("PASS")]), {
-    verdict: "PASS",
-    confirmation: null,
-  });
-  assert.equal(regressionOutcome([run("ERROR")]).verdict, "ERROR");
-  assert.equal(regressionOutcome([run("NOT_RUN")]).verdict, "NOT_RUN");
-});
-
 test("a change defers uncached cases only a broad rule selected, execution included", async () => {
   const root = mkdtempSync(path.join(tmpdir(), "eval-defer-"));
   const all = await catalog();
@@ -744,150 +678,4 @@ test("a harness-only edit selects no case and calls no model", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-});
-
-test("a cached confirmation counts only while the same confirmation model is active", async () => {
-  const { CONFIRM_MODEL, REGRESSION_MODEL } = await import("../skills/run.mjs");
-  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-cached-"));
-  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
-  const cache = openCache(path.join(root, "cache"));
-  const models = [];
-  let outputs = 0;
-  const run = (args = []) =>
-    main(["--live", "--out", path.join(root, `run-${++outputs}`), ...args], {
-      cases: [item],
-      cache,
-      isNew: () => false,
-      clientVersion: "client-test",
-      target: async ({ model }) => {
-        models.push(model);
-        return { text: response, models: [model ?? "default"], costUSD: 0.1 };
-      },
-      // Only the default confirmation model passes.
-      judge: async () => judgeReply(item, models.at(-1) === CONFIRM_MODEL),
-    });
-  try {
-    const first = await run();
-    assert.deepEqual(models, [REGRESSION_MODEL, CONFIRM_MODEL]);
-    assert.equal(first.report.outcomes[item.id].verdict, "PASS");
-    for (const args of [
-      ["--confirm-model", "none"],
-      ["--model", "haiku-stub"],
-    ]) {
-      const off = await run(args);
-      assert.ok(
-        off.report.runs.every((r) => !r.confirmation),
-        `${args.join(" ")}: a cached confirmation is not part of the sample`,
-      );
-      assert.deepEqual(
-        off.report.outcomes[item.id],
-        { verdict: "NOT_PROVEN", confirmation: null },
-        `${args.join(" ")}: without confirmation the routine failure stands`,
-      );
-    }
-    models.length = 0;
-    const other = await run(["--confirm-model", "other-stub"]);
-    assert.deepEqual(models, ["other-stub"], "another confirmation model confirms afresh");
-    assert.deepEqual(
-      other.report.runs.filter((r) => r.confirmation).map((r) => r.confirmation),
-      ["other-stub"],
-    );
-    assert.equal(other.report.outcomes[item.id].verdict, "NOT_PROVEN");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("a confirmation that errors is retried, and one that never scores leaves the case an error", async () => {
-  const { AUTO_MAX_RUNS } = await import("../skills/run.mjs");
-  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-error-"));
-  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
-  const models = [];
-  let confirmationErrors = 1;
-  let error = "provider unavailable";
-  let outputs = 0;
-  const run = () =>
-    main(
-      [
-        "--live",
-        "--no-reuse",
-        "--model",
-        "sonnet-stub",
-        "--confirm-model",
-        "opus-stub",
-        "--out",
-        path.join(root, `run-${++outputs}`),
-      ],
-      {
-        cases: [item],
-        isNew: () => false,
-        clientVersion: "client-test",
-        target: async ({ model }) => {
-          models.push(model);
-          if (model === "opus-stub" && confirmationErrors-- > 0) throw new Error(error);
-          return { text: response, models: [model], costUSD: 0.1 };
-        },
-        judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
-      },
-    );
-  try {
-    const retried = await run();
-    assert.deepEqual(models, ["sonnet-stub", "opus-stub", "opus-stub"], "one retry after an error");
-    assert.deepEqual(retried.report.outcomes[item.id], {
-      verdict: "PASS",
-      confirmation: "opus-stub",
-      confirmedAfterFailure: true,
-    });
-
-    models.length = 0;
-    confirmationErrors = Infinity;
-    const unconfirmed = await run();
-    assert.equal(models.filter((m) => m === "opus-stub").length, AUTO_MAX_RUNS, "bounded retries");
-    assert.deepEqual(unconfirmed.report.outcomes[item.id], {
-      verdict: "ERROR",
-      confirmation: "opus-stub",
-      confirmationVerdict: "ERROR",
-    });
-
-    // A timeout recurs under the same limits, so it is not retried.
-    models.length = 0;
-    error = "agent timed out after 120s";
-    const timedOut = await run();
-    assert.deepEqual(models, ["sonnet-stub", "opus-stub"]);
-    assert.equal(timedOut.report.outcomes[item.id].verdict, "ERROR");
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("the regression summary names the routine model a confirmation followed", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "eval-confirm-summary-"));
-  const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
-  const models = [];
-  const lines = [];
-  const write = process.stdout.write;
-  process.stdout.write = (chunk) => (lines.push(String(chunk)), true);
-  try {
-    // A release check has no --model; the model the target reported is named instead.
-    await main(
-      ["--live", "--release", "--confirm-model", "opus-stub", "--out", path.join(root, "r")],
-      {
-        cases: [item],
-        isNew: () => false,
-        clientVersion: "client-test",
-        target: async ({ model }) => {
-          models.push(model);
-          return { text: response, models: [model ?? "default-stub"], costUSD: 0.1 };
-        },
-        judge: async () => judgeReply(item, models.at(-1) === "opus-stub"),
-      },
-    );
-  } finally {
-    process.stdout.write = write;
-    rmSync(root, { recursive: true, force: true });
-  }
-  const summary = lines.find((line) => line.startsWith("Regression:"));
-  assert.ok(summary, lines.join(""));
-  assert.ok(!summary.includes("undefined"), summary);
-  assert.match(summary, /default-stub/);
 });

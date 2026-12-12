@@ -1,17 +1,12 @@
 # Propose and review business candidates
 
-Read before building a new or extended candidate graph and its report. Establish
-the requested sources and whole-scope EventStorming map first; preserve the
-source and scope rules from the entry skill. This stage does not save the model.
+Establish the requested sources and whole-scope EventStorming map first. This
+stage does not save the model.
 
 ## Candidates and provenance
 
-Construct ontology knowledge in layers. Read
-`${CLAUDE_PLUGIN_ROOT}/references/knowledge-layers.md`: first author BC-only
-responsibility, core logic and collaboration knowledge, then the heavier
-internal workflows connected to each BC. The upper layer must stay small enough
-to read as a whole; internal knowledge is retrieved selectively. Preserve the
-existing evidence and approval boundaries for both layers.
+Author the knowledge in layers per
+`${CLAUDE_PLUGIN_ROOT}/references/knowledge-layers.md`.
 
 Reuse the build progress run directory under `.adr-review/` following
 [review artifact storage](../../report-writer/references/review-artifacts.md).
@@ -43,11 +38,10 @@ scripts for them.
   day …") states no cause. Keep that link a sequence on the map and a question;
   never make it a stated policy or trigger.
 - Name each new candidate from its business meaning, never from a sequence
-  number or the order documents list it in: a step or concept by what it is
+  number or document order: a step or concept by what it is
   (`<context>.<meaning>`), a policy by its trigger and reaction
   (`<context>.on-<event>-<action>`), a rule by what it constrains and requires.
-  Reorganized or added documents then keep the same ids, and an element that
-  already exists keeps its id.
+  An existing element keeps its id.
 - Mark candidates that come from planned rather than current business; the user
   chooses which to adopt.
 - For each rule and policy, propose a basis kind (`regulation`, `contract`,
@@ -55,8 +49,7 @@ scripts for them.
   without a found basis is marked and gets a basis question.
 - When a candidate concept or context term is already defined in
   `docs/adr/glossary.md` or a context's `docs/adr/<context>/glossary.md`, show that
-  definition; a different meaning becomes a
-  question.
+  definition; a different meaning becomes a question.
 
 ## Sufficiency and unresolved questions
 
@@ -84,16 +77,15 @@ evidence; this build does not establish execution success.
 - Absence from the documents is never absence from the business; it stays a
   question or open scope.
 - Reuse a scoped ADR-to-code verification for the same revision. Ground an
-  ADR-only map in the business meaning of the clauses; preserve normal
-  flow, exceptions and hand-offs across ADRs. The category tree and the
-  Accepted label alone cannot establish these relationships. Draft modeled
-  facts with their ADR sources and keep any human or external path absent from
-  those sources unconfirmed. Model saving retains the usual approval.
+  ADR-only map in the business meaning of the clauses, not the category tree or
+  the Accepted label; preserve normal flow, exceptions and hand-offs across
+  ADRs, and keep any human or external path absent from those sources
+  unconfirmed.
 - For a remaining question, look for a relevant source that can settle it,
-  such as an ADR and its decision log, a business document, or a specific
-  implementation observation. For a project whose product is a harness,
-  its instructions, skills, hooks, contracts and evaluations may be sources
-  on that specific question. Reuse facts already resolved in the same scope.
+  such as an ADR and its decision log, a business document, a specific
+  implementation observation, or, when the product is a harness, its
+  instructions, skills, hooks, contracts and evaluations. Reuse facts already
+  resolved in the same scope.
   A question is resolved only when a current authority states the answer — a
   newer or `Accepted` decision, or one that explicitly replaces the earlier
   statement. Show a resolved question as resolved, with its sources, instead of
@@ -119,8 +111,6 @@ sources and verdicts, the four axes' verdicts with their reasons, conflicts,
 not-held content, the diff, link candidates and questions, each with an
 identifier the user can answer by. Open that report with the whole-scope event
 map and its evidence limits, then boundary and subdomain candidates with reasons,
-before the context-level model details. Render the event map with
-`${CLAUDE_PLUGIN_ROOT}/references/eventstorming-board.md`: show entity changes
-as EventStorming cards, with sources and unknown before/after conditions, and
-link that disposable board from the report. A Mermaid diagram does not replace
-the EventStorming result.
+before the context-level model details. Render the event map as the board in
+`${CLAUDE_PLUGIN_ROOT}/references/eventstorming-board.md` and link it from the
+report.

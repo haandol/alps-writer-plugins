@@ -5,9 +5,9 @@ description: Create or revise reports. Use a report for connected explanations o
 
 # Report writing
 
-For a decision or process acceptance task, make the current verdict, supporting evidence and next appropriate action clear. Close the delivery of an acceptance-related report with one recommended action and its target. Report delivery never changes lifecycle Status. For unrelated reporting tasks, stay with the requested subject.
+For a decision or process acceptance task, make the current verdict, supporting evidence and next appropriate action clear, and close the delivery with one recommended action and its target. Report delivery never changes lifecycle Status. For other reporting tasks, stay with the requested subject.
 
-Give the reader an answer they can use from the opening alone. Each branch
+Give the reader an answer they can use from the opening alone; each branch
 explains a part of that answer in more detail.
 
 1. **Purpose and Context.** Open with separate Purpose and Context sections,
@@ -15,11 +15,11 @@ explains a part of that answer in more detail.
    decide or do, then the situation that makes the question matter.
 2. **Core answer.** Give the outcome and any condition that changes it.
 3. **Overview.** Show the subject as a whole: which responsibilities matter
-   and how they work together. Name them in terms the reader can recognize
-   again in the sections below.
-4. **Drill down.** Open one of those responsibilities. Explain how it works,
-   then a concrete case or exception. Place source evidence beside the claim
-   it verifies. Stop where the evidence ends.
+   and how they work together, named in terms the reader recognizes again in
+   the sections below.
+4. **Drill down.** Open one of those responsibilities: how it works, then a
+   concrete case or exception, with source evidence beside the claim it
+   verifies. Stop where the evidence ends.
 
 ## Choose the delivery
 
@@ -28,9 +28,8 @@ explains a part of that answer in more detail.
 - **Complex content:** Create a report when connecting conditions, relationships,
   comparisons or evidence needs structured depth. Do not ask for routine permission.
 - **Short, simple content:** Answer in chat when a short explanation or small list
-  conveys the complete answer and evidence. Do not create a file, open a browser
-  or add a quiz. Technical vocabulary, review labels and length alone do not
-  determine complexity.
+  conveys the complete answer and evidence: no file, browser or quiz. Technical
+  vocabulary, review labels and length alone do not determine complexity.
 - **Unclear usefulness:** Ask one brief delivery question before generating a
   report. Reuse the user's choice for the same scope, continue independent work
   while waiting, and do not treat silence as permission.
@@ -44,102 +43,63 @@ A review-only request does not authorize changes to the subject.
 
 Write model-facing instructions in English and the report in the user's language.
 Keep the report self-contained, preserve exact evidence and the caller's scope,
-and use stable terms whose definitions connect to their examples and later uses.
-Use the reading order above in HTML, Markdown and plain text. The renderer localizes the
-fixed headings; plain text written without it uses the same fixed headings in that order,
-localized as [format and layout](references/format-and-layout.md#plain-text-delivery) lists.
-Give the sections below the Overview subject-specific names.
-
-The template owns the structure: which regions exist, their order and the
-abstraction level each one carries. You own what goes inside each section: its
-title, what to say, in what order, and in which form (prose, diagram, table,
-list or code). Choose that form by what helps this reader understand; prefer a
-diagram for flows, relationships and states, and a table for comparisons,
-mappings, before/after differences or several attributes per item, whenever
-that is clearer than sentences.
+and keep terms stable. Use the reading order above in every format: the renderer
+localizes the fixed headings, and plain text written without it uses the same
+headings in that order, localized as [format and layout](references/format-and-layout.md#plain-text-delivery)
+lists. Give the sections below the Overview subject-specific names. The template
+owns the regions, their order and each one's abstraction level; you own each
+section's title, content and form
+([writing style](references/writing-style.md#choose-the-form-and-visualize-where-it-helps)).
 
 Write at the `beginner` level unless the current request names another audience
-or level. Use the [reader guidance](references/explanation-design.md#establish-the-readers-question)
-without reading past sessions, saving reader information or looking up personal data.
-
-An outline can help organize a complex report. Choose the drafting order that
-suits the work. Apply the [reading path](references/reading-path.md) to the
-finished report. The core answer gives the conclusion, the Overview shows how
-the parts connect, and the sections explain those parts down to concrete cases
-and exact values. Follow the [writing style](references/writing-style.md) for
-register, clear claims and paragraph leads.
+or level ([reader guidance](references/explanation-design.md#establish-the-readers-question)).
 
 For HTML or Markdown, fill [the report template](templates/report.json),
-remove unused optional blocks and replace every `{{...}}` placeholder. Render
+remove unused optional blocks, replace every `{{...}}` placeholder and render
 new or recomposed reports with `scripts/render-report.mjs --new-report` as
-described in [the document contract](references/report-document.md). The
-renderer supplies the page shell and styles and rejects unfilled placeholders.
+described in [the document contract](references/report-document.md).
 
-Before rendering HTML, fill the template's `comprehensionCheck` with the effective
-`readerLevel` and core questions within that level's limit. An HTML report requires the quiz. Only when the user
-explicitly excluded the quiz for this report, replace it with
-`{ "excluded": "<the user's request>" }`; the renderer refuses anything else.
-A report delivered only as Markdown or plain text (for example read in a CLI) has no quiz,
-because its questions and answers would show together. For a Markdown file, omit
-`comprehensionCheck` and render with `--format markdown`; for plain text shown only in the
-conversation or terminal, write it there without the renderer or a file, keeping the fixed
-headings and reading order. Markdown renderings
-never include the quiz.
-
-Preserve evidenced domain boundaries in reviews, comparisons and concept
-explanations. Lead each explanatory section with its answer in one or
-two sentences, including conditions that change it. Use visualization as far
-as it helps understanding: give the Overview and sections explaining flows,
-data paths, classifications or decisions focused figures, and present
-comparisons and mappings as tables, when evidence and format support them.
+An HTML report requires `comprehensionCheck` with the effective `readerLevel`
+([comprehension support](references/comprehension.md)); only the user's explicit
+exclusion for this report replaces it with `{ "excluded": "<the user's request>" }`.
+Markdown (`--format markdown`) and plain text carry no quiz. Never start a
+conversational quiz without an explicit request.
 
 Use HTML interaction proactively where exploring a responsibility, condition or
-case helps the reader understand that subject. Add modules inside the owning
-section of the rendered page; controls must reveal meaningful relationships or
-behavior, and their presence does not establish explanation depth.
+case helps the reader understand it. Add modules inside the owning section;
+controls must reveal meaningful relationships or behavior.
 
-Reuse loaded guidance. Read the common references once, then load additional
-modules only for the content or format being handled:
+Read the common references once; load every other module only when its
+condition holds for this report:
 
-- **Common writing and review:** [reading path](references/reading-path.md) and
-  [writing style](references/writing-style.md) cover the finished reading flow, level budget and
-  register; [explanation design](references/explanation-design.md) owns the
-  opening, intent and domain hierarchy; [editorial review](references/editorial-review.md)
-  owns meaning, terminology and continuity checks; [format and layout](references/format-and-layout.md)
-  owns paragraph layout, verification and delivery.
-- **Explanation-specific guidance:** when choosing a familiar starting point or
-  connecting it to an unfamiliar part, use
-  [abstraction and analogy](references/abstraction-and-analogy.md). When choosing,
-  drawing or reviewing figures, use [diagrams](references/diagrams.md); when a
-  quantitative claim supports a judgment, use [quantitative claims](references/quantitative-claims.md).
-  Figures never gate delivery. For HTML exploration, use
-  [interactive explanations](references/interactive-explanations.md) to connect
-  controls, explanation states and their evidence.
-- **Review content**, only when the report presents review findings: use [review presentation](references/review-results.md),
-  prepare files through [artifact storage](references/review-artifacts.md), and
-  read [code evidence](references/code-evidence.md) when actual code matters.
-- **Template and rendering:** [the document contract](references/report-document.md)
-  owns the template fields and `scripts/render-report.mjs`, which runs on Bun with
-  no package installation. Read [HTML layout](references/html-layout.md) only when a static layout check fails or the page departs from the template.
+- **Common:** [reading path](references/reading-path.md) (level budget),
+  [writing style](references/writing-style.md) (register and form),
+  [explanation design](references/explanation-design.md) (opening, intent and
+  domain hierarchy), [editorial review](references/editorial-review.md)
+  (meaning, terminology and continuity checks), [format and layout](references/format-and-layout.md)
+  (verification and delivery), [the document contract](references/report-document.md)
+  (template fields and `scripts/render-report.mjs`, which runs on Bun with no
+  package installation) and [comprehension support](references/comprehension.md)
+  (the quiz).
+- **Explanation-specific:** [abstraction and analogy](references/abstraction-and-analogy.md)
+  when connecting a familiar starting point to an unfamiliar part;
+  [diagrams](references/diagrams.md) when choosing, drawing or reviewing figures
+  (figures never gate delivery); [quantitative claims](references/quantitative-claims.md)
+  when a quantitative claim supports a judgment; [interactive explanations](references/interactive-explanations.md)
+  for HTML exploration; [HTML layout](references/html-layout.md) only when a
+  static layout check fails or the page departs from the template.
+- **Review content**, only when the report presents review findings: [review presentation](references/review-results.md),
+  [artifact storage](references/review-artifacts.md), and
+  [code evidence](references/code-evidence.md) when actual code matters.
 
-Read [comprehension support](references/comprehension.md) for the quiz's
-content, schema and disclosure. Never start a conversational quiz without
-an explicit request. Each module above is read only when its condition holds for
-this report. Worked examples under `references/examples/` are optional: open one
-only when applying a module's rule stays unclear for this report.
+Worked examples under `references/examples/` are optional: open one only when
+applying a module's rule stays unclear for this report.
 
 ## Review and deliver
 
 Review the latest whole output with the applicable editorial and format guidance.
-Read the opening on its own, then follow one part of the Overview down to its
-behavior and evidence. Fix a missing relationship or a repeated summary at the
-level where the reader needs it. The renderer checks field presence and order. Assess meaning and continuity
-by reading the result.
-Then check source fidelity as a separate pass, not while drafting: for each
-condition, actor, timing, limit or prohibition in the prose, tables and figure
-paths, find the source sentence that states it. Rewrite a statement with no such
-sentence to what the source says, or mark it unknown; "when P, Q is possible"
-supports neither "Q only when P" nor "no Q without P".
+The renderer checks field presence and order; assess meaning, continuity and
+source fidelity by reading the result.
 Correct confirmed in-scope problems and recheck; for review-only work, describe
 corrections without editing the subject. Honor limits on redrawing or rephrasing.
 Never invent verification, weaken findings, or add paid calls or publication to
@@ -147,10 +107,7 @@ complete a report. A renderer pass or general LLM PASS cannot overrule an eviden
 mismatch or establish reader understanding.
 
 Follow [verification and final delivery](references/format-and-layout.md#final-delivery).
-Default delivery uses semantic and static checks, creates a nonempty standalone
-HTML file, opens its absolute path once in the operating system's default browser,
-and returns that path. Honor delivery overrides and report actual opening failures.
-Requested browser, interaction and print checks have separately reported results.
 If a specialized renderer forces a flat legacy layout, preserve it as audit input
 and compose the human view through this skill without losing native schemas,
-complete evidence, required interactions or the caller's verdict.
+findings, coverage identifiers, complete evidence, required interactions or the
+caller's verdict, and without conflating a code verdict with comprehension readiness.

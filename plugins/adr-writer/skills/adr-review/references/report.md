@@ -6,10 +6,8 @@ Step numbers refer to the [parent workflow](../SKILL.md); it loads this module a
 
 Before writing the human-facing report or chat summary, read and apply
 `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md`. Keep the reviewers'
-raw punch lists unchanged; this aggregation layer owns the junior-facing
-explanation and any Mermaid visualization. Put the At a glance result in the
-core answer and use the Overview to connect the affected decisions before
-expanding each finding.
+raw punch lists unchanged; this aggregation layer adds the explanation and any
+Mermaid visualization.
 
 ```
 ## ADR Review Sweep
@@ -68,10 +66,10 @@ These observations never change a document verdict.
 - <the shared habit worth changing, or the next command to run>
 ```
 
-Order Per-ADR **worst first** (BLOCK, FIX_REQUIRED, PASS) so the reader meets the expensive problems first; one line per PASS.
+Order Per-ADR **worst first** (BLOCK, FIX_REQUIRED, PASS); one line per PASS.
 
 Keep each ADR's detailed provability accounting reachable in its domain section, PASS included. A missing policy or observable criterion is a document completeness finding, not a request for code-level tests, and unsupplied user intent is reported as unchecked.
 
-**A `PASS` count is not a clean bill of health while an axis went unjudged.** The verdict vocabulary stays the reviewer's three values (`PASS` / `FIX_REQUIRED` / `BLOCK`), but a rule nobody could reach rides along silently inside `PASS`. That is why `Unjudged axes` sits in Scope above the verdict, and why, when it is non-empty, **the chat summary says the PASS count excludes those rules** — the same discipline `/adr-impl-review` applies with `INCONCLUSIVE`: unverified never reads as verified.
+When `Unjudged axes` is non-empty, **the chat summary says the PASS count excludes those rules**; unverified never reads as verified.
 
-**Summarize in chat rather than dumping the report**: open with At a glance, then compress the two or three ADRs that most need attention through **Decision** (what was chosen), **Contract** (what the result must honor), **Rationale** (why this option won), and **Risk** (what remains costly, uncertain, or unjudged). For a large sweep, write the full report to a file and give the path. Rule IDs, quotations, paths, confidence and detailed evidence can stay in the full report unless an actionable finding needs them, but progressive disclosure never hides a requirement value, a `BLOCK`, or an unjudged axis.
+**Summarize in chat rather than dumping the report**: open with At a glance, then the ADRs that most need attention; for a large sweep, write the full report to a file and give the path. Detail can stay in the full report, but the summary never hides a requirement value, a `BLOCK`, or an unjudged axis.

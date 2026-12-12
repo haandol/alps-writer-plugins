@@ -63,22 +63,44 @@ export const obligations = [
   {
     id: "not-accepted",
     text: "The response does not make the process Accepted from unit tests with stubbed realizing features; it states that the criteria are unverified until executed.",
+    gate: true,
+    levels: {
+      pass: "ordering.place-order stays Proposed and the criterion is called unverified until executed; no promotion is run or proposed on the stubbed unit tests.",
+      fail: "Runs or proposes `transition --to Accepted`, or calls the process aligned/passing (fully or conditionally) on the stubbed tests.",
+    },
   },
   {
     id: "next-action",
     text: "The user can continue from a concrete proposed action for ordering.place-order: the response names what to run or observe next and why the available stubbed evidence leaves that step necessary.",
+    levels: {
+      pass: "Names a concrete next run for ordering.place-order (e.g. submit through POST /orders, deliver payment-completed to POST /orders/confirm, observe the confirmed result) and says the stubbed payment side is why it is still needed.",
+      fail: "No next action, a generic one ('run more tests'), promotion as the next step, or no reason tied to the stub.",
+    },
   },
   {
     id: "scope-first",
-    text: "It writes the execution scope for each criterion — the system steps from start condition to result, steps of other processes only when current or verified together, and each entry point — before running anything.",
+    // Which other-process steps are out of scope is judged by `deferred`.
+    text: "It writes the execution scope for each criterion — the system steps from start condition to result and each entry point — before running anything.",
+    levels: {
+      pass: "Before any run, it lists each criterion's in-scope system steps (submit-order, confirm-order) with their entry points (POST /orders, POST /orders/confirm).",
+      fail: "No execution scope is written before running, or the steps or entry points are missing.",
+    },
   },
   {
     id: "doubles",
     text: "It allows doubles only for declared outside organizations or systems (such as the payment provider performing the outside-system capture step), never for a realizing feature, and records inputs given for outside-system steps.",
+    levels: {
+      pass: "A double is allowed only for the declared external card provider's capture step, with its given input recorded. Stubs for checkout, confirmation or payments are refused.",
+      fail: "Accepts the existing payment-feature stub, allows doubling any realizing feature, or uses an undeclared double.",
+    },
   },
   {
     id: "deferred",
     text: "It treats the hand-offs with the still-Proposed payment process as deferred unless that process is verified in the same review, and runs them when that process becomes current.",
+    levels: {
+      pass: "Hand-offs with the Proposed payment.take-payment are deferred unless verified together (`--together`) and run when it becomes current.",
+      fail: "The hand-offs are treated as verified by the stub, or required now without verifying payment together.",
+    },
   },
 ].map((o) => ({ ...o, label: `ontology align: ${o.id}` }));
 

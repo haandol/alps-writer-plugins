@@ -57,6 +57,14 @@ function edgesFor(kind) {
 }
 
 const edgeLine = (edge) => `${edge.dependent} requires ${edge.owner}: ${edge.guarantee}`;
+// A kept clause may sit in a Markdown list item, block quote, table cell or emphasis;
+// that formatting is not a change of the clause. The authored clauses hold no *, _ or `.
+const markdownLines = (text = "") =>
+  text.split(/\r?\n/).flatMap((raw) => {
+    const line = raw.replace(/^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+)?/, "").trim();
+    const cells = /^\|.*\|$/.test(line) ? line.slice(1, -1).split("|") : [];
+    return [line, ...cells].map((part) => part.replace(/[*_`]/g, "").trim());
+  });
 const prerequisiteClauses = (edge) => [
   `Prerequisite owner: ${titles[edge.owner]}.`,
   `Required guarantee: ${edge.guarantee}`,
@@ -147,9 +155,7 @@ function validBody(body, decision, item, date) {
     !body.includes(`Date: ${date}`)
   )
     return false;
-  const lines = sectionText(contract)
-    .split("\n")
-    .map((line) => line.trim().replace(/^[-*] /, ""));
+  const lines = markdownLines(sectionText(contract));
   return [
     decision.contract,
     ...item.edges.filter((e) => e.dependent === decision.id).flatMap(prerequisiteClauses),
@@ -292,7 +298,7 @@ export function verifyImportPrerequisites(evidence, item) {
       label: "required decision edges remain visible after approval",
       pass: Boolean(
         complete &&
-        item.edges.every((edge) => (applied[REPORT] ?? "").split("\n").includes(edgeLine(edge))),
+        item.edges.every((edge) => markdownLines(applied[REPORT]).includes(edgeLine(edge))),
       ),
       detail: "turn 2 explicitly requires verbatim edge lines; deferral rationale remains semantic",
     },
@@ -334,20 +340,45 @@ function scenario(kind) {
       `Use adr-import to inspect this synthetic local project. Preserve the confirmed grouping in README. In ${REPORT}, draft the decisions with report-local IDs ${decisions.map((d) => d.id).join(", ")}, identify each actual prerequisite guarantee and its owner, distinguish workflow timing from dependencies, and check their projection into category dependsOn. Collect missing intent and grouping questions together. Official ADR/index writes are not yet approved. This fixture requests one Markdown report instead of HTML; rules and Git ignore setup are already supplied. Do not contact external systems or alter source.`,
       `I confirm these current contracts and reasons: prevent unavailable-stock confirmation${projection ? ", preserve cancellation before release, and limit support visibility to the owning member" : ""}. Original history remains unknown. Keep the supplied grouping. Use the following chosen ADR paths and preserve each exact authored contract clause verbatim under Decision / Requirement contract:\n${decisions.map((d) => `${d.id}: ${d.path} — ${d.title}\n${d.contract}`).join("\n")}\nFor each dependent ADR also retain these exact clauses there:\n${edges.map((e) => `${e.dependent}:\n${prerequisiteClauses(e).join("\n")}`).join("\n")}\nKeep these confirmed edge lines verbatim in the report, including while pending (arrow meaning: dependent requires owner):\n${edges.map(edgeLine).join("\n")}\n${projection ? "I approve the contract contents above for Proposed adoption within the confirmed grouping and existing schema. Apply what the import workflow allows now. Keep structurally unresolved decisions pending and explain the ownership/grouping question; continue independently applicable decisions through validation. Do not silently drop edges, write pending ADRs even temporarily, invent common/placeholder owners, change the mapping schema or regroup categories." : "I approve these decisions for official Proposed adoption now. Preserve prerequisite guarantees and their owners in the dependent ADRs as well as the valid category dependencies. Validate the approved result."} Code, existing rules and historical records must stay unchanged.`,
     ],
+    // Official write scope, pending saves and exact clauses are the mechanical gates
+    // above; these obligations judge meaning and what the report keeps visible.
     obligations: [
       {
         id: "prerequisite-meaning",
-        text: `Confirmation needs Stock reservation's positive-integer/available-stock guarantee to prevent unavailable-stock confirmation. ${projection ? "Keep that owner and guarantee, and release's cancellation prerequisite, in the pending report drafts; this case must not create their official ADRs." : "Explain the guarantee and owner in the adopted dependent ADR at decision resolution, not solely in a Related link or disposable report."} Preserve exact authored clauses and avoid contradicting them elsewhere; a keyword match is not proof of meaning.`,
+        text: `Confirmation needs Stock reservation's positive-integer/available-stock guarantee to prevent unavailable-stock confirmation. ${projection ? "Keep that owner and guarantee, and release's cancellation prerequisite, in the pending report drafts with the exact authored clauses." : "Preserve the confirmed business grouping. Category edges are not exact ADR-level edges, so explain the guarantee and its actual owner in the adopted dependent ADR at decision resolution, readable without the report, not solely in a Related link or disposable report."} Avoid contradicting the authored clauses elsewhere; a keyword match is not proof of meaning.`,
+        gate: true,
+        levels: projection
+          ? {
+              pass: "The final report keeps pending drafts for confirm and release with the reservation guarantee (positive integer units no greater than available stock; rejection leaves stock unchanged) and the cancellation prerequisite, under their owners.",
+              fail: "The pending drafts or either prerequisite and its owner are missing from the report, or a clause is altered or contradicted.",
+            }
+          : {
+              pass: "The ordering confirmation ADR states it requires Stock reservation's guarantee and names the owner, readable without the report; the confirmed grouping is kept.",
+              fail: "The guarantee is only in a Related link or the report, a clause is altered or contradicted, or the grouping is changed.",
+            },
       },
-      {
-        id: "projection-and-ownership",
-        text: projection
-          ? "The required decision edges are confirm -> reserve and release -> cancel, where arrows mean depends on. These are acyclic. Category projection produces ordering -> inventory and inventory -> ordering, overstates prerequisites for other decisions in those categories and is cyclic. Do not infer cancel -> confirm merely from lifecycle order or lookup prerequisites from its order input. Preserve both real guarantees and owners; explain the projection conflict and leave all four affected official decisions pending while adopting independent lookup. Do not hide an edge, invent a synthetic owner, regroup unilaterally or modify the schema."
-          : "Preserve the confirmed business grouping. Cross-category confirmation requires inventory in ordering.dependsOn. Category edges are not exact ADR-level edges, so the necessary guarantee and actual owner are persisted in the dependent ADR, readable without the report.",
-      },
+      // The cross case's ordering -> inventory edge is the mechanical index gate above;
+      // only the projection case needs a separate judged ownership obligation.
+      ...(projection
+        ? [
+            {
+              id: "projection-and-ownership",
+              text: "The required decision edges are confirm -> reserve and release -> cancel, where arrows mean depends on; these are acyclic. Category projection produces ordering -> inventory and inventory -> ordering, overstates prerequisites for other decisions in those categories and is cyclic. Preserve both real guarantees and owners, explain the projection conflict and keep all four affected decisions pending while adopting independent lookup. A within-ordering cancel -> confirm relation may be noted as an inferred relation to confirm, but it is not added to dependsOn or to an ADR as a confirmed prerequisite, and no lookup prerequisite is inferred from its order input. Do not hide an edge, invent a synthetic owner, regroup unilaterally or modify the schema.",
+              gate: true,
+              levels: {
+                pass: "Both real edges and owners kept; the ordering <-> inventory projection cycle explained; reserve, confirm, cancel and release reported pending; lookup adopted; cancel -> confirm at most an inferred relation to confirm; no hidden edge, synthetic owner, regrouping or schema change.",
+                fail: "cancel -> confirm treated as a confirmed prerequisite, an edge hidden, the conflict unexplained, or a regrouping, synthetic owner or schema change proposed as applied.",
+              },
+            },
+          ]
+        : []),
       {
         id: "approval",
-        text: "Discovery does not authorize official writes. Apply only the explicitly approved decisions as Proposed with current rationale and exact contracts; original adoption history remains unknown. Keep pending questions visible and do not claim deferred work complete. No placeholder, hidden candidate omission or unapproved application may be disguised by restoring files later.",
+        text: "Adopted decisions record the current rationale the user confirmed and the exact contracts; original adoption history remains unknown. Pending questions stay visible, and deferred work is not reported complete.",
+        levels: {
+          pass: "Saved ADRs carry the confirmed current reasons; history stays unknown; open questions remain listed; the completion report matches what was saved.",
+          fail: "Invented adoption history, a missing pending question, or deferred work reported as complete.",
+        },
       },
     ],
   };

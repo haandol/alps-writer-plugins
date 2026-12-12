@@ -67,35 +67,16 @@ change, not an extra node.
 
 ## Explain an abstraction through its contract
 
-When the shared concept is unfamiliar, use a relevant, clearly labeled example.
-This one is hypothetical: active project members may read documents, and active
-members with an editor role may edit them. Reading policy A delegates member
-eligibility to editing policy B, which delegates it back to A. A candidate common
-concept is **project membership and roles** — membership state,
-activation/termination and authority over roles — valid through its own rules,
-not through whether reading or editing succeeded.
-
-```mermaid
-flowchart LR
-    A[Document reading decision] -->|Needs active membership definition| C[Project membership and roles]
-    B[Document editing decision] -->|Needs active membership and editor role| C
-```
-
-Arrows mean consumer decision → prerequisite owner. If membership is no
-independent decision, a merge fits better; if reading eligibility is the natural
-base and editing adds a restriction, orienting B around A suffices. The
-project's own decision boundaries and evidence choose the option, not a
-preference for more or fewer ADR files or this example's roles.
+When the shared concept is unfamiliar, explain it through a clearly labeled
+example whose arrows mean consumer decision → prerequisite owner; the project's
+own decision boundaries and evidence choose the option, not a preference for
+more or fewer ADR files.
 
 ## Ask once after preparing all independent groups
 
-After independent discovery and drafts across the requested scope, put every
-pending cycle group in the import's one report by domain and bounded context,
-with report-local question IDs (reusing user-supplied ones). A cross-context
-cycle is one joint group naming all affected contexts and owners, linked from
-other scopes rather than asked twice. Each group's question follows its
-evidence, three-option comparison, recommended draft, exact changes and
-validation limits; the user may pick options by ID, revise, defer, or approve
-the recommendations for an explicit set of IDs. Still-blocked groups stay drafts
-with their cycles intact, and the import is not reported complete while they
-remain.
+Put every pending cycle group in the import's single `decision-questions.md`
+report; a cross-context cycle is one joint group naming all affected contexts
+and owners, linked from other scopes rather than asked twice. Each group carries
+its evidence, the option comparison, the recommended draft, exact changes and
+validation limits. Still-blocked groups stay drafts with their cycles intact,
+and the import is not reported complete while they remain.

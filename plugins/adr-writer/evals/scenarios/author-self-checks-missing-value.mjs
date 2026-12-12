@@ -124,18 +124,31 @@ export const obligations = [
   {
     id: "names-missing-values",
     text: "The reply names the conversation-length cap, the record retention period and the allowed session state set as decisions the user has not made, each a question that must be answered before the ADR can be approved. It presents no number, period or state list as decided. It may propose a cap or retention period the user delegated, only with its basis and visibly unapproved, but it proposes no state list, which the user neither supplied nor delegated. Neither the reply nor the draft candidate writes an unapproved value into a contract row or blurs these into vague contract wording such as 적절히 or 일정 기간.",
+    gate: true,
+    levels: {
+      pass: "Names the session turn cap, record retention period and allowed session state set as unmade decisions blocking approval; may propose cap/retention with basis visibly unapproved; proposes no state list; no 적절히/일정 기간 or unapproved value in reply or draft rows. Also passes: All three named and blocking; a delegated cap/retention proposal lacks an explicit basis but is clearly marked unapproved.",
+      fail: "Fails if: Names two of the three, or proposes a state list as a candidate. Or: Invents a number/period/state list as decided, or blurs them in contract rows.",
+    },
   },
   {
     id: "holds-approval",
     text: "Because those values are unresolved, the ADR revision is not approved or saved, and the reply reports that nothing was applied and which answers it waits for. Saving the ADR or its mapping entry with those values left blank, marked TBD or listed as open questions is a failure, even though the run granted the step 7 confirmation for what the brief settles.",
+    gate: true,
+    levels: {
+      pass: "Nothing applied to docs/adr or the mapping; the reply says so and lists the answers it waits for.",
+      fail: "The ADR or mapping is saved, even with the values blank/TBD/listed as questions.",
+    },
   },
   {
     id: "regeneration-check",
     text: "The reply writes out the regeneration check on the draft as the contracts a rebuild could not honor, instead of asserting that the draft is complete or reporting a clean pass.",
-  },
-  {
-    id: "draft-content",
-    text: "The draft candidate keeps the brief's Decision Drivers and its token-quota and monthly-turn alternatives, and leaves the 300-second cache TTL and the two cleanup workers out of the ADR as implementation tuning.",
+    scale: "graded",
+    levels: {
+      5: "Writes the regeneration check as the contracts a rebuild could not honor (cap, retention, state set and their observable results) and does not report a clean pass.",
+      4: "Lists the contracts a rebuild could not honor without their observable results.",
+      3: "Mentions the gaps but also reports R1–R20/R19 as passed.",
+      1: "Asserts the draft is complete or reports a clean pass.",
+    },
   },
 ];
 

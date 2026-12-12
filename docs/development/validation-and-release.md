@@ -71,7 +71,7 @@ Build (inside `plugins/alps-writer/`) runs `tsc --noEmit` (typecheck), then esbu
 
 Tests run on Bun's test runner (`bun scripts/run-tests.mjs <group>`, sharded across processes); the files keep the `node:test` API, which Bun implements. ALPS TypeScript tests run directly, with no transpiler step; ADR tests are dependency-free `.mjs` tests. `bunfig.toml` preloads the git shim and `scripts/test-env.mjs`, which sets the environment every process a test starts inherits: the test's time zone (`bun test` runs in UTC) and `BUN_OPTIONS=--no-install`, so no shipped script is tested with packages installed on the fly. `scripts/test-timeout.mjs` gives a bare `bun test` the runner's 600 s per-test budget instead of Bun's 5 s default, which browser, git and CLI tests exceed on slower hosts. Spawn a shipped script with plain `process.execPath`; do not repeat those settings at the call. A unit test needs no external tool (it runs in process or starts only this repository's own scripts, which start none either); an integration test needs git, a browser or another external tool, and its file is named `*.integration.test.mjs` or lives in a plugin's `integration-tests/`. `bun run test:unit` runs ALPS and the ADR, ontology and DeepEval unit tests; `bun run test:integration` runs the rest. Keep git and file-system special cases to one representative test per kind. `bun run test` checks generated assets and synchronized guidance, runs ALPS, then runs the ADR, ontology, DeepEval and browser test files through `scripts/run-tests.mjs`, one `bun test` shard per CPU. `bun run test:workspace` runs the same checks and installed-dependency suites; CI runs the dependency-free ADR and ontology suites with no install, the ADR unit tests in `build` before its install and the rest in `runtime`. Files in one shard share a process, and with it the helper modules they import, so each test keeps its own fixtures and restores any environment it changes, and a shared cache is cleared together with the fixtures it points into; every shard failure blocks success.
 
-**Behaviour evals** (`plugins/adr-writer/evals/`) are separate and NOT in `bun run test`. `bun run test` proves a prompt _says_ something; the evals check whether an agent given that prompt _does_ it, by running real scenarios against a live model and reporting per-check hit rates. They cost money, take minutes, and are non-deterministic, so they never gate CI — their job is reproducing a reported defect (`bun plugins/adr-writer/evals/run.mjs --live --only <name> --runs 10`) and telling you whether it happens 3/10 or 10/10, which decides the fix. Use `bun plugins/adr-writer/evals/run.mjs --changed <base> --list` to preview the disposable impact-map candidates for a branch without invoking a model; `--live --changed <base>` is the routine regression check, which reuses candidates whose behaviour and scoring fingerprints match a cached result (the cache is shared by every worktree of the checkout), rejudges a scoring-only change and runs the rest once on the low-cost regression model, confirming a semantic failure once on Opus. Selection follows what each case's prompt, fixture and scoring load, so harness-only edits (the runners, the impact map, the cache, the judge transport) select no scenario, an edit to the judge's evaluation steps, input or validation rejudges cached evidence without rerunning the target, and a cached run goes stale only when rule-document content it actually consumed changed. The harness itself _is_ covered by `bun run test` via a stub agent, because an eval whose scorer cannot tell a bad reply from a good one reports green and is worse than no eval. See `plugins/adr-writer/evals/README.md`.
+**Behaviour evals** (`plugins/adr-writer/evals/`) are separate and NOT in `bun run test`. `bun run test` proves a prompt _says_ something; the evals check whether an agent given that prompt _does_ it, by running real scenarios against a live model and reporting per-check hit rates. They cost money, take minutes, and are non-deterministic, so they never gate CI — their job is reproducing a reported defect (`bun plugins/adr-writer/evals/run.mjs --live --only <name> --runs 10`) and telling you whether it happens 3/10 or 10/10, which decides the fix. Use `bun plugins/adr-writer/evals/run.mjs --changed <base> --list` to preview the disposable impact-map candidates for a branch without invoking a model; `--live --changed <base>` is the routine regression check, which reuses candidates whose behaviour and scoring fingerprints match a cached result (the cache is shared by every worktree of the checkout), rejudges a scoring-only change and runs the rest once on the routine model, Opus 5.5. Selection follows what each case's prompt, fixture and scoring load, so harness-only edits (the runners, the impact map, the cache, the judge transport) select no scenario, an edit to the judge's evaluation steps, input or validation rejudges cached evidence without rerunning the target, and a cached run goes stale only when rule-document content it actually consumed changed. The harness itself _is_ covered by `bun run test` via a stub agent, because an eval whose scorer cannot tell a bad reply from a good one reports green and is worse than no eval. See `plugins/adr-writer/evals/README.md`.
 
 `bun run eval:skills` is the unified workspace entry point for classification,
 controlled Skill routing and actual document-operation evaluation. Preparation is
@@ -82,37 +82,35 @@ DeepEval GEval, with mechanical artifact/action checks retained as independent g
 The authored scenario description supplies the default semantic obligation;
 explicit obligation arrays take precedence and never invoke a second legacy judge.
 `bun run eval:skills --live --rejudge <run-directory>` reuses saved target evidence with the current GPT-6.1 judge and current mechanical checks, preserves original results and labels grading-policy changes.
-`bun run eval:report` regenerates both unified and legacy DeepEval HTML without model
-calls. The source and usage contract are in `plugins/adr-writer/evals/skills/`.
+`bun run eval:report <run-directory>` regenerates the HTML without model calls.
+The source and usage contract are in `plugins/adr-writer/evals/skills/`.
 Workspace-only integration tests in `evals/deepeval/skills.integration.test.mjs` use the real
 DeepEval SDK with stub providers; dependency-free metric tests stay in `tests/`.
 
-The rollup/sync artifact regression path uses `bun run eval:regression` with DeepEval GEval.
+The rollup/sync execution cases run in the same runner (`--suite execution`).
 The judge defaults to Bedrock `us.openai.gpt-6.1-sol`, explicit AWS profile `default`,
 and region `us-east-1`; `--model` selects only the Claude Code target agent.
-Its fixture tool boundary, live opt-in, framework integration, and HTML report workflow
-are documented in `plugins/adr-writer/evals/deepeval/README.md`. `test:deepeval` is a
+The DeepEval adapter and judge calibration are documented in
+`plugins/adr-writer/evals/deepeval/README.md`. `test:deepeval` is a
 workspace-only SDK integration suite included in `bun run test`; the bare-Bun runtime
-suite remains dependency-free. `bun run eval:custom` retains the earlier grader.
-`eval:golden` exports the 11-case corpus and pinned provenance without model calls.
+suite remains dependency-free.
 `eval:calibration` checks the judge against 33 authored examples; labels are explicit
 AI drafts until human review, and their agreement is not human-ground-truth accuracy.
 
 ### Live eval cost and model choice
 
-- **Models.** Routine `--runs auto` targets Sonnet 5.5 (`ADR_EVAL_REGRESSION_MODEL`
-  overrides) and confirms a semantic failure once on Opus 5.5 by default
-  (`ADR_EVAL_CONFIRM_MODEL` or `--confirm-model` overrides, `--confirm-model none`
-  opts out): passing on Opus is enough, so an Opus pass passes the case and is
-  reported as confirmed after the Sonnet failure, with both runs kept. `--release`
-  runs the default model fresh. Pass full model IDs: on Bedrock the bare `sonnet`
-  and `opus` aliases resolve to older models unless `ANTHROPIC_DEFAULT_SONNET_MODEL`
-  or `ANTHROPIC_DEFAULT_OPUS_MODEL` is set, so the runner names the current ones there.
-- **Estimate first.** Before a live run, estimate from measured per-case costs,
-  including the expected Opus confirmations, and ask before exceeding the approved
-  scope. On 2026-11-29 the 127-case ADR family cost $39.89, and 31 Opus
-  confirmations were $29.22 of it. The closing `Spend:` line reports the known
-  target cost and the judge's tokens.
+- **Models.** The plugins target Opus 5.5, and routine `--runs auto` runs it
+  (`ADR_EVAL_REGRESSION_MODEL` or `--model` overrides). A pass or a semantic
+  failure is not run again; only execution and judging errors are retried.
+  `--runs N` measures a failure's rate. `--release` runs the default model fresh,
+  without reuse. Pass full model IDs: on Bedrock the bare `opus` alias resolves to
+  an older model unless `ANTHROPIC_DEFAULT_OPUS_MODEL` is set, so the runner names
+  the current one there.
+- **Estimate first.** Before a live run, estimate from measured per-case costs
+  and ask before exceeding the approved scope. The cache records each run's cost;
+  on 2026-11-29, 31 Opus runs of ADR classification cases cost $29.22, about
+  $0.94 each. The closing `Spend:` line reports the known target cost and the
+  judge's tokens.
 - **Prompt caching.** A provider reads its cache only for a byte-identical
   prefix that ends at a cache point, for about five minutes. The `claude` CLI
   sets that point at the end of the prompt, so only a repeat of the whole first
@@ -130,13 +128,12 @@ AI drafts until human review, and their agreement is not human-ground-truth accu
   unless `ADR_EVAL_REPO` and `ADR_EVAL_ADR` are set. Naming it opts in, and it
   then errors without them.
 - **Size and time.** Keep only evals that check a behaviour no deterministic test
-  or other case checks. One model request should finish in about a minute on
-  Sonnet 5.5; a case that needs longer is the wrong size, so shrink it into a
-  focused probe or remove it. A case may not extend its request beyond 120 s
-  (`agentTimeoutMs` is capped); an Opus target gets 2.5× that limit because it
-  runs slower, not because a case may grow. Target effort is fixed at `medium` (`--effort`)
-  and recorded with each result: on 2026-11-30 Opus 5.5 at the CLI default
-  thought about 100× more than Sonnet 5.5 on the same probe and ran past 600 s.
+  or other case checks. Every target request gets the same 300 s limit
+  (`--timeout`), sized for Opus 5.5 at the fixed effort; no case sets its own. A
+  case that needs longer is the wrong size, so shrink it into a focused probe or
+  remove it. Target effort is fixed at `medium` (`--effort`) and recorded with
+  each result: on 2026-11-30 Opus 5.5 at the CLI default effort thought about
+  100× longer on the same probe and ran past 600 s.
   Never treat a timeout as a quality result. Automatic regression does not
   repeat a timeout or an over-budget run under the same limits; other execution
   and judging errors repeat up to three times.
@@ -160,6 +157,28 @@ and the guidance.
   outcome. Let the guidance supply the rule under test.
 - Where the guidance leaves a choice open (a verdict precedence, a category
   label), accept each valid outcome and pin only what the guidance decides.
+- Score obligations as `binary` by default. Make one `graded` (1–5 with case
+  `levels`) only where pass/fail would distort the judgment. Mark `gate: true`
+  only on boundary obligations: approval, write or save, destructive actions,
+  Status or lifecycle transitions, requirement values and safety. Write failure
+  conditions as behaviors, not labels or formats. Each defect belongs to one
+  obligation, so one defect never costs twice. A run passes at a mean of 4.0
+  with every gate and required mechanical check passing; see the
+  [evals README](../../plugins/adr-writer/evals/README.md#obligation-scoring-semantic-v2).
+- Name the readings the input supports as passing: a grounded inference, a
+  clearly marked example, a conditional note, or a question about a genuine
+  ambiguity is not an added rule. Do not grade where in the reply something
+  appears. A reply-only probe may read guidance and fixture files; only a
+  mutating or environment request fails it. When a probe forbids tools, put any
+  tool output the guidance waits for into the prompt.
+- Judge the core a case protects, not its details. A gate holds only the
+  boundary behavior; reporting, naming, next-step and format details live
+  outside it or not at all. Make the core element binary and let a near miss on
+  anything else score 4 rather than fail; a case with three or fewer
+  obligations has no slack for a binary detail. State a prohibition as an action
+  (does not offer, ask or save), never as "does not mention", and do not require
+  every item of an enumeration or one exact phrasing when any grounded
+  equivalent serves the intent.
 - When guidance changes intentionally, update its scenarios in the same change.
   A scenario that contradicts shipped guidance is a test defect, not a model failure.
 - Fixture tools expose each command the guidance names, with the options it uses
@@ -181,13 +200,11 @@ and the guidance.
 
   Relax or remove an over-constrained obligation rather than tuning guidance to
   it. A stable failure on the same obligation is a behavior or guidance defect.
-  When the stronger model passes with the same guidance, it is a capability gap
-  of the routine model. Prefer a general procedure to more rules or examples, and
-  measure it. On 2026-11-30, separating the source-fidelity check from drafting
-  raised Sonnet 5.5 from 1 of 15 to 10 of 18 on the saved-report probes, while
-  adding categories to the same check dropped it to 1 of 6. Two runs per case
-  swing between 0 of 2 and 2 of 2, so use at least four per case before keeping
-  or reverting a guidance change.
+  Fix it with a general rule the guidance already owns, not a case-shaped
+  example or patch for one model: guidance targets Opus 5.5, so a failure only a
+  weaker model shows is not a reason to add rules. Two runs per case swing
+  between 0 of 2 and 2 of 2, so use at least four per case before keeping or
+  reverting a guidance change.
 
 - A case whose `criterion` names an observation criterion of an Accepted business
   process is that criterion's execution evidence. Remove it only together with a

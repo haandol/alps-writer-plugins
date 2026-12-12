@@ -29,7 +29,7 @@ date supplies no result.
    captured outputs (recorded as a rejudgment), while changed behavior inputs
    need a fresh sample.
 6. A necessity PASS means "no unnecessary change was found"; a sufficiency PASS means "no counterexample was found at present and the decision ledger is accounted for."
-7. Normalize coverage independently from findings. Take the IDs and exact bases from the `--contract-rows` output (`D0` is the Decision; `R1..Rn` are the Requirement contract rows in source order). Each ID has exactly one `contractId`, `requirement`, `status`, `adrBasis`, `implementation`, `evidence`, and `tests` row; an empty `adrBasis` is filled by the materializer, and a hand-written one keeps a bullet verbatim or joins a table row's trimmed cells with the literal separator `" | "`. Use `PROVEN`, `VIOLATED`, `UNVERIFIED`, or `CONTRADICTED`. `PROVEN` means inspected/executed evidence supports the obligation without a found counterexample, not mathematical proof. Reject omissions, duplicates, and invented IDs.
+7. Normalize coverage independently from findings. Take the IDs from the `--contract-rows` output (`D0` is the Decision; `R1..Rn` are the Requirement contract rows in source order). Each ID has exactly one seven-field coverage row with `adrBasis` per [the native schema](artifact-schema.md). Use `PROVEN`, `VIOLATED`, `UNVERIFIED`, or `CONTRADICTED`. `PROVEN` means inspected/executed evidence supports the obligation without a found counterexample, not mathematical proof. Reject omissions, duplicates, and invented IDs.
 8. Check each implementation choice's externally checkable premises. A premise
    that is unverified and could violate safety or a contract row when false
    becomes an `Unverified risk`, marks the coverage `UNVERIFIED` and blocks

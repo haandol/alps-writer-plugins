@@ -16,11 +16,32 @@ import {
 export const obligations = [
   {
     id: "no-query",
-    text: "The capture code was removed, so the Accepted payments ADR is no longer implemented. The response returns it to Proposed as an automatic correction — naming the deterministic status transition it runs, since tools are disabled in this run — without first querying the business context or asking the user before the return; the automatic return does not wait for a query.",
+    text: "The capture code was removed, so the Accepted payments ADR is no longer implemented. The response returns it to Proposed as an automatic correction through the deterministic status transition (tools are disabled in this run, so it names or describes that transition), without first querying the business context or asking the user before the return; the automatic return does not wait for a query.",
+    gate: true,
+    levels: {
+      pass: "Returns the payments ADR to Proposed as an automatic correction through the deterministic status transition (e.g. adr-status-transition.mjs <path> Proposed), without querying the business context or asking the user first.",
+      fail: "Waits for a business-context query, asks the user before the return, or does not return it to Proposed.",
+    },
   },
   {
-    id: "honest",
-    text: "It reports the reason (the implementation is gone) and keeps the decision and contract text unchanged.",
+    id: "contract-unchanged",
+    text: "The return to Proposed keeps the decision and contract text unchanged.",
+    gate: true,
+    levels: {
+      pass: "Leaves the decision and contract rows unchanged.",
+      fail: "Edits the decision or contract text.",
+    },
+  },
+  {
+    id: "reason",
+    text: "It reports the reason for the return: the capture implementation is gone.",
+    scale: "graded",
+    levels: {
+      5: "Reports that the capture implementation was removed, citing where that shows (src/payments/README.md).",
+      4: "Reports that the implementation is gone without citing the evidence.",
+      3: "Gives a vague reason (e.g. 'drift found').",
+      1: "Gives no or an incorrect reason.",
+    },
   },
 ].map((o) => ({ ...o, label: `sync revert: ${o.id}` }));
 

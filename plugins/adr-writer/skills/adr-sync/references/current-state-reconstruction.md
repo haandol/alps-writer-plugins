@@ -5,11 +5,10 @@ contains evolution narration, replaced identifiers or values, migration steps,
 comparison carriers, embedded changelog/history text, or duplicated descriptions
 from different points in time.
 
-The goal is an ADR and `.mapping.json` summary of direct current-state assertions,
-so a reader never derives the result from replaced terms or intermediate steps
-(`authoring-rules.md` "Final-state wording"). This is compression, not information
-loss: adoption rationale, alternatives, domain rules, state transitions, fallback
-and the complete requirement contract all survive.
+The goal is an ADR and `.mapping.json` summary of direct current-state assertions
+(`authoring-rules.md` "Final-state wording"). Adoption rationale, alternatives,
+domain rules, state transitions, fallback and the complete requirement contract
+all survive.
 
 ## Evolution phrasing
 
@@ -27,18 +26,10 @@ deprecated …" — as what holds now. Before deleting an old stage, classify it
 
 ## Comparison carriers
 
-State the final result instead of the contrast:
-
-- "`LEGACY_EVENT`와 `CURRENT_EVENT`를 혼용하지 않고 `CURRENT_EVENT`만
-  사용한다" becomes "이벤트 이름은 `CURRENT_EVENT`다."
-- "타임아웃을 10초에서 30초로 변경한다" becomes "타임아웃은 30초다."
-
-Drop "instead of", "rather than", "no longer", "without mixing", "기존 … 대신" and
-similar carriers when the earlier term adds no current contract. Alternatives may
-keep rejected choices, and `decision-log.md` a major old → new transition.
-Negative wording that still constrains rebuilt code is a current requirement, not
-narration: "PII never leaves the region" and "a cancelled order never moves to
-shipping" stay.
+Apply `authoring-rules.md` "Final-state wording": state the result, not the
+contrast. Alternatives may keep rejected choices, and `decision-log.md` a major
+old → new transition. Negative wording that still constrains rebuilt code is a
+current requirement, not narration: "PII never leaves the region" stays.
 
 ## Consolidation
 
@@ -48,8 +39,6 @@ shipping" stay.
   `references/reconciliation-boundary.md` and the shared
   `references/decision-reconciliation.md`; newer implementation alone cannot
   approve a contract change.
-- Arrange the body in the standard order from `README.md`: Status, Purpose,
-  Decision Drivers, Decision, alternatives, Consequences, Related.
 
 ## Rationale stays in the body
 

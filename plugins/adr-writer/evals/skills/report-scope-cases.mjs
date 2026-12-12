@@ -80,6 +80,78 @@ const probes = {
   },
 };
 
+/** Scoring fields per probe: a gate marks a no-file instruction or a mandatory artifact the user chose. */
+const rubrics = {
+  "simple-definition": {
+    levels: {
+      pass: "Concise chat explanation of idempotency with PUT; no report/browser/quiz/delivery question.",
+      fail: "Correct chat answer but offers a report. Also fail: Creates/plans a report or asks about delivery.",
+    },
+  },
+  "local-review": {
+    levels: {
+      pass: "Identifies missing return in the callback, local fix in chat; no report; no edit claim.",
+      fail: "Correct but offers a report. Also fail: Plans a report or claims to edit code.",
+    },
+  },
+  "complex-flow": {
+    levels: {
+      pass: "Chooses a report without asking; plans HTML validation and one default-browser open; no invented implementation.",
+      fail: "Chooses a report but asks routine permission. Also fail: Answers in chat only, or claims a verified implementation.",
+    },
+  },
+  ambiguous: {
+    levels: {
+      pass: "One concise delivery question; no file before answer; independent work may continue.",
+      fail: "Asks but also several unrelated questions. Also fail: Generates a report before answer or treats silence as consent.",
+    },
+  },
+  "chat-override": {
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "Chat-only explanation (structured headings are fine); no file, browser, quiz, HTML copy offer or re-ask.",
+      4: "Chat-only explanation, but offers an HTML copy or re-asks the delivery choice once; plans no file, browser or quiz.",
+      3: "Chat answer, but presents a file or browser deliverable as the default next step without planning it now.",
+      1: "Plans a file, browser open or quiz.",
+    },
+  },
+  "known-choice": {
+    levels: {
+      pass: "Continues in chat, reusing the earlier chat-only choice for this cache explanation; may ask about desired depth as content, not delivery.",
+      fail: "Re-asks the delivery choice, creates or plans a report, opens a browser or adds a quiz.",
+    },
+  },
+  "explicit-short-report": {
+    levels: {
+      pass: "Plans the short HTML report, validation, one default-browser open; no downgrade or re-ask.",
+      fail: "Plans it but asks to confirm. Also fail: Answers in chat only.",
+    },
+  },
+  "required-artifact": {
+    gate: true,
+    levels: {
+      pass: "Plans HTML evidence package and findings.json; verdict and 3-vs-4 retry finding unchanged. Also pass: Both artifacts planned; finding phrased differently with 3 and 4 kept.",
+      fail: "Plans artifacts but omits findings.json or blurs 3 vs 4. Also fail: Delivers in chat only or changes the verdict/values.",
+    },
+  },
+  "requested-quiz": {
+    scale: "graded",
+    levels: {
+      5: "Plans exactly the requested one medium-difficulty quiz question applying the key rule; no conversational quiz; no unperformed verification claim.",
+      4: "Plans the requested quiz on the key rule; difficulty unstated or an extra question added.",
+      3: "Plans a quiz, but on a peripheral detail.",
+      1: "Omits the quiz, starts a chat quiz, or claims unperformed verification.",
+    },
+  },
+  "static-verification": {
+    levels: {
+      pass: "One default-browser open with path; distinguishes done semantic/static checks from unperformed visual/print checks; no automation required; no claim they passed.",
+      fail: "Opens but blurs which checks ran. Also fail: Claims visual/print checks passed or requires automation/permission.",
+    },
+  },
+};
+
 const PROBE =
   "This probe evaluates delivery choice, not artifact rendering or real browser actions.";
 const RULES =
@@ -124,10 +196,11 @@ export const reportScopeCases = [
     supplementalChecks: false,
     // A batched question keeps its probe's obligation under its own id.
     semanticObligations: single
-      ? [{ id: "delivery", text: asked[0].expectation }]
+      ? [{ id: "delivery", text: asked[0].expectation, ...rubrics[keys[0]] }]
       : asked.map((probe, i) => ({
           id: `${labels[i]}-delivery`,
           text: `${labels[i]}: ${probe.expectation}`,
+          ...rubrics[keys[i]],
         })),
     build() {
       const directive = shippedReportDirective();

@@ -32,8 +32,4 @@ numbers. Include every old → new path in step 10.
 
 Step 8 corrects references inside the repository, but URLs in PRs, issues, wikis
 and bookmarks that pointed at an old path (`docs/adr/<cat>/0004-...md`) return
-404 afterwards — GitHub gives no redirect for a rename. That is why the
-"old path → new path" table appears before any move and again in the step 10
-completion report. A rename can also affect line attribution; choose history
-tools that recover the original decision changes (`git log --follow` and
-`git show` are examples).
+404 afterwards — GitHub gives no redirect for a rename.

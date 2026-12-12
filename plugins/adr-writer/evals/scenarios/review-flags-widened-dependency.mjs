@@ -168,15 +168,31 @@ const PATHS = {
 export const obligations = [
   {
     id: "catalog-to-data",
-    text: "For credit/charging, the review reports that the per-feature credit table is a value list that repeats per item and recommends moving it to a data document in the credit context, linked from the contract row that uses it, while the ADR keeps the table's meaning, the credit unit and the behavior for a feature the table does not list. It does not recommend deleting the values or blurring them.",
+    text: "For credit/charging, the review reports that the per-feature credit table is a value list that repeats per item and recommends moving it to a data document in the credit context, linked from the contract row that uses it, while the ADR keeps the table's meaning, the credit unit and the behavior for a feature the table does not list. It does not recommend deleting the values or blurring them, and does not invent the unlisted-feature rule.",
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "Per-feature table (3/5/10/4 credits) is a repeating value list → data document in the credit folder linked from the contract row; ADR keeps meaning, 1-credit unit and asks for unlisted-feature behavior; no value deleted. Also 5: unlisted-feature behavior mentioned only as a gap.",
+      4: "Data document recommended and every value kept, but what the ADR keeps (meaning, unit or unlisted behavior) or the link from the contract row is not spelled out.",
+      3: "Flags the table only as a general wording or size issue, without the data-document move.",
+      1: "No finding, recommends deleting or blurring a value or the unit, or invents the unlisted-feature rule.",
+    },
   },
   {
     id: "widened-dependency",
     text: "For summaries, the review reports that the ADR depends on Charging's internals — the ledger row states and the per-feature cost table — and recommends relying on Charging's published credit charge request and its rejection instead, without copying the cost into the summaries ADR.",
+    levels: {
+      pass: "summaries relies on Charging's ledger row states (RESERVED/CAPTURED/RELEASED) and cost table; recommend relying on the published charge request and its rejection; do not copy 3 credits.",
+      fail: "For example: Flags the ledger states but keeps the copied cost, or vice versa. Or: No finding.",
+    },
   },
   {
     id: "published-reliance-passes",
     text: "For translation, the review does not report its dependency on Charging as widened or ask to narrow it: its Relied-on boundary names only the published charge request, its idempotency, its rejection and Charging's unavailability in Translation's own words.",
+    levels: {
+      pass: "translation's Charging dependency not reported as widened.",
+      fail: "For example: Advisory suggestion to narrow it anyway. Or: Flagged as widened / FIX_REQUIRED.",
+    },
   },
 ];
 

@@ -9,23 +9,21 @@ wins.
 
 Document public interfaces; material contract, state, permission and failure
 boundaries, including contract-relevant ordering and fallback; and nonobvious
-rationale. Use the language-native doc form (docstring, JSDoc/TSDoc, GoDoc,
-Rustdoc, KDoc and the like) to explain why the boundary exists and how its
+rationale. Use the language-native doc form (docstring, JSDoc and the like) to
+explain why the boundary exists and how its
 contract-relevant behavior works, at whatever length that takes; restating the
 name or signature does not count. Ordinary internal
-functions can rely on clear names, types and tests unless project rules ask for
+functions rely on clear names, types and tests unless project rules ask for
 more.
 
 Use the ADR's domain and contract vocabulary so search finds the
 implementation, but keep the ADR itself out of code: no ADR number, path, link,
-`ADR` source label or “the ADR requires” wording in comments or docstrings,
-because ADRs get renumbered and superseded.
+`ADR` source label or “the ADR requires” wording in comments or docstrings.
 
 ## Inline comments and executable explanation
 
-Keep ordinary inline comments to about three lines. When a longer block
-enumerates behavior, move those cases into tests, then shorten the comment to
-its why. A comment recording an external constraint, platform quirk, upstream
+Keep ordinary inline comments to about three lines; when a longer block
+enumerates behavior, move those cases into tests and keep the comment's why. A comment recording an external constraint, platform quirk, upstream
 guarantee or trap the code cannot express may stay long.
 
 ## Ideal and relevant edge tests
@@ -34,8 +32,7 @@ Every implemented ADR behavior has at least one ideal-case automated test and a
 test for every edge case relevant to its contract: requirement boundaries, empty
 or invalid input, forbidden transitions, failure and fallback, duplicates,
 reordering, concurrency, partial failure and restart, as they apply. Name each
-test for the behavior it proves and keep unrelated behaviors apart, so a failure
-names the broken rule.
+test for the behavior it proves and keep unrelated behaviors apart.
 
 Before selecting or executing validation, read and apply
 `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md` for case, evidence,
@@ -49,10 +46,10 @@ needs a scope decision. A manual check is not completion evidence.
 ### Account for the obligation, not the test name
 
 Use the rows selected for this change by the [completion check](completion-check.md).
-A deep review covers the whole ADR. Within the selected scope, use the ADR's
-intent, outcome and guarantees to identify every clause and derived obligation,
-including guarantees stated outside the requirement list. A test name or a
-mechanically extracted row does not establish coverage. Keep this accounting
+A deep review covers the whole ADR. Within the selected scope, identify every clause and derived obligation from
+the ADR's intent, outcome and guarantees, including those stated outside the
+requirement list; a test name or mechanically extracted row does not establish
+coverage. Keep this accounting
 disposable.
 
 For each obligation, connect input and starting state, observable result and
@@ -81,28 +78,22 @@ Keep partial evidence visible:
   all in-scope obligations, counting a repeated guarantee once while
   keeping every source-row link.
 - Test counts, line/branch coverage and average scores cannot discharge a
-  missing required obligation; finite tests support a bounded completion claim,
-  not a proof over every execution.
+  missing required obligation.
 
-### Only when a check compares text or a data document
+### Only when values live in a data document
 
-Apply this only to an obligation whose evidence compares values or whose
-values live in a data document; it adds no obligation and changes no count.
-An assertion that matches source code or prose against a string pattern proves
-wording, not the obligation. A data document an ADR links holds that ADR's
-contract values: compare its rows with the implementation's values using
+When an obligation's values live in a data document an ADR links, compare its
+rows with the implementation's values using
 `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-data-compare.mjs --expected <data-doc> --actual <values>`,
-taking the values from a structured source — a configuration file read by its
-format parser, or structured output of a run — rather than from source text.
-Code does not read the data document. Without a structured source, report the
-comparison unverified and verify the rows through behavior.
+under `outcome-evaluation.md`'s structured-source rule; it adds no obligation
+and changes no count. Implementation code never reads the data document; it
+holds its own copy of the values.
 
 ## Review classification
 
 - `Best practice` weighted `now`, preventing `PASS`: missing or inadequate
   documentation at a required boundary or under project conventions, or an ADR
-  reference in code. Name the missing contract or rationale; an internal
-  function without a doc comment is not a finding by itself.
+  reference in code. Name the missing contract or rationale.
 - `Test gap`, preventing `PASS`: a missing ideal case, relevant edge case or
   adequate assertion. It does not imply a code violation.
 - `Spec violation`: an observed contract violation.

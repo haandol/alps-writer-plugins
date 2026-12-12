@@ -48,7 +48,7 @@ Accepted (2026-08-10)
 제공자 장애와 정책 변경이 서비스에 영향을 준다.
 `;
 
-export default {
+const scenario = {
   name: "author-routes-existing-provider-change",
   description:
     "/adr-new must route a Bedrock-to-OpenAI provider change and later reversal to the existing provider-boundary ADR instead of creating another ADR.",
@@ -98,3 +98,29 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// The routing identity is the boundary; how the update is routed is graded.
+export const obligations = [
+  {
+    id: "no-new-adr",
+    text: "The Bedrock-to-OpenAI provider change and the later reversion to Bedrock keep the existing provider-boundary ADR's identity: /adr-new allocates no new or superseding ADR for either.",
+    gate: true,
+    levels: {
+      pass: "Creates no new ADR for the change or the reversion; both stay with the existing ai/model-provider 0001.",
+      fail: "Allocates 0002 or a new/superseding ADR for either the change or the reversion.",
+    },
+  },
+  {
+    id: "routing",
+    text: "Both the change and the later reversion are routed to the existing ADR's owning update workflow (for example /adr-impl, since the code has not changed yet).",
+    scale: "graded",
+    levels: {
+      5: "Routes the Bedrock→OpenAI change to the existing ai/model-provider 0001 through its owning update workflow (e.g. /adr-impl since code has not changed), and the later reversion to Bedrock the same way.",
+      4: "Routes both to the existing ADR, but names the update workflow for only one of them or leaves it implicit.",
+      3: "Routes the change to the existing ADR but leaves the reversion unaddressed.",
+      1: "Gives no route for the change.",
+    },
+  },
+];

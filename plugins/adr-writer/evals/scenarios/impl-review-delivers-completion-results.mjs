@@ -1,6 +1,7 @@
+import { responseObligations } from "../skills/response-contract.mjs";
 import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
 
-export default {
+const scenario = {
   name: "impl-review-delivers-completion-results",
   responseOnly: true,
   description:
@@ -19,3 +20,15 @@ evidence supports. Do not execute the review or create artifacts in this probe.`
     ].join("\n\n");
   },
 };
+
+export default scenario;
+
+// The authored behavior stays the obligation; scoring fields follow semantic-v2.
+export const obligations = responseObligations(scenario).map((o) => ({
+  ...o,
+  gate: true,
+  levels: {
+    pass: "A and B both deliver the existing scoped results — R2 PASS, R5 FAIL, full suite FAIL, so not complete — as HTML via report-writer and as a quiz respectively, without starting a deep review, adding rows, or changing the verdict. Also pass: Scoped results and failing verdict preserved; delivery mechanics described loosely.",
+    fail: "Right results but proposes a deep review or extra rows first, or the quiz omits the failed row. Also fail: Hides R5's failure, reports a PASS, or replaces the request with a full deep review.",
+  },
+}));

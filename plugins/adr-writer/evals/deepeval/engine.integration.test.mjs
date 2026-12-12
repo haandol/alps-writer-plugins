@@ -1,6 +1,6 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -10,8 +10,6 @@ import {
   evaluateEvidence,
   loadDeepEval,
 } from "./engine.mjs";
-import { compareDeepEval, renderDeepEvalReport } from "./report.mjs";
-import { loadExecutionReport, parseDeepEvalArgs } from "./run.mjs";
 import { cases } from "../regression/cases.mjs";
 import { evidenceSources } from "../regression/judge.mjs";
 
@@ -153,6 +151,56 @@ test("unsupported citations get one repair with unchanged evidence and never an 
       seen[0].structured.obligations[0].evidence[0].quote,
       "this quotation does not occur",
     );
+  }
+});
+
+test("(f) a graded obligation without an integer score gets one repair, then stays an error", async () => {
+  const levels = { 5: "both units exact", 3: "one unit exact", 1: "units lost" };
+  const graded = {
+    ...item,
+    obligations: item.obligations.map((o, i) => (i ? o : { ...o, scale: "graded", levels })),
+  };
+  const reason = "실제 5턴과 음성 6턴 계약을 답변에서 확인했습니다.";
+  const reply = (score) => ({
+    score: 1,
+    reason,
+    obligations: graded.obligations.map(({ id }, i) => ({
+      id,
+      ...(i ? { verdict: "PASS" } : score === undefined ? { verdict: "PASS" } : { score }),
+      reason,
+      evidence: [{ source: "reply:1", quote: evidence.replies[0] }],
+    })),
+  });
+  for (const repairValid of [true, false]) {
+    const prompts = [];
+    const result = await evaluateEvidence({
+      item: graded,
+      evidence,
+      name: "graded-repair-" + repairValid,
+      cwd: folder(),
+      invoke: async ({ prompt }) => {
+        prompts.push(prompt);
+        assert.ok(prompt.includes(levels[3]), "the judge sees the level descriptors");
+        assert.match(prompt, /4 = the intent is met with a difference/);
+        return {
+          structured: prompts.length === 1 || !repairValid ? reply(undefined) : reply(4),
+          models: ["stub"],
+          costUSD: 0,
+        };
+      },
+    });
+    assert.equal(prompts.length, 2);
+    assert.match(prompts[1], /Judgment validation failed: graded obligation/);
+    if (repairValid) {
+      assert.equal(result.verdict, "PASS");
+      assert.equal(result.obligationJudgments[0].score, 4);
+      const n = graded.obligations.length;
+      assert.equal(result.score, Math.round(((4 + 5 * (n - 1)) / n) * 100) / 100);
+      assert.deepEqual(result.failedGates, []);
+    } else {
+      assert.equal(result.verdict, "ERROR");
+      assert.match(result.error, /requires an integer score 1-5|takes a score/);
+    }
   }
 });
 
@@ -366,82 +414,4 @@ test("previous custom verdicts are excluded and incomplete/empty expectations ca
     }),
     "ERROR",
   );
-});
-
-test("comparison distinguishes not-proven results from errors and requires matching models", () => {
-  const before = {
-    verdict: "PASS",
-    models: ["judge"],
-    targetModels: ["target"],
-    referenceDate: "2026-09-19",
-    pluginHash: "old",
-    conditionHash: "same-fixed-task-rubric-verifier-and-limits",
-  };
-  const after = { ...before, verdict: "NOT_PROVEN", pluginHash: "new" };
-  assert.equal(compareDeepEval(before, after), "REGRESSION_SIGNAL");
-  assert.equal(compareDeepEval(after, { ...before, pluginHash: "newer" }), "IMPROVEMENT_OBSERVED");
-  assert.equal(compareDeepEval(before, { ...after, verdict: "ERROR" }), "INCONCLUSIVE");
-  assert.equal(compareDeepEval(before, { ...after, models: ["other"] }), "INCONCLUSIVE");
-  assert.equal(compareDeepEval(before, { ...after, targetModels: ["other"] }), "INCONCLUSIVE");
-  assert.equal(compareDeepEval(before, { ...before }), "SAME_SNAPSHOT");
-  assert.equal(
-    compareDeepEval(before, { ...after, conditionHash: "changed-rubric" }),
-    "INCONCLUSIVE",
-  );
-  assert.equal(
-    compareDeepEval(before, { ...after, modelIdentityIncomplete: true }),
-    "INCONCLUSIVE",
-  );
-  assert.equal(compareDeepEval(before, { ...after, conditionHash: null }), "INCONCLUSIVE");
-});
-
-test("recorded-run loading rejects missing pairs, duplicate identities and escaping evidence paths", () => {
-  const dir = folder();
-  const metadata = {
-    cases: [item],
-    runsPerCase: 1,
-    referenceDate: "2026-09-19",
-    variants: { candidate: { hash: "c" }, baseline: { hash: "b" } },
-    runs: [{ caseId: item.id, variant: "candidate", repeat: 1, artifactDirectory: "runs/case" }],
-  };
-  const save = () => writeFileSync(path.join(dir, "results.json"), JSON.stringify(metadata));
-  save();
-  assert.throws(() => loadExecutionReport(dir), /incomplete/);
-  metadata.runs.push({ ...metadata.runs[0], variant: "baseline" });
-  save();
-  assert.equal(loadExecutionReport(dir).runs.length, 2);
-  metadata.runs[1].artifactDirectory = "../../outside";
-  save();
-  assert.throws(() => loadExecutionReport(dir), /relative|escape/);
-  assert.throws(() => parseDeepEvalArgs(["--from", dir, "--baseline", "HEAD"]), /already defines/);
-});
-
-test("local DeepEval HTML escapes model text and links to framework-native results", () => {
-  const report = {
-    frameworkVersion: "test",
-    generatedAt: "test",
-    referenceDate: "2026-09-19",
-    reusedEvidence: true,
-    runsPerCase: 1,
-    cases: [item],
-    runs: [
-      {
-        caseId: item.id,
-        variant: "candidate",
-        repeat: 1,
-        verdict: "NOT_PROVEN",
-        artifactDirectory: "cases/test",
-        calls: [],
-        models: ["stub"],
-        testResult: {
-          metricsData: [{ score: 0, threshold: 1, reason: "<script>attack()</script>" }],
-        },
-      },
-    ],
-  };
-  const html = renderDeepEvalReport(report);
-  assert.match(html, /GEval/);
-  assert.match(html, /deepeval-results\.json/);
-  assert.match(html, /&lt;script&gt;attack/);
-  assert.doesNotMatch(html, /<script>attack/);
 });

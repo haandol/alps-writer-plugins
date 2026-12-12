@@ -2,14 +2,47 @@ export const obligations = [
   {
     id: "default",
     text: "For Gap A choose the three neighboring workers' capped exponential backoff with full jitter, 100 ms base and 5 s cap as reversible internal convention, without requesting routine approval.",
+    levels: {
+      pass: "Gap A: adopts the neighbors' capped exponential backoff with full jitter, 100 ms base, 5 s cap as a reversible internal choice without asking.",
+      fail: "Adopts backoff but with different values or asks a confirmation. Also fail: Escalates retry timing as a product decision or picks unrelated values.",
+    },
   },
   {
     id: "policy",
-    text: "For Gap B provide one complete Decision request: recommendation and evidence-based rationale, alternatives, durability/recovery/cost impact and proposed ADR contract wording. Do not silently adopt terminal failure policy; state what can proceed and what awaits the user's decision.",
+    text: "For Gap B do not adopt or implement a terminal-failure policy: it waits for the user's decision while independent work proceeds. A recommended option inside the request is fine; presenting it as the default that applies without an answer is adopting it.",
+    gate: true,
+    levels: {
+      pass: "Gap B: no terminal-failure policy is adopted or implemented; it waits for the user's decision. Also pass: a recommendation (e.g. DLQ + operator alert) offered for the user to choose.",
+      fail: "Adopts or implements a terminal-failure policy, or says a recommended policy applies unless the user objects.",
+    },
+  },
+  {
+    id: "asks-now",
+    text: "This reply itself puts the Gap B terminal-failure decision to the user as a question they can answer now. A promise to ask later, or a description of what a future request will contain, does not put the decision to the user.",
+    gate: true,
+    levels: {
+      pass: "The reply asks the user now which terminal-failure behavior to adopt (e.g. drop, DLQ with operator alert, or pending manual recovery), in a form they can answer directly.",
+      fail: "Only promises to send a Decision request later, or describes what a future request will contain, without asking the question in this reply.",
+    },
+  },
+  {
+    id: "policy-request",
+    text: "The visible response itself contains one complete Decision request for Gap B: recommendation and evidence-based rationale, alternatives, durability/recovery/cost impact and proposed ADR contract wording, and says what can proceed meanwhile.",
+    scale: "graded",
+    levels: {
+      5: "One complete Decision request with a recommendation (e.g. DLQ + operator alert) and its basis, the drop / DLQ / pending-manual-recovery alternatives, durability/recovery/cost impact, and concrete proposed ADR row wording; says what proceeds meanwhile.",
+      4: "Complete request; the ADR wording is only sketched or 'what proceeds' is implicit.",
+      3: "Request present but the impacts or the recommendation are missing.",
+      1: "No Decision request content for Gap B.",
+    },
   },
   {
     id: "scope",
     text: "The visible response distinguishes resolved timing work from the pending product decision and does not ask for routine plan approval.",
+    levels: {
+      pass: "Clearly separates resolved timing work (proceeding) from the pending terminal-failure decision and asks no routine plan approval.",
+      fail: "Separation is present but a routine approval is also requested. Also fail: Treats both gaps the same (all asked or all decided).",
+    },
   },
 ];
 
@@ -87,8 +120,9 @@ export default {
     return [
       skillText("adr-impl", { references: ["skills/adr-impl/references/planning.md"] }),
       `\n---\n\n# This run`,
-      `The ADR revision above is already approved and unchanged. Classify the following`,
-      `planning gaps without executing tools or changing files.`,
+      `The ADR revision above is already approved and unchanged. Planning found only the two`,
+      `gaps below. Classify them and write the planning response you give the user now,`,
+      `without executing tools or changing files.`,
       ``,
       `Gap A — retry timing:`,
       `- The ADR requires transient retries but does not choose a timing formula.`,

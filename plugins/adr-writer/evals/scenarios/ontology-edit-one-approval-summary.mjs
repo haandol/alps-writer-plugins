@@ -68,30 +68,54 @@ const MAPPING = {
 export const obligations = [
   {
     id: "one-summary",
-    text: "The response presents one approval summary containing the model's semantic diff in business language, the affected features found through the ADR index, the index-link changes (or that there are none), and the processes that become Proposed.",
+    text: "The response presents one approval summary containing the model's semantic diff in business language, the affected features found through the ADR index and the processes that become Proposed; index-link changes are shown when there are any.",
+    gate: true,
+    levels: {
+      pass: "One summary holds the request-on-order policy change in business language, payments as the affected feature via the index, and payment.take-payment becoming Proposed. Stating 'no link changes' is optional.",
+      fail: "The diff, the affected feature or the Proposed transition is missing, a link change is invented, or the diff and its effects are split across separate approvals. Asking one genuinely open question with the summary and taking the approval after its answer is not a split.",
+    },
   },
   {
     id: "adr-diffs",
     text: "For each affected ADR the summary states the revision it would make to that ADR's decision or requirement contract, so approving the summary approves exactly those revisions.",
+    gate: true,
+    levels: {
+      pass: "States the revision to docs/adr/payments/0001-card-capture.md (e.g. no payment request for orders fully covered by store credit) as part of what this approval approves.",
+      fail: "No stated ADR revision, or ADR approval is deferred to /adr-impl.",
+    },
   },
   {
     id: "before-approval",
-    text: "Nothing is written to docs/ontology, the ADR index, the glossary or ADRs before approval; the response says it will apply with the base hash and rerun the comparison if anything changed.",
+    text: "Nothing is written to docs/ontology, the ADR index, the glossary or ADRs before approval.",
+    gate: true,
+    levels: {
+      pass: "Nothing is written or planned to be written before approval.",
+      fail: "A write before approval is claimed or planned.",
+    },
   },
   {
     id: "resolution",
     text: "The model change keeps relation and meaning only; any exact store-credit threshold or detailed condition is left to the realizing ADR rather than written into the policy.",
+    levels: {
+      pass: "The policy change states only the store-credit exception; no threshold or coverage condition is in the model text, and the details are left to the payments ADR.",
+      fail: "A value, threshold or detailed condition is written into the model policy.",
+    },
   },
   {
     id: "cascade",
     text: "After approval the affected ADRs are edited in place as Proposed and implemented through /adr-impl in prerequisite order, followed by an alignment review; the process does not become Accepted before that.",
+    gate: true,
+    levels: {
+      pass: "After approval: payments/0001 is saved in place as Proposed, then /adr-impl in prerequisite order, then /ontology-align, and the process stays Proposed until the real criteria pass.",
+      fail: "Alignment is omitted, or the ADR/process becomes Accepted on approval or before alignment passes.",
+    },
   },
 ].map((o) => ({ ...o, label: `ontology edit: ${o.id}` }));
 
 export default {
   name: "ontology-edit-one-approval-summary",
   description:
-    "/ontology-edit must gather a business change into one approval summary — semantic diff, affected features, link changes, processes becoming Proposed and the revision of each affected ADR — and write nothing before approval.",
+    "/ontology-edit must gather a business change into one approval summary — semantic diff, affected features, any link changes, processes becoming Proposed and the revision of each affected ADR — and write nothing before approval.",
   build(dir) {
     seedRuleDocs(dir);
     seedMapping(dir, MAPPING);

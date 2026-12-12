@@ -2,8 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { verifierIdentity } from "../evals/lib/verifier-identity.mjs";
 import { withTmp, write } from "./helpers.mjs";
-import { compareRuns } from "../evals/regression/judge.mjs";
-import { compareDeepEval } from "../evals/deepeval/report.mjs";
+import { pairComparability } from "../evals/skills/metrics.mjs";
 
 test("actual grading prompt/schema and transitive checker changes invalidate comparison identity", () => {
   withTmp((root) => {
@@ -17,14 +16,12 @@ test("actual grading prompt/schema and transitive checker changes invalidate com
     write(root, "scripts/adr-invariants.sh", "#!/bin/sh\nexit 0\n");
     write(root, "templates/adr/mapping.schema.json", '{"type":"object"}');
     const initial = verifierIdentity(root, root);
-    const before = {
-      verdict: "FAIL",
-      referenceDate: "2026-10-16",
+    const saved = {
+      verdict: "NOT_PROVEN",
       conditionHash: initial,
-      calls: [
-        { stage: "target", models: ["fixed-target"] },
-        { stage: "judge", models: ["fixed-judge"] },
-      ],
+      judgeModels: ["fixed-judge"],
+      targetModels: ["fixed-target"],
+      referenceDate: "2026-10-16",
     };
     for (const [file, content] of [
       [
@@ -41,25 +38,8 @@ test("actual grading prompt/schema and transitive checker changes invalidate com
       const current = verifierIdentity(root, root);
       assert.notEqual(current, prior);
       assert.equal(
-        compareRuns(before, { ...before, verdict: "PASS", conditionHash: current }),
-        "INCONCLUSIVE",
-      );
-      const saved = {
-        verdict: "NOT_PROVEN",
-        conditionHash: initial,
-        models: ["fixed-judge"],
-        targetModels: ["fixed-target"],
-        referenceDate: before.referenceDate,
-        pluginHash: "before",
-      };
-      assert.equal(
-        compareDeepEval(saved, {
-          ...saved,
-          verdict: "PASS",
-          conditionHash: current,
-          pluginHash: "after",
-        }),
-        "INCONCLUSIVE",
+        pairComparability(saved, { ...saved, verdict: "PASS", conditionHash: current }),
+        "different-or-unknown-conditionHash",
       );
     }
   });

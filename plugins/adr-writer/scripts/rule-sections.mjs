@@ -105,7 +105,7 @@ export const SECTION_SETS = Object.freeze({
   reviewer: [
     "concepts.md#The abstraction ladder::own",
     "concepts.md#Named applications of the same test",
-    "concepts.md#The ADR admission gate — decide whether an ADR should exist",
+    "authoring-rules.md#ADR admission gate — decide whether the decision belongs here",
     "concepts.md#What an ADR covers — the gray zone between business and code",
     "concepts.md#Dependencies run one way; references are written in neither direction",
     "concepts.md#Status::own",

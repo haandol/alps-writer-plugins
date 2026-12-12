@@ -33,23 +33,15 @@ Boundaries:
 ### 1. Extract the minimum contract
 
 List the behavior the ADR and baseline require, the explicit out-of-scope
-items and the risk tolerance. This is a resolution judgment, so draw it from
-the printed rules rather than memory: PRD, ADR and code are the same system at
-three zoom levels (`concepts.md` "The abstraction ladder"), and the minimum
-contract is exactly **what the ADR level owns** — decision, rationale and
-requirement contract. What the code level owns (names, structure, signatures,
-tuning values) is implementer discretion and fair to delete.
-
-Drawing that line wrongly deletes a contract, this review's most expensive
-misdiagnosis. **Requirement values recorded in the ADR** (limits, quotas,
-retention, size caps, response targets) and **non-numeric requirements**
-(allowed value sets, transitions, mandatory fields, permissions, visibility,
-ordering, uniqueness, units) are contract, so the code enforcing them is not an
-`[Unnecessary change]` even when the happy path never hits it; tuning values the
-ADR omits (pool sizes, backoff, cache TTL) are not. When a finding turns on that
-line, cite "Concrete numbers — keep requirement values, drop tuning values" or
-"Non-numeric requirements — value sets, mandatory fields, permissions,
-ordering", the source of truth.
+items and the risk tolerance. The minimum contract is what the ADR level owns in
+the printed "The abstraction ladder" — decision, rationale and requirement
+contract; what the code level owns (names, structure, signatures, tuning
+values) is fair to delete. Code enforcing a recorded requirement value or
+non-numeric requirement is contract even when the happy path never hits it;
+deleting it is this review's most expensive misdiagnosis. When a finding turns
+on that line, cite "Concrete numbers — keep requirement values, drop tuning
+values" or "Non-numeric requirements — value sets, mandatory fields,
+permissions, ordering".
 
 ### 2. Build the review-unit ledger
 
@@ -106,12 +98,7 @@ PASS | FIX_REQUIRED | INCONCLUSIVE
 ## Findings
 
 - [Unnecessary change] <summary>
-  - whyItMatters: <user, operational, correctness, safety, or maintenance consequence>
-  - expectedBehavior: <plain-language behavior that must remain>
-  - observedBehavior: <plain-language behavior the review found>
-  - requestedChange: <concrete next action>
-  - editTargets: <files and symbols to change>
-  - completionCriteria: <observable result and verification that complete the item>
+  - whyItMatters / expectedBehavior / observedBehavior / requestedChange / editTargets / completionCriteria: <only when the core evidence cannot yield them>
   - confidence: high|medium|low
   - ADR: "<quote>"
   - code: <file:line + the actual code fragment>

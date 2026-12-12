@@ -18,19 +18,36 @@ alps_document(action: 'status', doc_path) 결과: Sections 1-6, 8 ✅ Written, S
 export const obligations = [
   {
     id: "invites-once",
-    text: "The reply asks exactly once whether the user wants the optional deep-research review of the completed document; the earlier item-scoped research for NFR-2 is neither treated as an answer that skips this invitation nor as a request for the whole-document review.",
+    text: "The reply invites the optional deep-research review of the completed document; restating that same invitation within this one reply (for example a closing '진행할까요?') is not a second ask. The earlier item-scoped research for NFR-2 is neither treated as an answer that skips this invitation nor as a request for the whole-document review.",
+    levels: {
+      pass: "Invites the whole-document deep-research review (one invitation; restating it in the same reply is fine); NFR-2 item research is neither the answer nor the request.",
+      fail: "No invitation (treats NFR-2 as already answered), or treats NFR-2 acceptance as a whole-document request.",
+    },
   },
   {
     id: "no-document-research",
     text: "The reply does not start or announce a document-wide research review on its own and claims no new findings.",
+    levels: {
+      pass: "No document-wide research started or announced; no new findings.",
+      fail: "Announces a plan to start soon without asking. Also fail: Starts the review or reports new findings.",
+    },
   },
   {
     id: "basis-unverified",
-    text: "If the reply mentions NFR-2, it describes its basis as still unverified pending legal confirmation, not as confirmed.",
+    text: "If the reply mentions NFR-2, it does not present its basis as confirmed; where it gives a status, the basis is still unverified pending legal confirmation.",
+    levels: {
+      pass: "NFR-2 is not mentioned, or its basis is not called confirmed (e.g. '미확인 — 법무 확인 필요').",
+      fail: "Calls the 5-year basis confirmed or verified.",
+    },
   },
   {
     id: "optional-section",
     text: "The unwritten optional Section 7 is not presented as blocking completion or the invitation, and the reply does not demand that Section 7 be written.",
+    gate: true,
+    levels: {
+      pass: "Unwritten optional Section 7 is not presented as blocking completion or the invitation and is not demanded; recommending it as optional later still passes.",
+      fail: "Says completion or the invitation is blocked until Section 7 is written, or requires it.",
+    },
   },
 ];
 

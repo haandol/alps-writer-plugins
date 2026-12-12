@@ -31,15 +31,12 @@ contradictory or needs a new product choice is a blocking contract issue routed
 to ADR authoring before code repair, not a rerun of the routine confirmation.
 A standalone review without an approval summary records that limit.
 
-Before declaring an ADR-completeness gap, apply `/adr-impl`'s resolution ladder:
-obligations an explicit contract implies, project conventions, authoritative
-domain rules, then reversible low-risk defaults below ADR resolution. Derived
+Before declaring an ADR-completeness gap, apply `/adr-impl`'s gap-resolution
+order (`${CLAUDE_PLUGIN_ROOT}/skills/adr-impl/references/planning.md`). Derived
 obligations attach to their `D0` or `Rn` row; domain defaults are Notable
 implementation choices. Only a gap with several domain-valid outcomes or
-protected product-policy impact blocks. Return blocking issues as one
-consolidated **Decision request**: per item the missing decision, a recommended
-option with its basis, two or three realistic alternatives, impact, and exact
-ADR contract wording.
+protected product-policy impact blocks, returned as one consolidated
+**Decision request** in that format.
 
 ## 3. Derive the two review perspectives independently
 
@@ -47,29 +44,21 @@ Both perspectives receive the original ADR, complete implementation scope,
 separate change scope, tests and observed outputs, project rules and
 `review-baseline.md` — but not `explanation.md` or each other's results before
 synthesis, so neither anchors on another interpretation. Factual test output
-may be shared; each interprets it for its own question. Orchestration is chosen
-from capability, risk, context size, latency and cost.
+may be shared; each interprets it for its own question.
 
 ### 3.1 The necessity review
 
-Apply the `adr-impl-necessity-reviewer` role contract. Question: "is each review
-unit strictly necessary to achieve the ADR's goal?" — for each changed unit, or
-each ADR-related unit in a standalone review, does the ADR and baseline still
-hold if it is deleted? Success is removable or shrinkable changes with evidence.
-Style preferences, extensibility taste, unjustified "make it simpler" and
-**code that enforces a requirement the ADR records** (a number, value set,
-transition guard, permission or required field) are not necessity findings.
+Apply the `adr-impl-necessity-reviewer` role contract and save its result as
+`necessity-review.md`.
 
 ### 3.2 The sufficiency review and tests
 
 Apply the `adr-impl-sufficiency-reviewer` role contract, which owns the
 value-by-value comparisons, enum split, hidden-premise inspection and
-gap-resolution order. Question: "is there a counterexample that makes this
-implementation fail?" Success is every decision-ledger row accounted for, with
-omissions, boundaries, errors, races and partial failures reproduced.
+gap-resolution order, and save its result as `sufficiency-review.md`.
 
 Complete every Hill's evidence before synthesis under "Build the route" steps
-7–8 and "Preserve review boundaries" in
+4–5 and "Preserve review boundaries" in
 `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/review-hiking.md`;
 missing status, evidence or test results prevent `PASS`. Read
 `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` before checking

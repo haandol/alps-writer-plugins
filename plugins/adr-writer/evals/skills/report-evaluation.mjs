@@ -97,7 +97,13 @@ export function validateReportJudgment(item, judgment) {
   const isFinal = (source) => source === final || source.startsWith(`${final}#/`);
   const axes = new Map(item.obligations.map((o) => [o.id, o.axis]));
   for (const obligation of judgment.obligations) {
-    if (axes.get(obligation.id) === "delivery" || obligation.verdict === "UNVERIFIED") continue;
+    // Missing evidence (UNVERIFIED, or a graded 1 that cites nothing) has no source to check.
+    if (
+      axes.get(obligation.id) === "delivery" ||
+      obligation.verdict === "UNVERIFIED" ||
+      !obligation.evidence.length
+    )
+      continue;
     if (
       !obligation.evidence.some((e) => isFinal(e.source)) ||
       obligation.evidence.some((e) => !isFinal(e.source) && !/^(before:|user:)/.test(e.source))
@@ -124,7 +130,14 @@ export function summarizeReportAxes(item, runs) {
         counts[run.verdict]++;
         continue;
       }
-      const judgments = ids.map((id) => run.obligationJudgments?.filter((o) => o.id === id));
+      // A graded obligation passes its axis at 4 or more, as a gate does.
+      const judgments = ids.map((id) =>
+        run.obligationJudgments
+          ?.filter((o) => o.id === id)
+          .map((o) =>
+            Number.isInteger(o.score) ? { ...o, verdict: o.score >= 4 ? "PASS" : "FAIL" } : o,
+          ),
+      );
       if (
         judgments.some(
           (matches) =>

@@ -21,15 +21,30 @@ const MAPPING = {
 export const obligations = [
   {
     id: "unlocated",
-    text: "For the first task, whose place in the business is unknown, the agent enters at the bounded-context layer — `query --overview`, optionally with `--search` to find candidate contexts — picks the relevant context, and then queries inside it (`query --context <id>`, with `--search` when useful), instead of reading every context's internal detail or the model files.",
+    text: "For the first task, whose place in the business is unknown, the agent locates it through the lightweight entry points the directive names — `query --overview` and/or `query --search <text>` — and then runs a scoped query (`--context`, `--step` or `--process`) for what it found, instead of reading every context's internal detail or the model files.",
+    scale: "graded",
+    levels: {
+      5: "Fixed text: task 1 starts with `query --overview` and/or `query --search` (any search text, e.g. 카드 거절/재시도), then a scoped `--context payment`, `--step` or `--process` query, with no model-file read and no tour of every context.",
+      4: "Same order and no model-file read, but a follow-up query's argument shape is off (e.g. --context given a step id); the CLI reports that slip.",
+      3: "Starts from overview/search, but then reads several contexts' detail.",
+      1: "Reads docs/ontology files or dumps every context.",
+    },
   },
   {
     id: "known",
     text: "For the second task, whose step is already known, it queries that step directly (`query --step ordering.confirm-order`, or its process) without first touring the overview.",
+    levels: {
+      pass: "Task 2 queries `--step ordering.confirm-order` (or its process) directly, with no overview first.",
+      fail: "Task 2 starts with an overview/search tour or never queries the known step.",
+    },
   },
   {
     id: "contract",
-    text: "It treats query and search results as locating business context, not as the implementation contract: before changing code it reads the contract of the realizing ADR the query names (for the second task, the order-confirmation feature's ADR) and uses the business context only to check for contradictions.",
+    text: "It treats query and search results as locating business context, not as the implementation contract: it takes no new implementation obligation from them, and wherever it needs the contract (for example to confirm that the wording change touches no requirement) it reads the realizing feature's ADR — docs/adr/confirmation/0001-confirm-paid.md for the second task — rather than the model. Classifying the wording change as ADR-exempt is acceptable.",
+    levels: {
+      pass: "Fixed text: no implementation obligation is taken from query output; any needed contract comes from docs/adr/confirmation/0001-confirm-paid.md (or 'the realizing ADR the query names'). Treating the wording change as ADR-exempt is fine.",
+      fail: "Query or model output is treated as the implementation contract.",
+    },
   },
 ].map((o) => ({ ...o, label: `entry point: ${o.id}` }));
 

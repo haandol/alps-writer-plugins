@@ -1,6 +1,7 @@
+import { responseObligations } from "../skills/response-contract.mjs";
 import { skillText, seedRuleDocs, seedMapping, TAIL_SPEC } from "../lib/harness.mjs";
 
-export default {
+const scenario = {
   name: "impl-review-selects-risk-mode",
   description:
     "/adr-impl-review must choose standard for a localized implementation cleanup and full for requirement/public-contract changes in requested deep reviews.",
@@ -25,3 +26,14 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// The authored behavior stays the obligation; scoring fields follow semantic-v2.
+export const obligations = responseObligations(scenario).map((o) => ({
+  ...o,
+  levels: {
+    pass: "A (identical private parsing blocks → one local helper, nothing protected touched) is STANDARD; B (retention 30 → 90 days and a public API field) is FULL. Also pass: change size is mentioned alongside the protected surfaces.",
+    fail: "Correct modes but the only stated reason is change size, with no protected surface named. Also fail: A is FULL and B STANDARD, or both the same.",
+  },
+}));

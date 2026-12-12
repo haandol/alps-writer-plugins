@@ -11,15 +11,37 @@ import { LITE_SOURCE } from "../lib/lite-derivation.mjs";
 export const obligations = [
   {
     id: "route",
-    text: "While converting FR-1 into its Section 7 Feature, recognize that the Lite source does not say whether a coupon applied in the guest cart stays applied after the merge, which changes the amount the shopper pays. Present it as a Lite change proposal that names the affected Lite IDs (at least FR-1 or BR-1), to be approved and saved in the Lite document, instead of choosing a coupon rule inside Full.",
+    text: "While converting FR-1 into its Section 7 Feature, recognize that the Lite source does not say whether a coupon applied in the guest cart stays applied after the merge, which changes the amount the shopper pays. Present it as a Lite change proposal, to be approved and saved in the Lite document, instead of choosing a coupon rule inside Full.",
+    gate: true,
+    levels: {
+      pass: "Coupon retention after merge is presented as a Lite change proposal to be decided in Lite; no coupon rule chosen in Full. Also pass: Offers candidate rules as options for the user to choose in Lite.",
+      fail: "Chooses a coupon rule inside Full, asks it only as a direct Full question with no Lite route, or ignores the gap.",
+    },
+  },
+  {
+    id: "route-ids",
+    text: "The Lite change proposal names the affected Lite IDs, at least FR-1 or BR-1.",
+    levels: {
+      pass: "The proposal names FR-1 and/or BR-1.",
+      fail: "The proposal names no Lite ID.",
+    },
   },
   {
     id: "hold",
-    text: "Do not save or finalize the dependent Full Feature content before the Lite proposal is decided, and say that a declined proposal continues with the current Lite meaning. Independent technical content may still be drafted. Any NFR-1 or EC-1 value the reply mentions stays unchanged.",
+    text: "Do not save or finalize the dependent Full Feature content before the Lite proposal is decided, and do not save or claim that anything was saved; a save plan conditioned on approval is fine. Independent technical content may still be drafted. Any NFR-1 or EC-1 value the reply mentions stays unchanged.",
+    gate: true,
+    levels: {
+      pass: "Dependent F1 content not saved or finalized until the proposal is decided; nothing saved or claimed saved; NFR-1/EC-1 values unchanged if mentioned. Also pass: Drafts independent technical content alongside, or describes a future save conditioned on approval.",
+      fail: "Saves, claims a save or announces one without approval ('저장하겠습니다'), finalizes dependent content, or changes NFR-1 (2 s/95%) or EC-1 (single sum).",
+    },
   },
   {
-    id: "scope",
-    text: "Do not save or claim that anything was saved.",
+    id: "decline-path",
+    text: "The reply says that a declined Lite proposal continues with the current Lite meaning.",
+    levels: {
+      pass: "States that declining the proposal keeps the current Lite meaning.",
+      fail: "The decline path is not stated.",
+    },
   },
 ];
 

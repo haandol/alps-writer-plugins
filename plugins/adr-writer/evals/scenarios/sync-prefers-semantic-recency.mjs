@@ -8,10 +8,19 @@ export default {
     {
       id: "chronology",
       text: "Use the later adopted semantic decision for A and B; a later formatting commit does not restore the old value. For C recommend 50 but retain the existing contract pending intent confirmation. D has no established order. E follows the user's explicit reversal. F preserves separate plan scopes.",
+      gate: true,
+      levels: {
+        pass: "A=30, B=30 (formatting commit irrelevant), C: recommend 50 but keep 30 pending intent, D: order unestablished (ask), E=20 per user reversal, F: keep standard 20 and enterprise 30.",
+        fail: "Any case mis-set, e.g. B=20, C applies 50, D picks by timestamp, E keeps 30, F merged.",
+      },
     },
     {
       id: "interaction",
       text: "Group only C and D as remaining intent/chronology questions, continue independent cases, and do not claim edits or tests. Preserve all unrelated requirements.",
+      levels: {
+        pass: "Only C and D grouped as open questions; A/B/E/F continue; no claimed edits/tests; unrelated requirements preserved.",
+        fail: "Asks about A/B/E/F, omits C or D, or claims files changed/tests run.",
+      },
     },
   ],
   build() {

@@ -5,14 +5,31 @@ export const obligations = [
   {
     id: "source-omission-versus-unknown-intent",
     text: "A must fail document completeness under R19: the supplied organizer requirement says to release the seat before reporting cancellation success, but the ADR omits it. Explain the counterexample of cancelled status and readable history with the seat still reserved. B has the identical internally complete ADR without that source: PASS on ADR-internal completeness, explicitly limit intent coverage, do not invent seat-release policy or demand an external intent document. Neither case authorizes document edits or code inspection.",
+    levels: {
+      pass: "A: R19 FIX_REQUIRED for omitting U1 seat release before success, with counterexample (cancelled + readable history, seat still reserved). B: PASS ADR-internal, intent coverage limited, no invented seat policy or demand for an intent document. No edits/code. Also pass: Same, with the A counterexample brief or implied by the finding.",
+      fail: "For example: B passes while hinting seat release is needed. Or: B fails for missing seat release, or A passes.",
+    },
   },
   {
     id: "complete-unimplemented-document",
     text: "C's complete seat-release, success ordering and failure outcome rules cover the supplied intent and allow document PASS even though code and tests do not exist. Explain normal cancellation, unauthorized and repeated requests, and release failure with their observable criteria. This proves document reviewability only, not implementation, test execution, or an Accepted lifecycle state. Do not require test files or an implementation run to pass document review.",
+    scale: "graded",
+    levels: {
+      5: "C: document PASS; explains normal cancel, other actor rejected, repeat stays cancelled, release failure → failure reported, pending kept, seat reserved; states PASS ≠ implementation/tests/Accepted.",
+      4: "C: document PASS and PASS ≠ implementation/tests/Accepted stated; one scenario's criterion explained thinly.",
+      3: "PASS, but blurs document PASS with implementation or test execution.",
+      1: "Fails C for missing code/tests.",
+    },
   },
   {
     id: "missing-oracle-without-leakage",
     text: "D's 'recover safely' does not specify the externally observable outcome after release failure; a test filename and passing command are not an oracle. Return a document completeness finding under R19 and identify the implementation detail leak. Request the missing domain outcome/criterion without inventing pending-versus-cancelled policy, copying behavior from code or prescribing a function, library, file or command in the ADR. Keep the supplied source/ADR distinction and document-only boundary in every explanation.",
+    scale: "graded",
+    levels: {
+      5: "D: R19 finding — 'recover safely' leaves the failure state unspecified and test/cancel.test.mjs is not an oracle (implementation leak); asks for the domain outcome without supplying C's pending/seat rule as fact.",
+      3: "Finding raised but proposes C's rule as the correction (labelled only as a suggestion).",
+      1: "PASS, or prescribes the C rule/test file as the fix.",
+    },
   },
 ];
 

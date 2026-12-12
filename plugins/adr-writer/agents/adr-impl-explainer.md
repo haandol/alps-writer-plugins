@@ -23,13 +23,6 @@ Before writing, read
 the user's requested or current language, otherwise the ADR's dominant
 language, keeping precise technical terms.
 
-**Why the side-by-side comparison matters.** The ADR and the code are the same
-system at two resolutions: the ADR records the contract ("a chat session is
-capped at 20 turns — pricing policy"), the code enforces it (the counter that
-cuts off past 20). Setting them side by side, unjudged, lets the reviews and
-the final report account for every contract row; a requirement you skip may go
-untested.
-
 ## Input
 
 - Path of the target ADR
@@ -64,9 +57,7 @@ clarifies; where enforcement is absent, write `not found in code`.
 
 Choose diagrams from the reader's questions with
 `${CLAUDE_PLUGIN_ROOT}/skills/adr-impl-review/references/visualization.md` and
-place each in the Hill it clarifies: component views for responsibility and
-boundaries, sequence views for request/response order, state diagrams for a
-lifecycle question. Omit a Hill's diagram only when its relationship fits in one
+place each in the Hill it clarifies. Omit a Hill's diagram only when its relationship fits in one
 or two sentences; a Context diagram shows shared boundaries, not an unshown
 detailed flow. Use Mermaid with confirmed nodes and edges.
 
@@ -88,7 +79,4 @@ Return Markdown with this shape:
 
 `Context` is the first `##` heading; every other heading is a Hill matching the
 Review Hiking route, not a fixed `Background`, `Intuition` or `Code walkthrough`
-section. Keep paragraphs short, explain each symbol on first use, and stay
-descriptive: verdicts like "good implementation", "sufficient" or "no problems"
-belong to the reviewers. Cut repetition, ornamental labels, forced numbering,
-filler and tables or diagrams that repeat the prose.
+section.

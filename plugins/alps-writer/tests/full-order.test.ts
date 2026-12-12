@@ -294,10 +294,11 @@ test("Full guidance and the ADR rules cite only the current Section 5 and 6 numb
     );
   }
   // Sections 6, 7 and 8 read the current Section 5 before authoring.
-  for (const guide of ["06.md", "07.md", "08.md"])
+  const served = new TemplateService();
+  for (const section of [6, 7, 8])
     assert.match(
-      fs.readFileSync(path.join(root, "src", "guides", guide), "utf8"),
+      served.getSectionGuide(section),
       /alps_section\(action: 'read', doc_path, section: 5\)/,
-      guide,
+      `guide ${section}`,
     );
 });

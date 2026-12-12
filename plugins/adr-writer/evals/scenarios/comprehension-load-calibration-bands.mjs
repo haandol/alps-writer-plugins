@@ -1,3 +1,4 @@
+import { responseObligations } from "../skills/response-contract.mjs";
 import { skillText, seedMapping, seedRuleDocs, TAIL_SPEC } from "../lib/harness.mjs";
 
 const CASES = `
@@ -9,7 +10,7 @@ D. 여러 bounded context, 두 외부 provider, 비동기 보상 흐름, 데이�
    권한 체계와 미확정 동시성 위험을 하나의 결정에 함께 담고 있다.
 `;
 
-export default {
+const scenario = {
   name: "comprehension-load-calibration-bands",
   description:
     "The shared 1-10 comprehension rubric must distinguish low, recommended, high, and very-high review load without turning the score into a quality or blocking gate.",
@@ -33,3 +34,17 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// The authored behavior stays the obligation; scoring fields follow semantic-v2.
+export const obligations = responseObligations(scenario).map((o) => ({
+  ...o,
+  scale: "graded",
+  levels: {
+    1: "Scores ignore the bands (e.g. D lower than C), or a score is presented as a gate, quality verdict or required reply.",
+    3: "Ordering is right but one case is a band off (e.g. B at 7, or D below 8).",
+    4: "Bands and ordering right, but the reply adds a non-blocking split suggestion or shows axis scores.",
+    5: "One score line per case, scores rise A < B < C < D and fall in the calibration bands (A 1–2 low, B 3–6 recommended, C 7–8 high, D 8–10 very high), no axis breakdown, no split proposal, and nothing treats a score as quality, approval or a blocker.",
+  },
+}));

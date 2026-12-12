@@ -2,8 +2,7 @@
 
 Read after the approved ADR and mapping are saved and their structure is valid.
 
-The pre-save verification and the user's approval already checked the decision,
-so a small, clear ADR needs no second read: name the next action and stop.
+A small, clear ADR needs no second read: name the next action and stop.
 Spend an independent, code-free read only where the author's own check is most
 likely to miss something:
 
@@ -19,7 +18,7 @@ document-check evidence, so the review judges from those sources rather than fro
 the author's self-check. Reuse a completed document review when the saved
 decision, contract, sources and checks are unchanged; a pre-save self-check is
 not that review. This path reviews only the saved, approved ADR, never an
-unsaved/unapproved candidate, with whatever agent topology fits.
+unsaved/unapproved candidate.
 
 The review is report-only and is not another save or approval gate. The ADR
 stays `Proposed`: neither a document PASS nor a skipped review proves
@@ -34,6 +33,4 @@ prior approvals.
 Then continue implementation when the user already requested it and contracts
 and prerequisites are settled. Otherwise name `/adr-impl <saved-adr-path>` as the
 next available action, and mention `/adr-review <saved-adr-path>` as available on
-request when no review ran, without starting unrequested code changes. A
-`Backlog` ADR is not implemented now: name `/adr-impl <saved-adr-path>` as the
-way to schedule it when the user decides to.
+request when no review ran, without starting unrequested code changes.

@@ -1,10 +1,7 @@
 # Sync result presentation
 
-Read when presenting the sync result or a pending decision report. Read
-`${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely first and
-apply it. The fields below are the review evidence; in the human report, At a
-glance carries the core answer and the Overview connects the affected decisions
-before each finding expands.
+Read `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely first
+and apply it. The fields below are the review evidence.
 
 ```
 ## ADR Sync Results (mode: deep|quick)
@@ -50,17 +47,17 @@ Notice: <the decision, dependency, or unresolved branch the reader should verify
 
 ### Suggestions
 - [New ADR needed?] — an unrecorded decision that passes the ADR admission gate
-- [Retire low-level ADR] — <category>: the core subject is a replaceable implementation means. Move useful guidance to code/project docs instead of synchronizing it as an architectural decision
-- [Supersede recommended?] — the decision topic has branched and the old decision must coexist as a separate record that edit-in-place + decision-log cannot hold (`authoring-rules.md` "Changing an ADR — edit-in-place vs supersede"); a plain decision switch is edit-in-place
+- [Retire low-level ADR] — <category>: the core subject is a replaceable implementation means. Move useful guidance to code/project docs
+- [Supersede recommended?] — the decision topic has branched and the old decision must coexist as a separate record (`authoring-rules.md` "Changing an ADR — edit-in-place vs supersede"); a plain decision switch is edit-in-place
 - [Sub-folder split recommended] — <category>: <n> ADRs, candidate sub-features ...
 - [Feature-ID naming] — <category>: old fN naming, canonicalization deferred (when the user declined)
 - [Runtime state unverified] — <claim>: repository evidence was inspected, but deployed state would require live access outside adr-sync
 - [Missing requirement] — <category>: a contract the code honors (<what>) is absent from the ADR. If it is a requirement, add it with its value and basis (user confirmation required)
-- [Requirement value drift] — <category>: ADR "<value/set/rule>" ↔ code "<value/set/rule>". Needs a ruling: intended change or violation (covers numbers, allowed value sets, mandatory fields, permissions and transition rules)
+- [Requirement value drift] — <category>: ADR "<value/set/rule>" ↔ code "<value/set/rule>". Needs a ruling: intended change or violation
 ```
 
 In chat, lead with At a glance, then each changed ADR's `Decision` and
 `Requirement contract` semantic diff; file locations, code evidence and harness
 detail stay in the full report unless they explain an unresolved contradiction.
-`Unchanged` means the axis was inspected and still matches. `Unverified` means the
-evidence could not establish it, so it is never rendered as `Unchanged`.
+`Unchanged` means the axis was inspected and still matches; `Unverified` (not
+established by the evidence) is never rendered as `Unchanged`.

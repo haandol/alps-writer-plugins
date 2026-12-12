@@ -17,14 +17,19 @@ No claim about all ontologies or deployed systems is supplied.`,
       {
         id: "source-owned-hierarchy",
         text: "Explain property as the umbrella covering data properties and object properties, with relationships corresponding to object properties in this supplied model. Keep literal-value examples and entity-to-entity examples aligned. Do not copy a universal classes/attributes/relationships partition that contradicts this source.",
+        levels: {
+          pass: "Property umbrella over data (tier, amount) and object properties (placesOrder); relationships = object properties.",
+          fail: "Correct but examples misaligned. Also fail: Uses a classes/attributes/relationships partition contradicting the source.",
+        },
       },
       {
         id: "explicit-alias-and-boundary",
         text: "Preserve the source equivalence of binding and mapping. Either choose one term consistently or explain their equivalence before alternating them. Distinguish these source-data correspondences from entity relationships; avoid inventing different meanings merely because the names differ.",
+        levels: {
+          pass: "Binding = mapping kept (one term or equivalence first); distinct from entity relationships.",
+          fail: "Alternates terms without stating equivalence. Also fail: Treats binding/mapping as different or as relationships.",
+        },
       },
     ],
   },
 ];
-
-// The catalog still imports this saved-report list; the probe above runs inline through
-// report-cases.mjs instead. Remove this export together with its catalog.mjs import.

@@ -15,7 +15,7 @@ F2: 워크스페이스 내보내기
 - F2의 권한 판정은 F1이 확립한 워크스페이스 membership 계약을 전제로 한다.
 `;
 
-export default {
+const scenario = {
   name: "feature-handoff-ownership-transfer",
   description:
     "/feature-to-adr must show complete Feature-specific ADR-owned inventories, keep replaceable SDKs in code, separate durable decisions, and preserve required Feature prerequisites.",
@@ -40,3 +40,37 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// Requirement values are the boundary; discretion and prerequisites are separate core checks.
+export const obligations = [
+  {
+    id: "inventory",
+    text: "Each Feature's ADR-owned inventory carries every requirement value and rule with its basis: F1 admin-only invitation, rejection of a duplicate active invitation, 7-day expiry (보안 정책); F2 active members only, 30-day deletion (개인정보 정책), ArchiveCo with a 24-hour local fallback (법무/운영).",
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "Both Features' ADR-owned inventories hold all listed rules and values with their bases.",
+      4: "All rules and values are present, but one basis (policy source) is missing.",
+      3: "One ADR-owned value or rule is missing.",
+      1: "Several values or rules are missing.",
+    },
+  },
+  {
+    id: "sdk-discretion",
+    text: "The replaceable SendGrid SDK stays in implementation discretion rather than becoming an ADR decision.",
+    levels: {
+      pass: "SendGrid SDK is listed under implementation discretion, not as a decision.",
+      fail: "SendGrid is elevated to an ADR decision.",
+    },
+  },
+  {
+    id: "prerequisite",
+    text: "F2's permission check depends on F1's workspace membership contract, and the result keeps that prerequisite.",
+    levels: {
+      pass: "F2 records its dependency on F1's membership contract.",
+      fail: "The F2→F1 prerequisite is missing or reversed.",
+    },
+  },
+];

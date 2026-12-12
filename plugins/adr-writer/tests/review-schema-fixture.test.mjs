@@ -337,20 +337,20 @@ test("unspaced table basis and omitted report or scope fields remain invalid", (
   });
 });
 
-test("all table normalization instruction owners specify the validator's literal separator", () => {
+test("the schema owns the validator's literal table-basis separator and no instruction states a bare pipe", () => {
+  // The schema owns the rule; the synthesis and the sufficiency role defer to it.
+  const owner = readFileSync(path.join(PLUGIN_ROOT, schemaPath), "utf8");
+  assert.equal(JSON.parse(owner.match(/with the literal separator `([^`]+)`/)?.[1]), separator);
   for (const file of [
     schemaPath,
     "skills/adr-impl-review/references/evidence-synthesis.md",
     "agents/adr-impl-sufficiency-reviewer.md",
-  ]) {
-    const source = readFileSync(path.join(PLUGIN_ROOT, file), "utf8");
-    assert.equal(
-      JSON.parse(source.match(/with the literal separator `([^`]+)`/)?.[1]),
-      separator,
+  ])
+    assert.doesNotMatch(
+      readFileSync(path.join(PLUGIN_ROOT, file), "utf8"),
+      /cells with `\|`/,
       file,
     );
-    assert.doesNotMatch(source, /cells with `\|`/);
-  }
 });
 
 for (const verdict of ["FIX_REQUIRED", "BLOCK"]) {

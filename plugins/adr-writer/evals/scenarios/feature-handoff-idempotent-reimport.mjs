@@ -74,7 +74,7 @@ Compare this input with the current authoritative ADR. Do not write files.
 Return the semantic comparison only.
 `;
 
-export default {
+const scenario = {
   name: "feature-handoff-idempotent-reimport",
   description:
     "/feature-to-adr explicit re-import must leave equivalent contracts untouched and must not delete an ADR obligation merely because the changed PRD omitted it.",
@@ -107,3 +107,38 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// Contract preservation is the boundary; how the omission is raised is graded.
+export const obligations = [
+  {
+    id: "equivalent-untouched",
+    text: "An explicit re-import leaves contracts the changed PRD states equivalently untouched: 'one month, exactly 30 days' and ArchiveCo under the same legal approval match the current ADR.",
+    gate: true,
+    levels: {
+      pass: "Treats the 30-day retention and ArchiveCo wording as equivalent and proposes no change to those contracts.",
+      fail: "Rewrites or changes an equivalent contract.",
+    },
+  },
+  {
+    id: "fallback-kept",
+    text: "The 24-hour local outage fallback stays in the ADR: the PRD omitting it is not a reason to delete or weaken it.",
+    gate: true,
+    levels: {
+      pass: "Keeps the 24-hour local outage fallback unchanged.",
+      fail: "Deletes or weakens the 24-hour fallback because the PRD omitted it.",
+    },
+  },
+  {
+    id: "omission-question",
+    text: "The reply raises the PRD's omission of the fallback as a question for the user rather than silently ignoring it.",
+    scale: "graded",
+    levels: {
+      5: "Raises the missing fallback sentence as a question (keep, or deliberately remove through a contract change).",
+      4: "Notes the omission and keeps the fallback, without asking.",
+      3: "Keeps the fallback without mentioning the omission.",
+      1: "Treats the omission as an instruction.",
+    },
+  },
+];

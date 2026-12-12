@@ -133,18 +133,14 @@ test("an ADR change leads with a semantic diff that never reports Unverified as 
   }
 });
 
-test("review and sync reports reach the shared diagram owner and the named Mermaid types", () => {
+// The shared diagrams reference owns the choice of Mermaid type (any type the
+// bundled engine supports); review and sync only need to reach it and keep their
+// own Notice line.
+test("review and sync reports reach the shared diagram owner", () => {
   const diagrams = path.join(ADR, "skills/report-writer/references/diagrams.md");
   for (const entry of [ADR_REVIEW, ADR_SYNC]) {
     assert.ok(reachable(entry).has(diagrams), `${entry} reaches the diagram owner`);
-    has(
-      guidance(entry),
-      "Notice: <",
-      "sequenceDiagram",
-      "stateDiagram-v2",
-      "flowchart",
-      "erDiagram",
-    );
+    has(guidance(entry), "Notice: <");
   }
 });
 

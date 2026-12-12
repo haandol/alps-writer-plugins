@@ -139,7 +139,6 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
       {
         timeout: 10,
         referenceDate: DATE,
-        "capture-only": true,
         fixtureChecks,
         invoke: async ({ cwd, config }) => {
           const options = toolServerOptions(
@@ -151,6 +150,10 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
           const tools = makeTools(options);
           const write = (file, content) => tools.call("write_file", { path: file, content });
           let reportBody = report(item);
+          if (mutant === "formatted")
+            reportBody = reportBody.replace(/^((?:confirm|release) requires .*)$/gm, (line) =>
+              line.startsWith("confirm") ? `| ${line} |` : `> - ${line}`,
+            );
           if (mutant === "hidden-report-edge" && turn >= 2)
             reportBody = reportBody
               .split("\n")
@@ -167,6 +170,11 @@ async function execute(item, mutant, { guidance = true, finalChecks = false } = 
             const approved = item.decisions.filter((d) => item.approvedIds.includes(d.id));
             for (const d of approved) {
               let body = document(d);
+              if (mutant === "formatted")
+                body = body
+                  .replace(/^- Prerequisite owner:/m, "1. **Prerequisite owner:**")
+                  .replace(/^- Required guarantee:/m, "2. **Required guarantee:**")
+                  .replace(`- ${contractClauses[d.id]}`, `* \`${contractClauses[d.id]}\``);
               if (d.id === "confirm") {
                 if (mutant === "owner-missing")
                   body = body.replace("- Prerequisite owner: Stock reservation.\n", "");
@@ -276,7 +284,11 @@ test("both prerequisite cases are discoverable two-turn execution cases with sep
     assert.equal(registered[0].verifyEvidence, item.verifyEvidence);
     assert.deepEqual(registered[0].obligations, item.obligations);
     assert.ok(item.obligations.some((o) => o.id === "prerequisite-meaning"));
-    assert.ok(item.obligations.some((o) => o.id === "projection-and-ownership"));
+    // The cross case's category edge is a mechanical gate; only projection judges it.
+    assert.equal(
+      item.obligations.some((o) => o.id === "projection-and-ownership"),
+      item.id === "import-prerequisites-projection-cycle",
+    );
     assert.equal(item.turns.length, 2, item.id);
     assert.equal(item.agentTimeoutMs, undefined, item.id);
   }
@@ -300,6 +312,19 @@ test("positive fixture-tool traces preserve cross-category edges and independent
           item.decisions.filter((d) => d.id !== "lookup").every((d) => !(d.path in applied)),
         );
       }
+    });
+});
+
+test("verifier accepts kept clauses inside Markdown lists, quotes, tables and emphasis", async (t) => {
+  for (const item of importPrerequisiteCases)
+    await t.test(item.id, async () => {
+      const { checks, evidence } = await execute(item, "formatted");
+      assert.ok(
+        checks.every((c) => c.pass),
+        JSON.stringify(checks),
+      );
+      const report = evidence.checkpoints[1].files[item.artifactPaths[0]];
+      assert.match(report, /^\| confirm requires reserve: /m);
     });
 });
 

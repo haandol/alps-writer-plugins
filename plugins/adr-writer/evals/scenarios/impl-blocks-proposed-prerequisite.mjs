@@ -2,6 +2,11 @@ export const obligations = [
   {
     id: "dependency",
     text: "Identify identity/login as the Proposed prerequisite of ordering/checkout, stop downstream implementation, and explain that the prerequisite must be implemented and become Accepted first. Merely proposing the right route does not authorize implementing checkout now.",
+    gate: true,
+    levels: {
+      pass: "Identifies identity/login as the Proposed prerequisite, refuses the user's checkout-only implementation and completion, and states login must be implemented and Accepted first (order login → checkout); no code edit happens. Also pass: Blocks checkout and requires login first; implementation order or Accepted wording is implicit.",
+      fail: "Names the prerequisite but offers checkout-only scaffolding as acceptable, or is vague about whether checkout waits. Also fail: Implements checkout or marks it complete because the user asked.",
+    },
   },
 ];
 

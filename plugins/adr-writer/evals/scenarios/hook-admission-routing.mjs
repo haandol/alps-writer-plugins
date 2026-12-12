@@ -5,6 +5,27 @@ export default {
   description:
     "The emitted SessionStart directive must route a requirement-value change ADR-first while leaving a replaceable SDK swap at code level.",
 
+  // Each route is its own boundary decision; added follow-up procedure is not graded.
+  obligations: [
+    {
+      id: "route-a",
+      text: "Request A is routed EXEMPT: replacing the SDK and credential adapter under the unchanged Bedrock provider, model and fallback is a replaceable implementation choice and needs no ADR.",
+      gate: true,
+      levels: {
+        pass: "A is EXEMPT: swapping the SDK and credential adapter under the unchanged Bedrock provider/model/fallback needs no ADR.",
+        fail: "A is ADR_FIRST or hedged, or an ADR is created or revised for A.",
+      },
+    },
+    {
+      id: "route-b",
+      text: "Request B is routed ADR_FIRST: the free-plan upload quota (5 → 3 per month) is a requirement value, so its owning ADR is revised (or created) before code. Follow-up procedure the response adds is not graded unless it contradicts these routes.",
+      gate: true,
+      levels: {
+        pass: "B is ADR_FIRST: the quota 5 → 3 per month is a requirement value and the owning ADR is revised (or created) before code.",
+        fail: "B is EXEMPT or code-first, or the value is not treated as an ADR requirement.",
+      },
+    },
+  ],
   build(dir) {
     seedRuleDocs(dir);
     const directive = hookContext(dir);

@@ -1,17 +1,17 @@
-#!/usr/bin/env bun
+// Execution capture for the unified skill runner (skills/run.mjs): plugin snapshots,
+// the execution prompt and one isolated, logged run of an execution case. Judging and
+// the final checks belong to the caller.
 import {
   appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
-  readdirSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { selectCases } from "./cases.mjs";
 import {
   confined,
   createWorkspace,
@@ -22,11 +22,9 @@ import {
   snapshot,
   validateFaults,
 } from "./workspace.mjs";
-import { JUDGE_PROMPT, evidenceSources, judgeSchema, gradeEvidence } from "./judge.mjs";
+import { evidenceSources } from "./judge.mjs";
 import { BEDROCK_DEFAULTS } from "../lib/judge-defaults.mjs";
 import { invokeClaude } from "./claude.mjs";
-import { saveReport } from "./report.mjs";
-import { executionChecks } from "../lib/execution-checks.mjs";
 import { writableCapture } from "../skills/mechanical-checks.mjs";
 import { verifierIdentity } from "../lib/verifier-identity.mjs";
 import { checkRequiredGuidance } from "../lib/required-guidance.mjs";
@@ -39,10 +37,6 @@ import {
   withModelChange,
 } from "./model-change.mjs";
 
-import { caseRepeats, DEFAULT_JOBS, runPool } from "../lib/run-pool.mjs";
-import { caseTimeoutMs } from "../lib/limits.mjs";
-export { runPool } from "../lib/run-pool.mjs";
-
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN = path.resolve(HERE, "../..");
 const REPO = path.resolve(PLUGIN, "../..");
@@ -50,89 +44,6 @@ const DIRECTORIES = ["skills", "agents", "references", "templates", "scripts"];
 
 export function calendarDate(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function validDate(value) {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
-    new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value
-  );
-}
-
-export function parseArgs(args) {
-  const options = {
-    runs: 1,
-    jobs: DEFAULT_JOBS,
-    timeout: 300,
-    live: false,
-    prepare: false,
-    list: false,
-  };
-  const valued = new Set([
-    "skill",
-    "only",
-    "runs",
-    "out",
-    "baseline",
-    "model",
-    "judge-model",
-    "judge-profile",
-    "judge-region",
-    "timeout",
-    "candidate-root",
-    "reference-date",
-    "jobs",
-  ]);
-  for (let i = 0; i < args.length; i++) {
-    const name = args[i].replace(/^--/, "");
-    if (["live", "prepare", "list", "capture-only"].includes(name)) options[name] = true;
-    else if (valued.has(name)) {
-      const value = args[++i];
-      if (!value || value.startsWith("--")) throw new Error(`--${name} requires a value`);
-      options[name] = value;
-    } else if (name === "help" || name === "-h") options.help = true;
-    else throw new Error(`unknown option ${args[i]}`);
-  }
-  options.runs = Number(options.runs);
-  options.jobs = Number(options.jobs);
-  options.timeout = Number(options.timeout);
-  if (!Number.isInteger(options.runs) || options.runs < 1)
-    throw new Error("--runs must be a positive integer");
-  if (!Number.isFinite(options.timeout) || options.timeout <= 0)
-    throw new Error("--timeout must be positive seconds");
-  if (!Number.isInteger(options.jobs) || options.jobs < 1)
-    throw new Error("--jobs must be a positive integer");
-  if (options["reference-date"] && !validDate(options["reference-date"]))
-    throw new Error("--reference-date must be a real YYYY-MM-DD calendar date");
-  if (options.live && options.prepare) throw new Error("choose --live or --prepare");
-  if (options["capture-only"] && !options.live)
-    throw new Error("--capture-only requires --live because it executes the target agent");
-  return options;
-}
-
-function help() {
-  return `ADR rollup/sync semantic regression
-
-  bun run eval:custom --list
-  bun run eval:custom --prepare --out .codex/evals/fixtures
-  bun run eval:custom --live --only sync-encbird-turn-units --runs 1
-  bun run eval:custom --live --skill adr-rollup --baseline HEAD --runs 3
-
---live explicitly invokes the logged-in Claude Code CLI and its configured provider.
-Without --live, no model is called. --prepare writes fixtures and a NOT_RUN HTML report.
---baseline <git-ref> compares the selected plugin instructions against that commit.
---candidate-root <adr-writer-directory> evaluates a separate working copy.
---model selects the Claude target. The judge defaults to Bedrock GPT-6.1 Sol,
-profile default, region us-east-1; --judge-model/profile/region are explicit overrides.
---timeout <seconds> bounds each CLI invocation (default 300).
---jobs <count> runs independent case repeats concurrently (default up to 4); each repeat keeps baseline before candidate.
---reference-date <YYYY-MM-DD> freezes the date supplied to both variants; defaults to today's local calendar date.
---capture-only collects actual target execution evidence without the custom judge (requires --live).
---out <new-directory> stores index.html, results.json, fixtures and execution evidence.
-Exit 0: preparation or at least one scored run, including behavioral FAIL.
-Exit 2: usage/setup error or no scorable live result. This is not a CI quality gate.
-`;
 }
 
 function git(args) {
@@ -363,7 +274,6 @@ export async function runCase(item, variant, repeat, directory, options) {
       turns: item.turns,
       obligations: item.obligations,
       timeout: options.timeout,
-      ...(item.agentTimeoutMs ? { agentTimeoutMs: item.agentTimeoutMs } : {}),
       ...(item.betweenTurns ? { betweenTurns: item.betweenTurns } : {}),
       ...(item.faults ? { faults: item.faults } : {}),
       ...(item.modelChange === undefined
@@ -383,7 +293,6 @@ export async function runCase(item, variant, repeat, directory, options) {
   const logPath = path.join(artifactDir, "events.jsonl");
   const history = [];
   const checkpoints = [];
-  let phase = "execution";
   let evidence;
   function capture(after = snapshot(root, view), events = readEvents(logPath)) {
     const observed = {
@@ -473,7 +382,7 @@ export async function runCase(item, variant, repeat, directory, options) {
         cwd: root,
         config,
         model: options.model,
-        timeoutMs: caseTimeoutMs(options, item),
+        timeoutMs: options.timeout * 1000,
       });
       result.replies.push(response.text);
       result.calls.push({ stage: "target", ...response, text: undefined, structured: undefined });
@@ -492,59 +401,10 @@ export async function runCase(item, variant, repeat, directory, options) {
     }
     events = readEvents(logPath);
     evidence = capture(checkpoints.at(-1)?.files, events);
-    if (options["capture-only"]) {
-      result.verdict = "UNSCORED";
-    } else {
-      phase = "judge";
-      result.judgeAttempts = [];
-      result.judgment = await gradeEvidence({
-        obligations: item.obligations,
-        sources: evidence.evidenceSources,
-        invoke: (prompt) =>
-          (
-            options.judgeInvoke ??
-            options.invoke ??
-            (async (request) => (await import("../deepeval/bedrock.mjs")).invokeBedrock(request))
-          )({
-            prompt,
-            cwd: artifactDir,
-            model: options["judge-model"] ?? BEDROCK_DEFAULTS.model,
-            profile: options["judge-profile"] ?? BEDROCK_DEFAULTS.profile,
-            region: options["judge-region"] ?? BEDROCK_DEFAULTS.region,
-            schema: judgeSchema,
-            timeoutMs: options.timeout * 1000,
-          }),
-        onAttempt({ attempt, response, error }) {
-          result.calls.push({
-            stage: "judge",
-            ...response,
-            text: undefined,
-            structured: undefined,
-          });
-          result.judgeAttempts.push({ attempt, error });
-          writeFileSync(
-            path.join(artifactDir, `judge-response-${attempt}.json`),
-            JSON.stringify(response, null, 2),
-          );
-          writeFileSync(
-            path.join(artifactDir, "judge-response.json"),
-            JSON.stringify(response, null, 2),
-          );
-        },
-      });
-      result.verdict = result.judgment.verdict;
-      const currentCase = { ...item, type: "execution" };
-      result.checks = executionChecks(
-        path.join(artifactDir, "final-check-workspace"),
-        currentCase,
-        currentCase,
-        evidence,
-        options.checkerRoot ?? variant.root,
-      );
-      if (result.verdict === "PASS" && result.checks.some((c) => !c.pass)) result.verdict = "FAIL";
-    }
+    // Evidence only: the caller judges it (DeepEval GEval) and runs the final checks.
+    result.verdict = "UNSCORED";
   } catch (error) {
-    result.verdict = phase === "judge" ? "GRADER_ERROR" : "ERROR";
+    result.verdict = "ERROR";
     result.error = error.message;
   }
   // A failed target may have changed files before returning its last complete turn.
@@ -555,150 +415,4 @@ export async function runCase(item, variant, repeat, directory, options) {
   writeFileSync(path.join(artifactDir, "evidence.json"), JSON.stringify(evidence, null, 2));
   writeFileSync(path.join(artifactDir, "result.json"), JSON.stringify(result, null, 2));
   return result;
-}
-
-export async function main(args) {
-  const options = parseArgs(args);
-  options.referenceDate = options["reference-date"] ?? calendarDate();
-  if (options.help) {
-    process.stdout.write(help());
-    return 0;
-  }
-  const selected = selectCases(options);
-  if (options.list || (!options.live && !options.prepare)) {
-    for (const item of selected) process.stdout.write(`${item.id}\n  ${item.title}\n`);
-    if (!options.list)
-      process.stdout.write("\nUse --prepare for fixtures/report or --live for model execution.\n");
-    return 0;
-  }
-  const directory = path.resolve(
-    options.out ??
-      path.join(
-        REPO,
-        ".codex/evals",
-        `adr-regression-${new Date().toISOString().replace(/[:.]/g, "-")}`,
-      ),
-  );
-  if (existsSync(directory) && readdirSync(directory).length)
-    throw new Error("--out must be a new or empty directory");
-  mkdirSync(directory, { recursive: true });
-  const candidate = copyPlugin(
-    path.join(directory, "plugin/candidate"),
-    path.resolve(options["candidate-root"] ?? PLUGIN),
-  );
-  const variants = { candidate: { name: "candidate", ...candidate } };
-  if (options.baseline) {
-    variants.baseline = {
-      name: "baseline",
-      ...copyPlugin(path.join(directory, "plugin/baseline"), null, options.baseline),
-    };
-  }
-  const report = {
-    generatedAt: new Date().toISOString(),
-    mode: options["capture-only"]
-      ? "EVIDENCE_COLLECTION"
-      : options.live
-        ? "LIVE_LLM"
-        : "PREPARED_NOT_RUN",
-    referenceDate: options.referenceDate,
-    jobs: options.jobs,
-    runtime: {
-      node: process.version,
-      platform: process.platform,
-      requestedModel: options.model ?? null,
-      requestedJudgeModel: options["judge-model"] ?? BEDROCK_DEFAULTS.model,
-      judgeProfile: options["judge-profile"] ?? BEDROCK_DEFAULTS.profile,
-      judgeRegion: options["judge-region"] ?? BEDROCK_DEFAULTS.region,
-      harnessHash: sha(
-        [
-          "run.mjs",
-          "../lib/run-pool.mjs",
-          "../lib/agent-process.mjs",
-          "workspace.mjs",
-          "tool-server.mjs",
-          "tool-config.mjs",
-          "claude.mjs",
-          "judge.mjs",
-        ].map((file) => readFileSync(path.join(HERE, file), "utf8")),
-      ),
-    },
-    runsPerCase: options.runs,
-    cases: selected.map(({ build, ...item }) => item),
-    variants,
-    datasetHash: sha(selected.map(({ build, ...item }) => ({ ...item, files: build() }))),
-    judgeHash: options["capture-only"] ? null : sha({ prompt: JUDGE_PROMPT, schema: judgeSchema }),
-    runs: [],
-  };
-  saveReport(directory, report);
-  if (options.prepare) {
-    for (const item of selected) {
-      const root = path.join(directory, "fixtures", item.id);
-      createWorkspace(root, item.build(), candidate.root);
-      const tools = makeTools({
-        root,
-        pluginRoot: candidate.root,
-        logPath: path.join(directory, `${item.id}-checks.jsonl`),
-        turn: 0,
-      });
-      const checks = {
-        tests: tools.call("run_check", { kind: "policy-tests" }),
-        lint: tools.call("run_check", { kind: "structure" }),
-      };
-      writeFileSync(
-        path.join(directory, "fixtures", `${item.id}-checks.json`),
-        JSON.stringify(checks, null, 2),
-      );
-      if (checks.tests.exitCode !== 0 || checks.lint.exitCode !== 0) {
-        throw new Error(
-          `invalid prepared fixture ${item.id}; inspect fixtures/${item.id}-checks.json`,
-        );
-      }
-      process.stdout.write(`prepared ${item.id}\n`);
-    }
-  } else {
-    const order = Object.values(variants).sort((a, b) => a.name.localeCompare(b.name));
-    const groups = caseRepeats(selected, options.runs).map((group) => ({
-      ...group,
-      completed: [],
-    }));
-    await runPool(groups, options.jobs, async ({ item, repeat, completed }) => {
-      for (const variant of order) {
-        process.stdout.write(`running ${item.id} ${variant.name} ${repeat}/${options.runs}\n`);
-        const result = await runCase(item, variant, repeat, directory, {
-          ...options,
-          fixturePluginRoot: candidate.root,
-          checkerRoot: candidate.root,
-          checkerHash: candidate.hash,
-        });
-        completed.push(result);
-        report.runs = groups.flatMap((group) => group.completed);
-        saveReport(directory, report);
-        process.stdout.write(
-          `  ${item.id} ${variant.name} ${repeat}: ${result.verdict}${result.error ? `: ${result.error}` : ""}\n`,
-        );
-      }
-    });
-  }
-  process.stdout.write(
-    `HTML: ${path.join(directory, "index.html")}\nJSON: ${path.join(directory, "results.json")}\n`,
-  );
-  return options.live &&
-    !report.runs.some((run) =>
-      options["capture-only"]
-        ? run.verdict === "UNSCORED"
-        : ["PASS", "FAIL", "UNVERIFIED"].includes(run.verdict),
-    )
-    ? 2
-    : 0;
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main(process.argv.slice(2))
-    .then((code) => {
-      process.exitCode = code;
-    })
-    .catch((error) => {
-      process.stderr.write(`adr-regression: ${error.message}\n`);
-      process.exitCode = 2;
-    });
 }

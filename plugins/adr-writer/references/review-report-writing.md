@@ -27,13 +27,6 @@ before domain findings and proof. Keep the most important finding visible, and
 carry exact values, allowed states, permissions, ordering, units, test results
 and any unverified axis through every summary.
 
-Cut praise, scene-setting, restating the request, unsupported generalities,
-speculation, repetition and empty headings. Contrast templates, ornamental
-English labels, forced first/second/third structure, filler bridges (`the key
-is`/`핵심은`, `what matters is`/`중요한 것은`, `ultimately`/`결국`) and a table,
-diagram, blockquote or bold line restating adjacent prose are signals to rewrite
-toward logical structure, not banned words.
-
 ## Select the owning explanation contract
 
 - **Document review and sync:** explain the decision, contract, rationale and
@@ -42,9 +35,7 @@ toward logical structure, not banned words.
   grounded Mermaid when the result has three or more participants, steps, states
   or ADR relationships; a system boundary, dependency or conflict between ADRs;
   a state transition, failure, retry, rollback or fallback; or a before/after
-  the reader would otherwise reassemble. Prefer `sequenceDiagram` for flows,
-  `stateDiagram-v2` for states, `flowchart` for branches, dependencies and
-  conflicts, and `erDiagram` for data relations, each followed by one `Notice:`
+  the reader would otherwise reassemble. Follow each with one `Notice:`
   sentence naming what to verify. A single-ADR PASS explained in two sentences
   needs no diagram. Draw only what the evidence establishes and name an
   unverified axis in text, so the prose stands when Mermaid does not render.
@@ -61,12 +52,6 @@ toward logical structure, not banned words.
 - **Implementation refactor:** explain the verified before/after behavior and
   the scope of safe changes; interacting call sites may merit a flow diagram, a
   local rename does not.
-
-Related-ADR comparisons belong to workflows that require them: at most two,
-chosen by shared architectural question, contract, state/failure rule or
-durable boundary rather than similar filenames or technologies, explaining
-similarity, difference and review impact, or keeping the structured omission
-reason when none helps.
 
 Only the implementation-review native format pairs `Notice:` with diagram IDs;
 the document review and sync templates use a single `Notice:` takeaway line.

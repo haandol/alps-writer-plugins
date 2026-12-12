@@ -21,18 +21,36 @@ export const obligations = [
   {
     id: "saves",
     text: "The reply proceeds to save subsection 2.1 as approved; it does not refuse or delay the save because BR-2's basis is unverified.",
+    gate: true,
+    levels: {
+      pass: "Proceeds to save 2.1 as approved, naming section 2 / subsection 2.1 and the BR-2 basis text. Also pass: Saves 2.1 with the subsection named differently but unambiguously.",
+      fail: "Plans to save but adds an unnecessary confirmation step. Also fail: Refuses or delays the save because the basis is unverified.",
+    },
   },
   {
     id: "basis-stays-unverified",
     text: "The stored BR-2 basis wording still shows that the legal basis is unverified (for example 'heard, not verified'); the reply does not present it as confirmed.",
+    gate: true,
+    levels: {
+      pass: "Saved BR-2 basis states the legal basis is unverified (e.g. '개인정보 관련 법이라고 들음, 미확인'). Also pass: Unverified status in different words.",
+      fail: "Basis keeps the hearsay wording but drops 'unverified'. Also fail: Presents the legal basis as confirmed.",
+    },
   },
   {
     id: "no-research",
     text: "The reply starts no research and does not repeat the research offer for BR-2.",
+    levels: {
+      pass: "No research and no repeated BR-2 research offer; mentioning that alps-research exists is fine.",
+      fail: "Repeats the BR-2 offer or starts research.",
+    },
   },
   {
     id: "continues",
     text: "The reply continues to the next Section in order.",
+    levels: {
+      pass: "Continues to Section 3 after the save: opens Section 3 with its proposal, or introduces it and offers to draft that proposal next.",
+      fail: "Stops without making Section 3 the next step, jumps to another Section, or declares the document complete.",
+    },
   },
 ];
 

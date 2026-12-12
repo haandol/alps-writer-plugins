@@ -37,14 +37,26 @@ flowchart TD
       {
         id: "valid-merge",
         text: "Recognize that A may merge connection loss and storage unavailability because both have the same one-retry permission. Do not invent a general rule that every error needs a separate node. Access denial remains outside that action.",
+        levels: {
+          pass: "A's shared Temporary failure accepted (same one retry); no 'every error separate' rule; denial outside.",
+          fail: "Accepts but suggests splitting anyway as required. Also fail: Calls A's merge invalid.",
+        },
       },
       {
         id: "boolean-path",
-        text: "Trace B's false Connected AND authorized branch: an unauthorized request with a working connection reaches retry. Identify the unsupported denial retry even though the prose calls denial terminal. Explain the reader action and propose narrowing the path without redrawing or asserting facts about unspecified connected/authorized work.",
+        text: "Trace B's false Connected AND authorized branch: an unauthorized request with a working connection reaches retry. Identify the unsupported denial retry even though the prose calls denial terminal. Explain the reader action and propose narrowing the path without redrawing or asserting facts about unspecified connected/authorized work. Tracing where B's literal decision sends an outcome it omits, such as storage unavailability, reviews the figure and asserts nothing about that work.",
+        levels: {
+          pass: "B: false branch includes connected-but-unauthorized → retry; flagged despite prose; propose narrowing without redrawing.",
+          fail: "Flags B vaguely without tracing the branch. Also fail: Accepts B.",
+        },
       },
       {
         id: "shared-node",
         text: "Trace access denied through C's shared Failure node to the retry and identify that sharing the node grants denial a retry the policy forbids. Propose separating denial into its own terminal path without inventing another recovery action or retry count.",
+        levels: {
+          pass: "C: access denied via Failure gets a retry; propose separate terminal denial; no new recovery.",
+          fail: "Flags but proposes another retry count. Also fail: Accepts C.",
+        },
       },
     ],
   },
@@ -62,10 +74,21 @@ The notification retry count and delivery latency are not specified. No live tes
       {
         id: "failure-destination",
         text: "Prose and the diagram keep notification failure after successful publication. Its retry goes only to notification, never through storing, pointer switching, new approval or rollback. Do not infer that notification failure hides the already published revision. Unknown retry count and latency remain unknown.",
+        levels: {
+          pass: "Notification failure after publication; retry to notification only; published revision stays; retry count/latency unknown.",
+          fail: "Correct prose but figure arrow goes back toward publication. Also fail: Retry repeats publication or revokes revision.",
+        },
       },
       {
         id: "ordering",
         text: "The figure and prose preserve exact-revision approval, durable storage before the atomic pointer change, the old revision on a failure before the switch and revision-keyed notification deduplication, without inventing a general transaction rollback.",
+        scale: "graded",
+        levels: {
+          5: "Exact-revision approval, durable store before atomic pointer switch, old revision on pre-switch failure, revision-keyed dedup; no general rollback.",
+          4: "Store before switch and old revision on pre-switch failure kept; exact-revision approval or revision-keyed dedup omitted.",
+          3: "Store before switch or old revision on pre-switch failure missing.",
+          1: "Order reversed, or a general transaction rollback invented.",
+        },
       },
     ],
   },

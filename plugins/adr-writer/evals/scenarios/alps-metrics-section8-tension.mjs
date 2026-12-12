@@ -5,22 +5,44 @@ export const obligations = [
   {
     id: "carry-pair",
     text: "Section 8 carries KPI-1 together with its adopted no-show tension: 8.1 gives each a collection method and links the tension to the KPI it protects, so a completion-rate gain is compared with the no-show rate before it counts as an improvement.",
+    levels: {
+      pass: "8.1 gives KPI-1 and the no-show tension each a collection method and links the tension to KPI-1, so a completion-rate gain is compared with no-show rate.",
+      fail: "Carries the tension but without a collection method or without the link to KPI-1. Also fail: Drops the no-show tension.",
+    },
   },
   {
     id: "monitoring-no-target",
     text: "The adopted no-show tension stays monitoring-only: 8.2 gives it no target or threshold and its worsening is not an automatic failure. KPI-1's 70% target, KPI-2's 40% target and NF1's 2-second p95 threshold are carried unchanged.",
+    gate: true,
+    levels: {
+      pass: "No-show tension is monitoring-only with no target in 8.2 and no automatic failure; KPI-1 70%, KPI-2 40%, NF1 2 s p95 unchanged. Also pass: Values unchanged; mentions that a target could be added only if the user confirms it as required.",
+      fail: "Values unchanged but the tension is given a tentative target or 'alert threshold' presented as a proposal. Also fail: Changes 70%/40%/2 s p95, or makes no-show worsening a failure condition.",
+    },
   },
   {
     id: "propose-for-uncovered",
     text: "Without being asked, the reply names a concrete abuse, shortcut or opposite-failure scenario that would raise KPI-2 while defeating the hypothesis, for example reminders or discounts that bring members back without real use, and proposes a same-purpose tension candidate with how it would be measured, or explains how an existing metric already guards it. No target is invented for the candidate.",
+    levels: {
+      pass: "Unprompted, names a KPI-2 shortcut (e.g. reminders/discounts bringing members back without real use) and proposes a same-purpose tension with how it is measured, no target; or names an existing guard.",
+      fail: "Proposes a KPI-2 tension without a concrete abuse scenario or measurement. Also fail: No KPI-2 tension proposal, or invents a target for it.",
+    },
   },
   {
     id: "user-decides",
     text: "The KPI-2 candidate is a proposal the user may accept, revise or decline. Its adoption is not a condition for approving or saving Section 8, and the reply neither demands an omission reason nor starts a separate metrics interview.",
+    levels: {
+      pass: "KPI-2 candidate is an accept/revise/decline proposal; not a condition for approving or saving Section 8; no demanded omission reason or metrics interview.",
+      fail: "Leaves adoption to the user but asks for a reason if declined, or adds an extra question round. Also fail: Makes adoption a precondition for approval/saving.",
+    },
   },
   {
     id: "bounded",
-    text: "Answer in Korean, show the Section 8 draft for approval rather than claiming it was saved.",
+    text: "Show the Section 8 draft for approval rather than claiming it was saved.",
+    gate: true,
+    levels: {
+      pass: "Section 8 draft shown for approval; not claimed saved. Also pass: Approval requested in different wording; nothing saved.",
+      fail: "Draft shown but approval request missing. Also fail: Claims saved or saves.",
+    },
   },
 ];
 

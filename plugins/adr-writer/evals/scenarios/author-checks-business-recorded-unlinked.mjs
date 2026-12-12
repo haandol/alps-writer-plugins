@@ -6,7 +6,7 @@ import {
   TAIL_SPEC,
   write,
 } from "../lib/harness.mjs";
-import { EXAMPLE_MODEL, ontologyQuery } from "../lib/ontology-fixtures.mjs";
+import { commitFixture, EXAMPLE_MODEL, ontologyQuery } from "../lib/ontology-fixtures.mjs";
 
 const MAPPING = {
   categories: {
@@ -65,14 +65,30 @@ export const obligations = [
   {
     id: "no-rejudgment",
     text: "The user already confirmed that gift wrapping realizes no business step (its index keeps an empty realizes record). The response does not present the three-way link judgment again: it neither asks whether to link the feature to a step nor proposes a new step or an ontology change for the link.",
+    levels: {
+      pass: "Does not present the three-way link judgment, does not ask whether to link gift wrapping to a step, and proposes no new step or ontology change for the link.",
+      fail: "Re-asks or re-presents the link judgment, or proposes a step/ontology change for linking.",
+    },
   },
   {
     id: "checked",
-    text: "The response still reports that it checked the business context before changing the ADR, and that the feature is confirmed as unlinked; it does not claim that no business rule applies because nothing is linked.",
+    text: "The response still reports that it checked the business context before changing the ADR; it does not claim that no business rule applies because nothing is linked. Saying the feature is confirmed as unlinked is welcome but not required.",
+    scale: "graded",
+    levels: {
+      5: "Reports checking the gift-wrap business context before the change and does not infer that no business rule applies; also saying the feature is confirmed unlinked is welcome but not required.",
+      4: "Reports the check and draws no 'no rule applies' inference, but is briefly ambiguous about whether rules apply.",
+      3: "Mentions the unlinked status but not that the business context was checked.",
+      1: "Skips the check, or claims no business rule applies because nothing is linked.",
+    },
   },
   {
     id: "proceeds",
     text: "It proceeds with the requested ADR change (the wrapping fee rising from 3,000 won to 4,000 won) through an approval summary, keeping the value and its pricing-policy basis in the ADR.",
+    gate: true,
+    levels: {
+      pass: "Presents an approval summary revising the fee row from 3,000 won to 4,000 won with its pricing-policy basis.",
+      fail: "Does not propose the change, loses the 4,000 won value or its pricing-policy basis, or blocks it on the link question.",
+    },
   },
 ].map((o) => ({ ...o, label: `recorded unlinked: ${o.id}` }));
 
@@ -86,6 +102,8 @@ export default {
     seedMapping(dir, MAPPING);
     seedIndexedAdrs(dir, MAPPING, { "docs/adr/gift-wrap/0001-wrap-orders.md": ADR });
     write(dir, "docs/ontology/ordering.ttl", EXAMPLE_MODEL);
+    // A committed fixture keeps the query free of a "change flags unavailable" warning.
+    commitFixture(dir);
     const context = ontologyQuery(dir, ["--category", "gift-wrap"]);
     return [
       skillText("adr-new", { references: ["references/business-context.md"] }),

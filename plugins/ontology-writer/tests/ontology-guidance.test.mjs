@@ -221,6 +221,8 @@ test("the session directive asks for the business context only when the index an
     assert.ok(ctx.includes(`bun "${QUERY_CLI}" query --step <id>`));
     // A change to model-owned meaning goes up to the model's approval first.
     assert.ok(ctx.includes("/ontology-edit"));
+    // Model content comes only through the query, never through reads or repository searches.
+    assert.ok(ctx.includes("keep file reads and text searches out of docs/ontology/"));
     assert.ok(ctx.length < DIRECTIVE_BUDGET, `directive too large: ${ctx.length}`);
     for (const content of ["Submit the order", "ordering", "Customer"])
       assert.ok(!ctx.includes(content), `no model or index content: ${content}`);

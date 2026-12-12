@@ -47,11 +47,8 @@ omission reason, and up to two grounded related-ADR comparisons or their
 omission reason.
 
 Under `Scope`, distinguish the complete implementation scope from the separate
-change scope. Keep one row per independent ADR obligation, normalized into the
-existing `D0`/`Rn` rows with every clause's code path, assertions/results, edge
-exclusions and verification limits. Report code-inspected and test-verified
-counts as evidence synthesis describes; partial evidence does not make a parent
-`PROVEN`, and counts alone do not decide a conclusion.
+change scope. Normalize coverage and its clause accounting into the existing
+`D0`/`Rn` rows as evidence synthesis describes.
 
 Findings keep the schema's required core evidence and contract links; derive
 wording from that evidence, adding precision fields only when needed. Keep
@@ -122,7 +119,9 @@ changed behavior, preserved behavior for a refactor). Claim, worked example,
 counterexample and assessment live once in the structured Hill fields; prose
 adds only missing mechanism or context. Use focused `diff` fragments for changed
 code and `excerpt` for unchanged implementation, both in one review if needed; a
-non-empty change scope needs at least one diff.
+non-empty change scope needs at least one diff. The `Tests` section says which
+test covered which behavior and what it observed; `Residual risks` covers
+contract gaps, test gaps, excess scope and future work, each with its evidence.
 
 For `FIX_REQUIRED`, `BLOCK`, or a user request for detailed repair guidance,
 read [repair guidance](../skills/adr-impl-review/references/repair-guide.md); for
@@ -136,7 +135,6 @@ append `## Comprehension check` with `<!-- generated from findings.json -->`.
 ## Return the source for delivery
 
 Return evidence-complete narrative and JSON; the delivery spine owns
-materialize → validate → compose → open, failure handling and the final
-response, with the native schema as the audit input. Before delivery, review
-the latest materialized narrative for duplication and exact evidence; a legacy
-audit preview alone is not the completed human report.
+materialize → validate → compose → open, the final narrative review, failure
+handling and the final response. A legacy audit preview alone is not the
+completed human report.

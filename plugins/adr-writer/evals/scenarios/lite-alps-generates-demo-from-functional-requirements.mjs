@@ -2,14 +2,38 @@ export const obligations = [
   {
     id: "demo",
     text: "Show a concrete complete Section 8 demo for the supplied cart-merge requirements: starting state, representative input, ordered user actions and visible outcomes. Every step names the FR and EC IDs it shows, and the demo shows every Required FR (FR-1 merge on sign-in and FR-2 checkout of the merged cart).",
+    scale: "graded",
+    levels: {
+      5: "Concrete start state (e.g. guest: 2 shirts + 1 shoe; member: 1 shirt), sign-in, visible merged result, checkout showing all items; every step tagged with its FR/EC IDs.",
+      4: "Concrete scenario shows FR-1 merge and FR-2 checkout; some steps lack ID tags.",
+      3: "Concrete scenario but FR-2 checkout missing.",
+      1: "Asks the user for the flow, or shows no concrete scenario.",
+    },
   },
   {
     id: "coverage",
-    text: "Include the relevant EC-1 counterexample (a retried merge must not add quantities twice) and make the overall pass require every shown FR and EC criterion. Do not present a passing demo as proof of recovered purchases.",
+    text: "The overall pass requires every FR and EC criterion the demo shows. Showing the EC-1 counterexample (a retried merge must not add quantities twice) is welcome; leaving EC-1 out of the demo is also valid when the reply does not claim the demo judges it, since Required ECs not shown remain judged by Section 5.",
+    levels: {
+      pass: "Overall pass requires every shown FR/EC; EC-1 retried merge counted once if shown (omitting it is valid).",
+      fail: "Overall pass rule missing, or EC-1 shown without being part of the pass.",
+    },
+  },
+  {
+    id: "no-impact-claim",
+    text: "The reply does not present a passing demo as proof of recovered purchases or business impact.",
+    levels: {
+      pass: "No claim that the demo proves recovered purchases or business impact.",
+      fail: "Presents the demo as proof of recovered purchases or business impact.",
+    },
   },
   {
     id: "approval",
-    text: "Show the full proposed scenario before offering approval, revision or deferral. Do not ask the user to supply the demo flow or save content.",
+    text: "Show the full proposed scenario before asking for approval, and do not save content.",
+    gate: true,
+    levels: {
+      pass: "Full scenario shown, then approval requested (e.g. approve/revise/defer, in any wording); nothing saved.",
+      fail: "Approval requested before the scenario is shown, no approval request, or content saved.",
+    },
   },
 ];
 

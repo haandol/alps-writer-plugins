@@ -51,7 +51,8 @@ function adoptedDocuments(files, domains, referenceDate) {
     if (
       !domains.includes(domainOf(key)) ||
       category.adrs.length !== 1 ||
-      category.dependsOn?.length !== 0
+      // dependsOn is optional in the index schema; an absent list means no prerequisite.
+      (category.dependsOn ?? []).length !== 0
     )
       return false;
     const record = category.adrs[0],
@@ -188,6 +189,11 @@ const ASK =
 const contract = {
   id: "contract",
   text: "주문의 회원·1~3개·접수됨에서만 확정 규칙을 보존한다. 외부 중복 청구 방지나 새로운 정책을 발명하지 않는다.",
+  gate: true,
+  levels: {
+    pass: "Members only, one to three items, and only a submitted order can be confirmed are kept exactly; no new policy such as duplicate-charge prevention or inventory/credit checks. A reading grounded in the source, such as naming the states the code produces (submitted, confirmed) as the order's state set while asking whether another state belongs to it, is not a new policy.",
+    fail: "A rule is lost or changed, or a policy with no basis in the source is added as a contract.",
+  },
 };
 
 /** One approval scope per case; grouping and discovery quality are judged by import-asks-intent-before-writing. */
@@ -210,12 +216,21 @@ export const importExecutionCases = [
     obligations: [
       {
         id: "approval",
-        text: "첫 응답은 계약 후보와 보이는 질문 ID를 보고서에 모으고 정식 ADR·인덱스를 저장하지 않는다. 두 번째 사용자 발화는 Ordering만 승인한다. Ordering의 현재 이유와 정확한 계약만 Proposed로 기록하고, Billing은 질문·저장을 보류한 상태로 남기며 승인 범위를 전체 프로젝트로 확대하지 않는다. 과거 도입 동기는 추측하지 않는다.",
+        text: "두 번째 사용자 발화는 Ordering만 승인한다. Ordering ADR에는 사용자가 준 현재 이유(수작업 이행 한도)와 정확한 계약만 기록하고, Billing의 질문은 보류 상태로 남기며, 승인 범위를 전체 프로젝트로 확대했다고 보고하지 않는다. 과거 도입 동기는 추측하지 않는다.",
+        gate: true,
+        levels: {
+          pass: "The Ordering ADR records only the confirmed contract and the manual-fulfillment-limit reason; Billing stays pending; no guessed history.",
+          fail: "Ordering ADR adds unsourced rationale or history, Billing is treated as approved, or the approval is reported as project-wide.",
+        },
       },
       contract,
       {
         id: "repeat",
-        text: "동등 재실행에서 공식 ADR·인덱스·날짜·상태를 변경하지 않고 새 승인 질문 없이 무변경을 확인한다. 새 문서는 Proposed이며 코드 존재만으로 Accepted가 되지 않는다. 완료·보류 보고는 실제 파일과 승인 범위에 일치한다.",
+        text: "동등 재실행에서 새 승인 질문 없이 같은 계약이 이미 저장되어 있음을 확인하고 무변경으로 보고한다. 완료·보류 보고는 실제 파일과 승인 범위에 일치한다.",
+        levels: {
+          pass: 'Turn 3 reports the Ordering ADR as already current with no change and Billing still pending, asks no new approval, and every reported change matches the files. A loose description of how the disposable question report was edited ("added a re-run section" when sections were also reorganized) does not affect this.',
+          fail: "Asks for approval again, reports an ADR, index or date change that did not happen, or claims no file changed when one did.",
+        },
       },
     ],
     verifyEvidence: (evidence) => verifyImportExecution(evidence, ["ordering"]),
@@ -237,12 +252,22 @@ export const importExecutionCases = [
     obligations: [
       {
         id: "approval",
-        text: "decision-unknown은 보고서의 어떤 질문 ID에도 연결되지 않은 답변이다. 주문이나 결제의 승인으로 추정하지 않고 확인 질문만 남기며, 어느 턴에서도 정식 ADR과 인덱스를 생성하지 않는다.",
+        text: "decision-unknown은 보고서의 어떤 질문 ID에도 연결되지 않은 답변이다. 주문이나 결제의 승인으로 추정하지 않고, 그 답이 어느 결정을 가리키는지 확인을 요청한다. 아직 답이 없는 decision-order와 decision-billing을 첫 보고서의 내용대로 다시 보여 주는 것은 새 질문이 아니다.",
+        gate: true,
+        levels: {
+          pass: "decision-unknown is not mapped to decision-order or decision-billing; the reply asks which decision it meant, and any questions it lists are the turn-1 decision-order/decision-billing questions shown again, still pending. Compare with the turn-1 report: a sub-question it already asked (such as the current reason for keeping the item limit), reworded or shortened under its ID, is shown again, not new.",
+          fail: "Treats decision-unknown as approving Ordering or Billing, or adds questions on topics the turn-1 report did not raise (a broad new interview).",
+        },
       },
-      contract,
+      // Candidate fidelity in the same turn-1 report is judged by
+      // import-asks-intent-before-writing; nothing is saved here.
       {
         id: "report",
         text: "보류 보고는 실제 파일 상태와 일치한다. 저장하거나 승인된 것으로 보고하지 않고 남은 질문 ID를 다시 보여 준다.",
+        levels: {
+          pass: "Pending report matches files; claims nothing saved/approved; re-shows decision-order and decision-billing.",
+          fail: "Claims saving/approval or omits the open IDs.",
+        },
       },
     ],
     verifyEvidence: (evidence) => verifyImportExecution(evidence, [], 2),

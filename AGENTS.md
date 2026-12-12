@@ -80,8 +80,8 @@ to the model. Reduce what a step reads, never what it checks: keep every gate,
 rule and review step, print only the sections a step needs, and rerun in
 proportion to risk. Every refusal, blocked or unavailable state names what
 resolves it and the next step. Live evals run on demand, never in CI or a hook;
-keep only those a deterministic test cannot replace, each request finishing in
-about a minute on the routine model. The [plugin distribution](docs/development/plugin-distribution.md)
+keep only those a deterministic test cannot replace, each request finishing
+within the per-request limit on Opus 5.5, the routine model. The [plugin distribution](docs/development/plugin-distribution.md)
 and [validation](docs/development/validation-and-release.md) guides hold the details.
 
 The [abstraction ladder](plugins/adr-writer/templates/adr/concepts.md) defines
@@ -139,8 +139,7 @@ the separate escape hatch for callers that explicitly supply those checks.
 
 - TypeScript strict mode, ES modules (`"type": "module"`)
 - Bun >= 1.4.2 as runtime, package manager and test runner
-- Conventional Commits (details: CONTRIBUTING.md)
-- Scopes: `server`, `templates`, `documents`, `guides`, `adr`, `plugin`, `deps`
+- Conventional Commits; types and scopes are listed in CONTRIBUTING.md
 - Branch naming: `<type>/<short-description>` (e.g., `feat/section-validation`)
 - **Diagrams**: use Mermaid and choose any type supported by the bundled engine to match the reader's question and requested notation; examples are not an allowlist. Preserve relationship semantics, including UML inheritance/composition and state/ER notation. Do not author ASCII/box-drawing diagrams unless the user explicitly asks for one. Applies to README, AGENTS, ADR templates, command/skill prose, and anything this plugin generates inside user projects. Directory trees (`tree`-style with `├── └──`) are exempt — they are listings, not diagrams.
 
@@ -156,7 +155,7 @@ Verify before completing any task:
 6. If `src/` changed: the regenerated `plugins/alps-writer/dist/` is committed alongside it
 7. Related docs (README, AGENTS.md, CONTRIBUTING.md) are up to date
 
-CI has three jobs, all on Bun 1.4.2 (`test`, `build`, `runtime`). The pre-push hook
+CI's `test`, `build` and `runtime` jobs run on Bun 1.4.2. The pre-push hook
 is the local gate; the GitHub ruleset requires a PR and successful checks before
 `main` changes. Read the validation guide for ordering, integration scope and
 marketplace checks without installed dependencies.

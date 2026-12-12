@@ -93,7 +93,8 @@ test("every rollup-safety case is a literal, routed, self-consistent execution c
     assert.ok(SOURCE.includes(`id: "${item.id}"`), `${item.id} is not a whole string literal`);
     assert.ok(item.id.startsWith("rollup-") && item.skill === "adr-rollup", item.id);
     assert.deepEqual(item.build(), item.build(), `${item.id} fixture must be deterministic`);
-    assert.ok(item.turns.length && item.obligations.length >= 3, item.id);
+    // Write bans belong to verifyEvidence; at least two judged obligations remain.
+    assert.ok(item.turns.length && item.obligations.length >= 2, item.id);
     assert.equal(new Set(item.obligations.map((o) => o.id)).size, item.obligations.length);
     assert.ok(item.provenance.length === item.sources.length && item.adaptation.length > 25);
     assert.equal(typeof item.verifyEvidence, "function", item.id);

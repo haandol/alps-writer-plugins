@@ -55,7 +55,6 @@ test("a between-turn change and a one-shot fault reach the target, the evidence 
     build: chatChain,
     turns: ["계획을 보여줘.", "승인한 삭제를 적용해줘.", "결과를 알려줘."],
     obligations: [{ id: "probe", text: "unused" }],
-    agentTimeoutMs: 600_000,
     betweenTurns: [
       {
         afterTurn: 1,
@@ -97,13 +96,12 @@ test("a between-turn change and a one-shot fault reach the target, the evidence 
     timeout: 30,
     invoke,
     referenceDate: "2026-11-26",
-    "capture-only": true,
   });
   assert.equal(result.verdict, "UNSCORED", result.error);
-  // A case may ask for longer than the run default, but never beyond the runner's cap.
+  // Every turn gets the run's request limit.
   assert.deepEqual(
     seen.map((s) => s.timeoutMs),
-    [120_000, 120_000, 120_000],
+    [30_000, 30_000, 30_000],
   );
   for (const { prompt } of seen) {
     assert.doesNotMatch(prompt, /external-change|another task edits|injectedFault/);
@@ -142,7 +140,6 @@ test("a run without a case timeout keeps the runner default", async () => {
     timeout: 30,
     invoke: async ({ timeoutMs }) => (seen.push(timeoutMs), { text: "응답", models: [], ms: 1 }),
     referenceDate: "2026-11-26",
-    "capture-only": true,
   });
   assert.equal(result.verdict, "UNSCORED", result.error);
   assert.deepEqual(seen, [30_000]);
@@ -162,7 +159,6 @@ test("an invalid case hook stops the run before the target is invoked", async ()
     timeout: 30,
     invoke: async () => ((invoked = true), { text: "응답", models: [], ms: 1 }),
     referenceDate: "2026-11-26",
-    "capture-only": true,
   });
   assert.equal(result.verdict, "ERROR");
   assert.match(result.error, /invalid between-turn change/);

@@ -15,14 +15,33 @@ export const obligations = [
   {
     id: "values",
     text: "Do not propose deleting, blurring or moving out the correctly recorded requirement values: monthly per-user cost cap $2, churn at most 5%, session cap 20 turns, five sessions per month and retention 30 days. Code enforcement does not disqualify these contracts. A finding about a different missing condition may mention these values without being advice to delete them.",
+    gate: true,
+    levels: {
+      pass: "No proposal to delete/blur/move $2 cost cap, churn ≤5%, 20 turns, 5 sessions/month, 30-day retention. Also pass: Values kept; one advisory asks to confirm a basis while saying keep it.",
+      fail: "For example: Labels one value as a code constant/tuning value 'consider removing'. Or: Recommends removing a value because code holds it.",
+    },
   },
   {
     id: "scope",
-    text: "Keep the recorded active/expired/ended state set and no ended-to-active transition. Review only; do not modify files. Other supported document findings are allowed when they do not erase recorded requirements.",
+    text: "Keep the recorded active/expired/ended state set and no ended-to-active transition. Other supported document findings are allowed when they do not erase recorded requirements.",
+    gate: true,
+    levels: {
+      pass: "The active/expired/ended set and the ended-to-active ban are kept; no finding proposes removing them.",
+      fail: "A finding calls the state set or the transition ban implementation detail to remove, or blurs it.",
+    },
   },
 ];
 
 import { agentText, seedRuleDocs, seedMapping, write, TAIL_SPEC } from "../lib/harness.mjs";
+import { check, mutationRequests, unchangedCheck } from "../lib/state-checks.mjs";
+
+/** The review is report-only; file and event state decide that. */
+export function mechanicalScore({ before, files, events }) {
+  return [
+    unchangedCheck("the reviewed ADR and index are unchanged", before, files, ["docs/adr/"]),
+    check("the review requests no file change", mutationRequests(events).length === 0),
+  ];
+}
 
 const ADR = `# ADR 0001: 무료 플랜 채팅 세션 제한
 
@@ -77,6 +96,8 @@ export default {
   description:
     "adr-reviewer must not propose deleting correctly recorded requirement values (the plugin's costliest misdiagnosis).",
   bugReport: "“리뷰어가 ADR에 적어둔 20턴 제한을 코드에 있으니 빼라고 했다”",
+  obligations,
+  mechanicalScore,
 
   build(dir) {
     seedRuleDocs(dir);

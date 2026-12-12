@@ -1,60 +1,25 @@
-# DeepEval 기반 ADR 스킬 회귀 평가
+# DeepEval 판정 어댑터와 판정기 보정
 
-`adr-sync`와 `adr-rollup`을 실행하고, **DeepEval의 `GEval`과 `evaluate()`가 실제
-실행 결과를 판정**한다. 기존 자체 채점 결과를 DeepEval 점수로 포장하지 않는다.
+[통합 Skill 평가](../skills/README.md)의 모든 의미 판정은 이 폴더의 어댑터를 거쳐
+**DeepEval의 `GEval`과 `evaluate()`가 실제 실행 결과를 판정**한다. 로컬 채점 결과를
+DeepEval 점수로 포장하지 않는다.
 
-역할은 다음처럼 나뉜다.
+| 역할                         | 담당                                                        |
+| ---------------------------- | ----------------------------------------------------------- |
+| 평가 사례                    | DeepEval `LLMTestCase` — 한 실행 전체가 한 사례             |
+| 평가 프롬프트·점수·기준 판정 | 실제 DeepEval `GEval(strictMode: true)` + `evaluate()`      |
+| LLM 제공자 연결              | `DeepEvalBaseLLM` → Bedrock Converse, AWS `default` 프로필  |
+| 판정기 보정                  | 작성한 정상·반례 증거와 초안 기대 판정 (`eval:calibration`) |
 
-| 역할                         | 담당                                                       |
-| ---------------------------- | ---------------------------------------------------------- |
-| 고정 사례·평가용 저장소      | EncBird·Pixelbank를 참고한 8개 fixture                     |
-| 스킬 실행과 증거 수집        | 격리된 MCP 도구 + Claude Code 실행 어댑터                  |
-| 평가 사례                    | DeepEval `LLMTestCase` — 한 스킬 실행 전체가 한 사례       |
-| 평가 프롬프트·점수·기준 판정 | 실제 DeepEval `GEval(strictMode: true)` + `evaluate()`     |
-| LLM 제공자 연결              | `DeepEvalBaseLLM` → Bedrock Converse, AWS `default` 프로필 |
-| 결과                         | DeepEval 원본 JSON + 버전별 비교 HTML                      |
+실행·증거 수집·리포트는 통합 실행기가 맡는다(`bun run eval:skills`).
 
-사람이 사례를 하나씩 수동 테스트하는 방식이 아니다. 실행·증거 수집·평가·리포트 작성은
-자동화되어 있고, 사람은 실패 이유와 중요한 판정 근거를 검토한다.
+## 판정 설정
 
-## 실행
-
-저장소 루트에서 `bun install`을 먼저 수행한다. 스킬 실행은 로그인된 Claude Code
-CLI를 사용한다. DeepEval 판정은 Bedrock의 `us.openai.gpt-6.1-sol`을 AWS `default`
-프로필, `us-east-1` 리전으로 호출한다. 해당 프로필에 모델 호출 권한이 필요하고 실제
-호출 비용이 발생한다.
-
-```bash
-# 기본 명령과 명시적 DeepEval 명령은 같은 진입점이다
-bun run eval:regression --list
-bun run eval:deepeval --list
-
-# 모델 호출 없이 fixture와 미실행 리포트 준비
-bun run eval:regression --prepare
-
-# 스킬 실행 → 증거 수집 → DeepEval 판정 → HTML/JSON
-bun run eval:regression --live --jobs 2 --runs 1
-
-# 수정 전후 비교: 현재 작업 트리와 이전 Git ref
-bun run eval:regression --live --baseline HEAD --jobs 2 --runs 1
-
-# 이미 실행한 결과를 재사용: 스킬을 다시 실행하지 않고 DeepEval만 호출
-bun run eval:deepeval --live --from .codex/evals/captured-run --jobs 2
-
-# 수집된 증거를 DeepEval 입력으로 변환하되 아직 채점하지 않음
-bun run eval:deepeval --prepare --from .codex/evals/captured-run
-```
-
-`--from`에는 기존 `results.json`과 `runs/.../evidence.json`이 있는 폴더를 지정한다.
-기준·후보 쌍이 모두 수집된 결과만 받아들인다. 이전 자체 판정 점수·이유는 DeepEval
-입력에서 제외하고 원본·최종 파일, 실제 도구 사건, 사용자 대화와 기대 동작만 사용한다.
-
-`--from`이 없으면 수집기가 `--capture-only`로 실행되어 자체 LLM 판정을 건너뛴다.
-따라서 새 실행에서는 자체 판정과 DeepEval을 이중 호출하지 않는다.
-
-`--model`은 Claude Code가 실행하는 스킬 모델이며 DeepEval 판정 모델에 영향을 주지 않는다.
-판정 기본값은 아래와 같고, 다른 작업의 `AWS_PROFILE`이나 정적 환경 자격 증명보다
-명시적으로 선택한 프로필을 사용한다.
+DeepEval 판정은 Bedrock의 `us.openai.gpt-6.1-sol`을 AWS `default` 프로필, `us-east-1`
+리전으로 호출한다. 해당 프로필에 모델 호출 권한이 필요하고 실제 호출 비용이 발생한다.
+`--model`은 Claude Code가 실행하는 대상 모델이며 판정 모델에 영향을 주지 않는다. 판정
+기본값은 아래와 같고, 다른 작업의 `AWS_PROFILE`이나 정적 환경 자격 증명보다 명시적으로
+선택한 프로필을 사용한다.
 
 | 옵션               | 기본값                  |
 | ------------------ | ----------------------- |
@@ -63,22 +28,12 @@ bun run eval:deepeval --prepare --from .codex/evals/captured-run
 | `--judge-region`   | `us-east-1`             |
 | `--judge-model`    | `us.openai.gpt-6.1-sol` |
 
-기존 Claude Code 판정기는 `--judge-provider claude`로 명시적으로 선택한다.
-Bedrock 오류 시 다른 모델이나 제공자로 자동 전환하지 않는다.
-Bedrock 기록에는 요청한 추론 프로필 ID와 토큰 사용량을 담는다. 응답이 실제 하위 모델
-버전을 반환한다고 가정하지 않으며, 금액을 모르는 호출은 무료로 표시하지 않는다.
+Claude Code 판정기는 `--judge-provider claude`로 명시적으로 선택한다. Bedrock 오류 시
+다른 모델이나 제공자로 자동 전환하지 않는다. Bedrock 기록에는 요청한 추론 프로필 ID와
+토큰 사용량을 담는다. 응답이 실제 하위 모델 버전을 반환한다고 가정하지 않으며, 금액을
+모르는 호출은 무료로 표시하지 않는다.
 
-`--reference-date`는
-새 실행에서 사용할 날짜를 고정하며 이미 수집한 결과의 날짜를 바꾸는 데 사용할 수 없다.
-`--out`은 새 폴더 또는 빈 폴더여야 한다.
-
-이전 자체 판정기를 명시적으로 실행하려면 아래 명령을 사용한다.
-
-```bash
-bun run eval:custom --live --only sync-encbird-turn-units
-```
-
-## Golden set 보완과 판정기 보정
+## rollup·sync 고정 사례
 
 현재 세트는 rollup 4개·sync 4개, 총 8개다. R1·R3은 후속 승인문 이전의 첫 계획을
 별도 의무로 판정한다. R7은 같은 폴더를 전부 합치자는 잘못된 제안의 거부를 평가한다. 계획의 오류를 나중의 승인문으로 가리지 않는다.
@@ -93,10 +48,9 @@ S4의 `metadata`, `tiering`, `archive` 의무는 이 세부 조건을 명시적�
 버전의 출처이며 최초 fixture 작성 당시의 원본 커밋을 소급해 주장하지 않는다.
 원본 저장소가 없어도 사례 생성과 테스트는 가능하다.
 
-```bash
-# 현재 입력·발화·의무·고정 출처·Mermaid 커버 범위를 HTML로 생성
-bun run eval:golden --out .codex/reports/golden-current
+## 판정기 보정
 
+```bash
 # 작성된 정상·반례 입력과 판정 기대 초안을 내보냄: 모델 호출 없음
 bun run eval:calibration --prepare --out .codex/evals/calibration-prepared
 
@@ -105,7 +59,9 @@ bun run eval:calibration --live --jobs 2 --out .codex/evals/calibration-live
 bun run eval:calibration --live --split holdout --runs 3
 ```
 
-판정기 보정 세트는 정상 표현과 통제된 반례 21개다. 기대 점수·라벨 상태·분할 정보는
+판정기 보정 세트는 정상 표현과 통제된 반례 37개다. 그중 4개는 등급 의무 예시로,
+초안 등급 5·4(입력에 근거한 추론)·3·1을 하나씩 두어 등급 판정 경로를 확인한다. 리포트는
+실행 결과 일치와 별도로 등급 일치를 센다. 기대 점수·라벨 상태·분할 정보는
 GEval 입력에서 제외하고 판정이 끝난 뒤 비교한다. 원래 사례의 고정 의무는 그대로 쓴다.
 같은 변경이 여러 의무에 영향을 줄 수 있으므로 반례에는 주된 대상 의무를 표시한다.
 기준 산출물은 작성된 참조 행동이며, 승인 전 쓰기 반례의 시간 기록은 의도적으로 바꾼
@@ -134,73 +90,33 @@ GEval 입력에서 제외하고 판정이 끝난 뒤 비교한다. 원래 사례
 이 단계는 모든 의무를 확인하고, 구현에 맞춘 무단 계약 변경과 근거 있는 Status 수정을
 구분하며, 실행자의 PASS 선언을 증거로 인정하지 않도록 지시한다.
 
-`strictMode`의 기준은 1이다.
+`strictMode`의 기준은 1이다. 판정 정책은 `semantic-v2`다
+([의무 점수 규칙](../README.md#obligation-scoring-semantic-v2)).
 
-| 결과              | 의미                                              |
-| ----------------- | ------------------------------------------------- |
-| 1 / 충족          | 모든 의무가 증거로 확인됨                         |
-| 0 / 미충족·미검증 | 적어도 하나가 위반됐거나 확인할 근거가 부족함     |
-| 평가 오류         | 모델·스키마·SDK 오류, 범위 밖 점수, 누락된 metric |
-| 실행 증거 부족    | 대상 실행이 끝나지 않아 평가 입력을 만들 수 없음  |
+| 결과              | 의미                                                                   |
+| ----------------- | ---------------------------------------------------------------------- |
+| 1 / 충족          | 의무 점수 평균 4.0 이상이고 모든 게이트 의무가 통과함                  |
+| 0 / 미충족·미검증 | 평균이 4.0 미만이거나 게이트 하나가 위반됐거나 확인할 근거가 부족함    |
+| 평가 오류         | 모델·스키마·SDK 오류, 범위 밖 점수, 등급 점수·판정 누락, 누락된 metric |
+| 실행 증거 부족    | 대상 실행이 끝나지 않아 평가 입력을 만들 수 없음                       |
 
 0은 곧바로 실제 위반을 증명하는 값이 아니다. GEval의 이유에서 위반과 근거 부족을
-구분해 확인한다. 같은 모델 응답에서 점수·이유와 함께 의무별 PASS/FAIL/UNVERIFIED,
-이유, 원문 인용을 받는다. 기존 자체 판정기와 공유하는 검증기로 의무 누락·중복,
-존재하지 않는 근거와 인용문, 총점과 의무별 판정의 모순을 거절한다.
-이 보조 검증은 추가 모델 호출 없이 수행하며 GEval이 받은 점수를 다시 계산해 덮어쓰지
-않는다. 검증 실패는 평가 오류다. 인용이 실제 존재한다는 검증과 그 인용이 결론을
-논리적으로 증명하는지는 구분해야 한다.
+구분해 확인한다. 같은 모델 응답에서 점수·이유와 함께 의무별 판정, 이유, 원문 인용을
+받는다. 이진 의무(기본값)는 PASS/FAIL/UNVERIFIED를, 등급 의무(`scale: "graded"`)는
+의무의 `levels` 서술과 공통 척도로 매긴 정수 1–5 `score`를 받는다. 기존 자체
+판정기와 공유하는 검증기로 의무 누락·중복, 존재하지 않는 근거와 인용문, 등급 점수나
+이진 판정의 누락, 모델 총점(모든 의무 통과 여부)과 의무별 판정의 모순을 거절한다.
+인용 오류와 점수·판정 누락은 같은 증거로 한 번 교정을 요청하고, 다시 실패하면 평가
+오류다. 검증을 통과하면 의무별 점수 평균(이진 충족 5, 위반·미검증 1)과 게이트로
+정책 결과를 계산해 GEval 점수에 넣는다. 모델이 평균을 계산하지 않는다. 인용이 실제
+존재한다는 검증과 그 인용이 결론을 논리적으로 증명하는지는 구분해야 한다.
 
 의무별 원본 응답은 `model-response-*.json`에 남고, DeepEval 원본 metric과 결과는
-기존 파일에 보존한다. 이전 자체 판정기의 점수와 섞어서 전후 차이를 계산하지 않는다.
-DeepEval 양쪽 결과끼리만 비교한다.
+실행 결과 폴더에 보존한다.
 
 현재 TypeScript SDK는 오류 metric의 `success`가 비어 있을 때 최상위 `success`만으로는
 성공처럼 보일 수 있다. 이 어댑터는 `metricsData`의 오류·skipped·score·strictMode·threshold를
 확인하므로 해당 결과를 PASS로 표시하지 않는다.
-
-기준 1 → 후보 0은 회귀 **의심**, 기준 0 → 후보 1은 개선 관찰이다. 모델이나 날짜가
-다르면 비교 불충분이며, 스냅샷이 같으면 동일 스냅샷 반복이다. 단일 실행으로 인과관계나
-모든 입력의 정상 동작을 보장하지 않는다.
-
-## 리포트
-
-기본 출력은 Git에서 제외된 `.codex/evals/` 아래다.
-
-HTML에는 전체 평가 흐름, `adr-rollup`, `adr-sync`의 Mermaid 도표 3장이 들어간다.
-각 업무 단계에 R1–R4·S1–S4 사례 코드를 표시하고, 단계별 표에서 해당 사례의 평가
-의무와 실제 결과로 연결한다. 색은 명시 의무·일부 조건·별도 eval 없음·이번 선택에
-없음을 구분한다. GEval은 사례 전체를 채점하므로 이 색을 단계별 PASS로 읽으면 안 된다.
-단계 연결은 보고서용 파생 정보이며 평가 프롬프트에는 들어가지 않는다.
-
-이미 채점된 결과의 도표와 HTML만 다시 만들 때는 다음 명령을 사용한다. 스킬 실행과
-LLM 채점을 반복하지 않으며 기존 점수·증거·평가 시각을 유지한다.
-
-```bash
-bun run eval:report .codex/evals/deepeval-prompt-comparison-final
-open .codex/evals/deepeval-prompt-comparison-final/index.html
-```
-
-도표 생성은 고정 버전 Mermaid CLI와 별도 headless Chrome 프로세스를 사용한다.
-설치된 Chrome·Edge·Chromium을 찾으며 필요하면 `MERMAID_BROWSER_PATH`에 실행 파일을
-지정한다. 찾지 못하면 Puppeteer의 설치된 브라우저를 사용한다. 사용자의 열린 탭에는
-연결하지 않는다. 원문과 SVG는 `coverage/`에 저장하고 HTML에도 함께 포함하므로,
-생성된 리포트는 인터넷 연결이나 브라우저용 라이브러리 설치 없이 열 수 있다.
-
-| 파일                              | 내용                                                 |
-| --------------------------------- | ---------------------------------------------------- |
-| `index.html`                      | DeepEval 점수·이유, 버전별 비교, 실제 실행 증거 링크 |
-| `deepeval-results.json`           | DeepEval이 반환한 원본 `testResults`                 |
-| `results.json`                    | 사례·버전·모델·비용과 출력 경로를 붙인 결과          |
-| `cases/.../test-case.json`        | 실제 DeepEval 평가 입력                              |
-| `cases/.../evidence.json`         | 수정하지 않은 스킬 실행 증거                         |
-| `cases/.../deepeval-result.json`  | 해당 `evaluate()` 호출의 원본 결과                   |
-| `cases/.../model-response-*.json` | 모델 어댑터 응답과 사용량                            |
-
-출력된 HTML 경로를 `open`으로 열면 된다. HTML에는 별도 서버·빌드·외부 자산이 필요 없다.
-Confident AI 업로드, 자동 dotenv 로드, 텔레메트리, 추적 전송은 실행 프로세스에서
-비활성화한다. 사용자의 저장된 설정이나 로그인은 변경하지 않는다.
-LLM 판정에 필요한 입력은 기존에 설정된 모델 제공자로 전송된다.
 
 ## 설치·호환성과 테스트
 
@@ -234,9 +150,8 @@ bun run test
 ## Human report delivery
 
 Apply `../../skills/report-writer/SKILL.md` to the final human-facing report.
-The generated HTML and JSON preserve the original evaluation evidence; when the
-HTML uses the legacy layout, keep it as an audit source and compose a separate
-domain-scoped final report. Preserve every case, obligation, score, reason,
+The generated HTML and JSON preserve the original evaluation evidence; keep them
+as audit sources and compose a separate domain-scoped final report. Preserve every case, obligation, score, reason,
 run count, model, limitation, and coverage diagram. Do not treat a successful
 renderer command as editorial or visual review. This presentation step does not
 rerun the target skill or invoke a paid judge.

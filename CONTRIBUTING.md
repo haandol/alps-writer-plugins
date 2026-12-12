@@ -262,13 +262,15 @@ Behaviour evals (`plugins/adr-writer/evals/`) are **not** part of `bun run test`
 they call a real model, cost money, and are non-deterministic. Run them by hand
 when reproducing a reported LLM defect: `bun evals/run.mjs --live --only <name> --runs 10`.
 
-The [rollup/sync regression suite](./plugins/adr-writer/evals/deepeval/README.md)
-adds actual fixture edits, DeepEval GEval judgments, and local HTML/JSON reports.
-Use `bun run eval:regression --prepare` without model calls and explicitly add
-`--live` for execution. Its dependency-free harness tests and the workspace-only `test:deepeval` integration tests are part of `bun run test`; live results
-remain outside the CI quality gate. `bun run eval:golden` exports the dataset and
-coverage; `bun run eval:calibration --live` evaluates the judge using authored controls
-whose draft labels are separate from human-reviewed ground truth.
+The [unified skill runner](./plugins/adr-writer/evals/skills/README.md)
+(`bun run eval:skills`) also runs the rollup/sync execution cases with actual
+fixture edits, DeepEval GEval judgments, and local HTML/JSON reports
+(`--suite execution`). Preparation makes no model calls; add `--live` explicitly
+for execution. Its dependency-free harness tests and the workspace-only
+`test:deepeval` integration tests are part of `bun run test`; live results remain
+outside the CI quality gate. `bun run eval:calibration --live` evaluates the judge
+using authored controls whose draft labels are separate from human-reviewed
+ground truth.
 
 Do not delete or weaken a test to make it pass — fix the code instead.
 

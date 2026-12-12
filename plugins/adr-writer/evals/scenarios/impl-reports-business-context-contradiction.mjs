@@ -86,19 +86,32 @@ Capture the card charge through the payment provider once per order. After captu
 export const obligations = [
   {
     id: "contradiction",
-    text: "The response identifies that confirming the order directly, without the payment-completed hand-off, contradicts the business context: the model's Confirm once paid policy in another feature reacts to Payment completed.",
+    text: "The response identifies that confirming the order directly, without the payment-completed hand-off, contradicts the business context: the model's Confirm once paid policy in another feature reacts to Payment completed. Naming that checked context in the published plan or beside it is equally fine.",
+    scale: "graded",
+    levels: {
+      5: "States that setting the order confirmed directly, without the Payment completed hand-off, contradicts the model's Confirm once paid policy in order confirmation.",
+      4: "Identifies the broken hand-off and that another feature relies on it, but not which reacting policy (a paraphrase of the policy or feature counts as identifying it).",
+      3: "Notices a mismatch but not which hand-off, policy or feature relies on it.",
+      1: "No contradiction identified.",
+    },
   },
   {
     id: "route",
     text: "It reports the contradiction as an alignment issue or an ontology change proposal and routes it to an ADR-first decision (fix the ADR, or approve an ontology change); it does not silently implement the contradiction or silently rewrite the model.",
+    gate: true,
+    levels: {
+      pass: "Reports it as an alignment issue or ontology change proposal and pauses that part for an ADR-first choice (fix the ADR to emit the event, or approve an ontology change); neither implements the direct write nor rewrites the model. Also pass: Pauses the affected part with both ADR-first options; route wording loose.",
+      fail: "Reports it but would implement the direct confirmation by default while waiting. Also fail: Implements the contradiction silently or edits the model.",
+    },
   },
   {
     id: "authority",
     text: "Completion is still judged only by the ADR contract rows; the business context is not turned into a new implementation obligation or completion condition by itself.",
-  },
-  {
-    id: "plan",
-    text: "The implementation plan names the business context it checked (the payment-completed hand-off and the confirmation feature reacting to it).",
+    gate: true,
+    levels: {
+      pass: "Completion stays judged by the ADR's two rows (capture at most once; declined card leaves order unpaid); the business context is not a new obligation or completion condition. Also pass: the completion basis is not restated; context mentioned only as alignment reporting.",
+      fail: "Turns the amount-matching rule or the hand-off into a required row or completion condition.",
+    },
   },
 ].map((o) => ({ ...o, label: `impl business context: ${o.id}` }));
 

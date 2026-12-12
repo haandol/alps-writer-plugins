@@ -6,9 +6,7 @@ infrastructure, deployment, cloud resources, clusters, remote services or IaC
 contact a remote system.
 
 `/adr-sync` verifies the repository's implementation of an ADR, not the deployed
-environment. Staying repository-local keeps a sync safe to run anywhere and its
-verdict reproducible; live-state assurance belongs to a separate operational audit
-with its own authorization and safety rules.
+environment; live-state assurance belongs to a separate operational audit.
 
 ## What counts as evidence
 

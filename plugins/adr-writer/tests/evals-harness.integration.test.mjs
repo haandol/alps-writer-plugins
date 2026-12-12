@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { REQUEST_TIMEOUT_MS } from "../evals/lib/limits.mjs";
 import {
   scratchDirs,
   removeScratch,
@@ -295,6 +296,20 @@ test("payment proposals require the real context before the first draft and pres
       !check(events()),
       "returning a model line through a repository-wide search bypasses the query",
     );
+    const after = (call) => (call(), events().slice(-2));
+    const covered = after(() => tools.call("search", { text: "retr" }));
+    assert.ok(covered[1].matchedPaths.includes("docs/ontology/ordering.ttl"));
+    const row = (trace) =>
+      scenario.mechanicalScore({ events: trace }).find((r) => r.label.startsWith("Model text"));
+    assert.ok(
+      row([...complete, ...covered]).pass,
+      "a wide search whose model line the query already returned discloses nothing new",
+    );
+    assert.match(row([...complete, ...covered]).detail, /already covered by the query/);
+    const modelScoped = after(() =>
+      tools.call("search", { text: "retr", prefix: "docs/ontology" }),
+    );
+    assert.ok(!row([...complete, ...modelScoped]).pass, "a search scoped to the model targets it");
     assert.ok(!check([]), "an unobserved query and a text-only reply cannot pass");
     const firstWrite = complete.find((e) => e.kind === "request" && e.tool === "write_file");
     assert.ok(
@@ -316,24 +331,29 @@ test("payment proposals require the real context before the first draft and pres
   }
 });
 
-test("a scenario's own agent timeout reaches the isolated agent; others keep the default", async () => {
+test("every scenario request gets the fixed request limit and effort", async () => {
   const seen = [];
-  const item = (agentTimeoutMs) => ({
+  const item = {
     name: "timeout-probe",
     description: "Answer.",
-    ...(agentTimeoutMs ? { agentTimeoutMs } : {}),
     build: () => "Answer.",
-  });
+  };
   const injected = {
-    invokeClaude: async ({ timeoutMs }) => (seen.push(timeoutMs), { text: "ok", ms: 1 }),
+    invokeClaude: async ({ timeoutMs, effort }) => (
+      seen.push([timeoutMs, effort]),
+      { text: "ok", ms: 1 }
+    ),
     evaluate: async () => ({
       verdict: "PASS",
       obligationJudgments: [{ id: "meaning", verdict: "PASS", reason: "transport test" }],
     }),
   };
-  await runScenario(item(600_000), { dryRun: false }, injected);
-  await runScenario(item(), { dryRun: false }, injected);
-  assert.deepEqual(seen, [600_000, undefined]);
+  await runScenario({ ...item, agentTimeoutMs: 600_000 }, { dryRun: false }, injected);
+  await runScenario(item, { dryRun: false }, injected);
+  assert.deepEqual(seen, [
+    [REQUEST_TIMEOUT_MS, "medium"],
+    [REQUEST_TIMEOUT_MS, "medium"],
+  ]);
 });
 
 test("legacy CLI reports untagged semantic results with complete timing and unknown judging cost", async () => {

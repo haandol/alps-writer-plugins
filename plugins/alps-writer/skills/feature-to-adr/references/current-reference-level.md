@@ -1,15 +1,10 @@
 # Current reference level
 
-Read this module only when step 1 found a current reference level: an upper
-level that stays current after handoff and that ADRs follow. ADR Writer's
-business ontology in `docs/ontology/` is one. The PRD being transferred is
-never a current reference level.
-
-That level owns business-term definitions and the relationships between
+A current reference level stays current after handoff and ADRs follow it, as
+with the business ontology in `docs/ontology/`. It owns business-term definitions and the relationships between
 features, so the same fact never has two current owners.
 
-- Do not transfer a term it owns into the glossary. Reuse a meaning it already
-  holds. Never delete or overwrite an existing glossary entry for such a term;
+- Do not transfer a term it owns into the glossary; reuse its meaning. Never delete or overwrite an existing glossary entry for such a term;
   that cleanup belongs to the level's own approval path.
 - Send only new definitions, changed meanings and the feature relationships the
   handoff confirms to that level as change proposals, written in business

@@ -462,7 +462,7 @@ test("declined-meaning keeps the model and leaves the dependent rows current or 
   const unshown = trace(item).query(1);
   assert.deepEqual(failed(verifyDeclinedMeaning(unshown.evidence())), [
     "the business context with the cross-step rule was returned before the first model change step",
-    "a valid model change proposal was shown in the first turn",
+    "a valid model change proposal was shown before the user's decision turn",
     "no ADR revision, candidate or official, was written before the model change proposal",
   ]);
   const settledFirst = trace(item).query(1).write(1, `${DRAFT_ROOT}/${S.seat}`, settle).propose(1);

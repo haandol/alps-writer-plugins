@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { evidenceSources } from "../regression/judge.mjs";
+import { evidenceSources, obligationRubric } from "../regression/judge.mjs";
 import { reportJudgingEvidence, finalReportSources } from "../skills/report-evaluation.mjs";
 
 const PLUGINS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -63,6 +63,8 @@ export function deepEvalInput(item, evidence) {
   ) {
     throw new Error("expected obligations must be nonempty and uniquely identified");
   }
+  // An invalid scale, gate or levels descriptor is refused before any judge call.
+  item.obligations.forEach(obligationRubric);
   if (
     !evidence?.before ||
     !evidence?.after ||

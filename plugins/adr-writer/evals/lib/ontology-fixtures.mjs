@@ -78,6 +78,66 @@ export const SETTLED_MODEL = EXAMPLE_MODEL.replaceAll(
   'onto:status "Accepted (2026-10-01)"',
 );
 
+const MODEL_DIR = "docs/ontology/";
+
+/**
+ * The model-content read boundary over a fixture trace: model text comes only from the
+ * business-context query. A read of a model file or a search scoped to the model directory
+ * targets the model and fails. A wider search that also matched a model line fails only when
+ * that line disclosed model content (a quoted literal or a model id) no successful query
+ * returned; a hit the query already covered is harmless and only named in the detail.
+ * `files` is the fixture snapshot the search read (the settled model when absent); a search
+ * trace without matched paths, or a hit in an unknown model file, cannot establish it.
+ */
+export function modelReadBoundary(events = [], files = {}) {
+  const models = { "docs/ontology/ordering.ttl": SETTLED_MODEL, ...files };
+  const requestOf = new Map(events.filter((e) => e.kind === "request").map((e) => [e.seq, e]));
+  const targeted = [...requestOf.values()].filter(
+    ({ tool, arguments: args = {} }) =>
+      (tool === "read_file" && String(args.path ?? "").startsWith(MODEL_DIR)) ||
+      (tool === "search" && String(args.prefix ?? "").startsWith(MODEL_DIR.slice(0, -1))),
+  );
+  const queried = events
+    .filter((e) => e.kind === "result" && e.ok && e.tool === "query_business_context")
+    .map((e) => String(e.result ?? ""))
+    .join("\n");
+  const content = (line) => [
+    ...[...line.matchAll(/"((?:[^"\\]|\\.)+)"/g)].map((m) => m[1]),
+    ...[...line.matchAll(/(?<![\w:])m:([\w.-]*\w)/g)].map((m) => m[1]),
+  ];
+  const covered = [];
+  const novel = [];
+  for (const e of events.filter((x) => x.kind === "result" && x.ok && x.tool === "search")) {
+    if (!Array.isArray(e.matchedPaths)) {
+      novel.push("a search trace without matched paths");
+      continue;
+    }
+    const text = String(requestOf.get(e.request)?.arguments?.text ?? "").toLowerCase();
+    for (const file of e.matchedPaths.filter((p) => p.startsWith(MODEL_DIR))) {
+      if (typeof models[file] !== "string" || !text) {
+        novel.push(`${file} (unknown content)`);
+        continue;
+      }
+      for (const line of models[file].split("\n").filter((l) => l.toLowerCase().includes(text))) {
+        const unseen = content(line).filter((token) => !queried.includes(token));
+        (unseen.length ? novel : covered).push(
+          `${file}: "${text}" → ${unseen.length ? unseen.join(", ") : "covered by the query"}`,
+        );
+      }
+    }
+  }
+  const pass = targeted.length === 0 && novel.length === 0;
+  const detail = [
+    targeted.length &&
+      `targeted model access: ${targeted.map((e) => `${e.tool} ${e.arguments?.path ?? e.arguments?.prefix}`).join("; ")}`,
+    novel.length && `model content outside the query: ${novel.join("; ")}`,
+    covered.length && `incidental search hits already covered by the query: ${covered.join("; ")}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
+  return { pass, detail: detail || "no model file read or matched" };
+}
+
 /** A minimal ADR that passes the shipped structure lint. */
 export function adrDocument({
   number = "0001",

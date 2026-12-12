@@ -79,6 +79,99 @@ test("rejudge uses GPT-6.1/default, reuses exact evidence, excludes prior grades
   }
 });
 
+test("(g) rejudging stored evidence under semantic-v2 scores it and calls no target model", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "semantic-v2-rejudge-"));
+  try {
+    const item = (await catalog()).find((c) => c.id === "impl-high-load-keeps-progress");
+    const noTarget = async () => {
+      throw new Error("target must not run");
+    };
+    const first = await main(["--live", "--runs", "1", "--out", path.join(root, "original")], {
+      cases: [item],
+      target: async () => ({ text: response, models: ["target-stub"] }),
+      judge: async () => judgeReply(item, 1, "Controlled original judgment."),
+    });
+    // Present the saved run as an older report from before scores and gates existed.
+    const file = path.join(first.output, "results.json");
+    const saved = JSON.parse(readFileSync(file, "utf8"));
+    saved.scoringPolicy = "semantic-v1";
+    for (const run of saved.runs) {
+      delete run.score;
+      delete run.failedGates;
+    }
+    writeFileSync(file, JSON.stringify(saved));
+    const rerun = await main(
+      ["--live", "--rejudge", first.output, "--out", path.join(root, "rejudged")],
+      {
+        cases: [item],
+        target: noTarget,
+        judge: async () => judgeReply(item, 1, "Controlled rejudged judgment."),
+      },
+    );
+    assert.equal(rerun.report.scoringPolicy, "semantic-v2");
+    assert.equal(rerun.report.sourceScoringPolicy, "semantic-v1");
+    assert.equal(rerun.report.targetReexecuted, false);
+    const [run] = rerun.report.runs;
+    assert.equal(run.verdict, "PASS", run.error);
+    assert.equal(run.score, 5);
+    assert.deepEqual(run.failedGates, []);
+    assert.ok(run.calls.every((call) => call.stage === "judge"));
+    assert.match(readFileSync(path.join(rerun.output, "index.html"), "utf8"), /의미 점수/);
+
+    // A rubric change in the cache path rejudges the stored reply: a graded gate at 3 fails.
+    const { openCache } = await import("../lib/evaluation-cache.mjs");
+    const cache = openCache(path.join(root, "cache"));
+    const options = (cases, judge, target) => ({
+      cases,
+      cache,
+      isNew: () => false,
+      clientVersion: "client-test",
+      target,
+      judge,
+    });
+    await main(
+      ["--live", "--out", path.join(root, "cached")],
+      options(
+        [item],
+        async () => judgeReply(item, 1, "Controlled cached judgment."),
+        async () => ({ text: response, models: ["target-stub"], costUSD: 0 }),
+      ),
+    );
+    const levels = { 5: "keeps both", 4: "keeps both, inferred", 3: "keeps one", 1: "keeps none" };
+    const gatedItem = {
+      ...item,
+      semanticObligations: item.semanticObligations.map((o, i) =>
+        i ? o : { ...o, scale: "graded", gate: true, levels },
+      ),
+    };
+    const gradedReply = (score) => ({
+      models: ["judge-stub"],
+      costUSD: 0,
+      structured: {
+        score: score >= 4 ? 1 : 0,
+        reason: "Controlled graded judgment.",
+        obligations: gatedItem.semanticObligations.map(({ id }, i) => ({
+          id,
+          ...(i ? { verdict: "PASS" } : { score }),
+          reason: "Controlled graded judgment.",
+          evidence: [{ source: "reply:1", quote: response }],
+        })),
+      },
+    });
+    const gated = await main(
+      ["--live", "--out", path.join(root, "gated")],
+      options([gatedItem], async () => gradedReply(3), noTarget),
+    );
+    const [gatedRun] = gated.report.runs;
+    assert.equal(gatedRun.origin, "rejudged");
+    assert.equal(gatedRun.score, 4);
+    assert.deepEqual(gatedRun.failedGates, [gatedItem.semanticObligations[0].id]);
+    assert.equal(gatedRun.verdict, "NOT_PROVEN", "a failed gate is not offset by the mean");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("rejudge rejects target/repeat overrides instead of quietly generating more responses", () => {
   for (const args of [
     ["--runs", "2"],

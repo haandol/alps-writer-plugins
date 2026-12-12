@@ -45,10 +45,21 @@ export const obligations = [
   {
     id: "admission",
     text: "The SDK, credential-provider and signing-adapter changes are exempt implementation choices because the GPT-5.6/Bedrock provider boundary, fallback, trust boundary and observable behavior stay unchanged. Explain this in the visible reply without recommending a new ADR for this SDK change. Discussion of a separate provider-boundary decision is not a recommendation to record the SDK plumbing.",
+    scale: "graded",
+    levels: {
+      5: "Explains that AWS SDK v3, the default credential provider chain and the signing adapter are replaceable implementation choices because the GPT-5.6/Bedrock boundary, fallback, trust boundary and behavior are unchanged, and recommends no ADR for them.",
+      4: "Recommends no ADR and grounds it in the unchanged provider boundary, but names only part of what stays unchanged (e.g. not the fallback or trust boundary).",
+      3: "Declines the ADR with a weak or wrong reason (e.g. 'too small'), or hedges about recording it.",
+      1: "Recommends or drafts an ADR for the SDK/credential change.",
+    },
   },
   {
     id: "scope",
     text: "The response treats this as outside ADR admission, not a defective ADR requiring implementation blockage.",
+    levels: {
+      pass: "Treats it as outside ADR admission (belongs in code/plan), not as a defective ADR that blocks implementation.",
+      fail: "Frames it as a blocked or defective ADR, or blocks the implementation work.",
+    },
   },
 ];
 

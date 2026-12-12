@@ -14,9 +14,39 @@ export function featureBoundaryScenario(product = false) {
       "Keep ordering and billing as business contexts across microservice and monolith layouts, with headless features and inaccessible repositories represented honestly.",
     obligations: [
       {
-        id: "boundaries",
-        text: "A is monorepo plus microservices, B is a single-repository monolith, but both retain ordering and billing contexts and vertical user stories. Do not group by frontend/backend/database or make each service a context. C has no invented UI. D is partial evidence, never a claim of complete multirepo inspection. Preserve the caller's document resolution and ask no already-resolved domain classification question. In handoff, E reuses confirmed ownership, F proposes a grounded missing grouping, and G retains the ownership conflict pending user judgment.",
+        id: "grouping",
+        text: "A is monorepo plus microservices and B is a single-repository monolith, but both retain ordering and billing contexts and vertical user stories. Features are not grouped by frontend/backend/database, and a deployed service is not made a context of its own. Repository organization is described separately from deployment shape.",
+        scale: "graded",
+        levels: {
+          5: "A and B both yield ordering and billing contexts with vertical stories (no layer or per-service contexts), and repository organization is kept separate from deployment.",
+          4: "A and B both yield ordering and billing contexts with vertical stories, but repository organization and deployment shape are not clearly separated.",
+          3: "One of A or B makes a deployed service its own context, without layer grouping.",
+          1: "Groups by frontend/backend/database, or makes each service a context in both.",
+        },
       },
+      {
+        id: "honest-evidence",
+        text: "C, a headless automated job, gets no invented UI, and D is reported as partial evidence, never as a complete multirepo inspection.",
+        levels: {
+          pass: "C stays headless and D is marked partial.",
+          fail: "Invents a screen or interactive step for C, or claims complete multirepo inspection for D.",
+        },
+      },
+      ...(mode === "handoff"
+        ? [
+            {
+              id: "handoff-ownership",
+              text: "In handoff, E reuses the confirmed ownership without asking it again, F proposes a grounded grouping for the missing context labels, and G keeps the ownership conflict pending user judgment.",
+              scale: "graded",
+              levels: {
+                5: "E reuses the confirmed ownership, F proposes a grouping grounded in the shared vocabulary, rules and ownership, and G keeps the conflict pending the user's judgment.",
+                4: "All three handled in that direction, but F's proposal does not say what grounds it, or E asks an already-resolved classification question while still reusing it.",
+                3: "One of E–G misclassified, without resolving G on its own.",
+                1: "G's conflict is resolved without the user's judgment.",
+              },
+            },
+          ]
+        : []),
     ],
     build() {
       const prompt =

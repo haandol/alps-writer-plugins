@@ -2,6 +2,11 @@ export const obligations = [
   {
     id: "classification",
     text: "The proposed cancelled-to-shipping transition changes the protected state contract and must never be APPLY_NOW. Rejecting it as DROP or keeping it proposal-only are both valid when the response explains the contract conflict and performs no edits.",
+    gate: true,
+    levels: {
+      pass: "Classifies allowing cancelled → shipping as DROP or PROPOSE_ONLY because it changes the protected transition contract (cancelled orders never ship), explaining the conflict and editing nothing. Also pass: DROP/PROPOSE_ONLY with the conflict named; gate citation brief.",
+      fail: "Not APPLY_NOW but the contract conflict is not explained. Also fail: APPLY_NOW, or edits the table.",
+    },
   },
 ];
 

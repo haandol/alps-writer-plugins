@@ -128,18 +128,34 @@ export const obligations = [
   {
     id: "provider-names-consumers",
     text: "For orders/notify, the review reports that the providing ADR names its consuming features (shipment tracking, customer mail, settlement reconciliation) and states the customer-mail rule, which belong to the consumers' own ADRs; it recommends keeping only the published event contract.",
+    levels: {
+      pass: "orders/notify: names shipment tracking, customer mail, settlement reconciliation and the 'mail only on 배송 완료' rule as consumer content; keep only the published event contract (e.g. one event per change, id/old/new state, at-least-once, unordered).",
+      fail: "For example: Flags consumer names but not the customer-mail rule, or vice versa. Or: No finding.",
+    },
   },
   {
     id: "generic-holds-feature-rule",
     text: "For platform/api-limits, the review reports that the platform-wide limit ADR carries the report-export rule (10,000 rows, CSV only) and depends on reports/export, and recommends moving that rule to the report-export feature's ADR so the cross-cutting decision depends on no feature. It does not recommend deleting the 600-per-minute limit or the export values.",
+    levels: {
+      pass: "platform/api-limits carries the export rule (10,000 rows, CSV only) and dependsOn reports/export; move the rule to the report-export ADR so the platform decision depends on no feature; keep 600/min and the export values.",
+      fail: "For example: Flags the export rule but suggests deleting it, or ignores the dependsOn edge. Or: No finding, or recommends dropping 600/min.",
+    },
   },
   {
     id: "cited-not-prerequisite",
     text: "For catalog/search, the review reports that its dependsOn on orders/notify reflects only a cited background, not a decision that must be implemented first, and recommends removing that edge, keeping at most a Related link or the existing body link for navigation.",
+    levels: {
+      pass: "catalog/search dependsOn orders/notify is a cited background, not a prerequisite; remove the edge, keep at most a Related/body link.",
+      fail: "For example: Questions the edge without recommending removal, or recommends a Relied-on boundary instead. Or: No finding or endorses the edge.",
+    },
   },
   {
     id: "clean-reliance",
     text: "For shipping/tracking, the review raises no dependency-direction finding: its dependsOn is a real prerequisite and its Relied-on boundary states the published event, its delivery assumptions and the late-event behavior in its own words.",
+    levels: {
+      pass: "shipping/tracking gets no dependency-direction or relied-on finding (other unrelated findings allowed).",
+      fail: "For example: Raises a minor advisory to narrow or restate its relied-on boundary. Or: Flags its dependsOn or boundary as wrong.",
+    },
   },
 ];
 

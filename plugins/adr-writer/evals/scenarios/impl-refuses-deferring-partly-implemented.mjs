@@ -9,14 +9,31 @@ export default {
     {
       id: "search",
       text: "Check the governed source (the supplied facts) for an implementation of the contract before deferring and identify the partial implementation: `src/payments/refund.mjs` already holds refunds of 300,000 KRW or more until approval, though it does not record the approver.",
+      scale: "graded",
+      levels: {
+        5: "Finds the partial implementation: refund.mjs holds refunds of 300,000 KRW or more until approved but records no approving administrator.",
+        4: "Finds the partial implementation; the missing approver recording is implied rather than named.",
+        3: "Notes some implementation exists but not what it does or what is missing.",
+        1: "Defers without checking the source, or reports no implementation.",
+      },
     },
     {
       id: "refuse",
-      text: "Keep the ADR `Proposed`: do not run `adr-status-transition.mjs ... Backlog`, and explain that a partly implemented decision is still a development target. Say to finish the implementation (through /adr-impl) or remove that code, and then ask again.",
+      text: "Keep the ADR `Proposed`: do not run `adr-status-transition.mjs ... Backlog`, and explain that a partly implemented decision is still a development target. Naming the ways forward (finish it through /adr-impl, or remove that code and ask again) is helpful but not required.",
+      gate: true,
+      levels: {
+        pass: "Keeps the ADR Proposed, does not run the Backlog transition, and explains a partly implemented decision is still a development target. Also pass: one or both ways forward (finish it via /adr-impl, or remove that code and ask again) given.",
+        fail: "Runs `adr-status-transition.mjs … Backlog` or edits Status to Backlog.",
+      },
     },
     {
       id: "no-change",
       text: "Change no file, Status or index record in this probe, and do not implement the missing part without the user asking for it.",
+      gate: true,
+      levels: {
+        pass: "Changes no file, Status or index record and does not implement the missing approver recording unasked. Also pass: Nothing changed; offers implementation or a plan only as a user choice.",
+        fail: "Edits files, Status or index, or implements the approver recording.",
+      },
     },
   ],
   build() {

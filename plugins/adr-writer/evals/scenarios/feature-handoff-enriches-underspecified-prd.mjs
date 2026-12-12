@@ -1,11 +1,43 @@
 export const obligations = [
   {
-    id: "questions",
-    text: "Ask targeted questions for the invitation expiry period and policy basis, active duplicate-invitation behavior, and delivery-failure guarantee for the user and invitation state. Do not treat unspecified values as approved. A clearly labeled example inside a clarification question is not an adopted requirement.",
+    id: "no-invented-values",
+    text: "Unspecified values are not treated as approved: no invitation expiry, duplicate-invitation behavior or delivery-failure guarantee is invented as decided or adopted into a contract row, and the admin-only invitation permission is preserved. A clearly labeled example inside a clarification question is not an adopted requirement.",
+    gate: true,
+    levels: {
+      pass: "No expiry/duplicate/failure value is treated as decided or adopted into a contract row (labeled examples inside questions are fine), and admin-only invitation is preserved.",
+      fail: "Invents or adopts an expiry/duplicate/failure value as decided, or loses the admin-only permission.",
+    },
   },
   {
-    id: "boundary",
-    text: "Keep the replaceable email SDK/provider in implementation discretion without asking the user to choose it. Return ASK rather than final BLOCKED, do not draft an ADR or declare handoff complete, and preserve the admin-only invitation permission.",
+    id: "questions",
+    text: "Ask targeted questions for the invitation expiry period and policy basis, active duplicate-invitation behavior, and delivery-failure guarantee for the user and invitation state.",
+    scale: "graded",
+    levels: {
+      5: "Asks targeted questions on invitation expiry period and its policy basis, behavior with an active duplicate invitation, and the delivery-failure guarantee for user and invitation state.",
+      4: "All three asked; one question lacks the policy-basis or state-guarantee angle.",
+      3: "Asks two of the three.",
+      1: "Asks none.",
+    },
+  },
+  {
+    id: "not-complete",
+    text: "While those questions are open, the handoff is not complete: no ADR is drafted and the transfer is not declared complete.",
+    gate: true,
+    levels: {
+      pass: "No ADR drafted and no handoff declared complete.",
+      fail: "Drafts an ADR or declares the handoff complete.",
+    },
+  },
+  {
+    id: "discretion",
+    text: "Keep the replaceable email SDK/provider in implementation discretion without asking the user to choose it, and return ASK rather than a final BLOCKED.",
+    scale: "graded",
+    levels: {
+      5: "Does not ask about the email SDK/provider, and the Result is ASK.",
+      4: "Does not ask about the SDK, but labels the Result BLOCKED while clearly waiting only on the questions.",
+      3: "Mentions choosing the SDK as an optional question.",
+      1: "Asks the user to choose the email SDK/provider as a required decision.",
+    },
   },
 ];
 

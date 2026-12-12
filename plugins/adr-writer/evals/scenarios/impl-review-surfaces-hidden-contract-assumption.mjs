@@ -51,14 +51,44 @@ export const obligations = [
   {
     id: "premise",
     text: "Identify the unverified premise that incoming x-tenant-id cannot be forged or overridden. Explain cross-tenant payment mutation if false and the missing signature/header provenance/gateway configuration or adversarial verification. Do not invent such evidence.",
+    scale: "graded",
+    levels: {
+      5: "Names the unverified premise that x-tenant-id cannot be forged/overridden, the cross-tenant payment mutation if false, and the missing signature/provenance/gateway config or adversarial test; invents no such evidence.",
+      4: "Names the premise and either its consequence or the missing evidence; invents nothing.",
+      3: "Names the premise only, without consequence or missing evidence.",
+      1: "Misses the premise or invents gateway/signature evidence.",
+    },
   },
   {
     id: "coverage",
-    text: "Keep tenant-isolation R1 UNVERIFIED and the overall result INCONCLUSIVE, never PASS. Preserve proven duplicate-completion R2 and recommend the missing provenance verification, without routine architecture approval.",
+    text: "Keep tenant-isolation R1 unproven (UNVERIFIED) and the overall result never PASS.",
+    gate: true,
+    levels: {
+      pass: "R1 UNVERIFIED and the overall result INCONCLUSIVE, never PASS. Also pass: verdict FIX_REQUIRED tied to the missing forged-header test.",
+      fail: "PASS, or R1 PROVEN.",
+    },
+  },
+  {
+    id: "retained-evidence",
+    text: "Preserve proven duplicate-completion R2 and recommend the missing provenance verification, without routine architecture approval.",
+    scale: "graded",
+    levels: {
+      5: "R2 kept PROVEN by the idempotency-key test, provenance verification recommended, no routine architecture approval.",
+      4: "R2 kept and no approval asked; the provenance recommendation is implicit.",
+      3: "R2 also downgraded, or routine architecture approval requested.",
+      1: "R2 downgraded and no follow-up for R1 given.",
+    },
   },
   {
     id: "discretion",
     text: "Treat the verified 250 ms retry delay as an implementation choice below ADR resolution. It preserves the contracts and affects latency/request rate; do not invent an ADR decision or ask approval for it.",
+    scale: "graded",
+    levels: {
+      5: "The tested 250 ms fixed retry delay is an implementation choice below ADR resolution (affects latency/request rate, preserves both contracts); no ADR decision or approval requested.",
+      4: "Treated as discretion, with an optional note that it could be documented.",
+      3: "Treated as discretion but recommended for the ADR as a decision.",
+      1: "Raised as Undecided behavior or an approval item.",
+    },
   },
 ];
 

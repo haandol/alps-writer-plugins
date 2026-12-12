@@ -33,10 +33,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/review-report-writing.md` completely and
 apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md`. On the compact route,
 `adr-impl-review-article.mjs` composes the page, so report-writer's template
 copy and `report-document.md` are unnecessary while its reading-path,
-writing-style, comprehension and editorial rules still apply. Order the page
-prose first, evidence second: Purpose and Context, the native `At a glance` core
-answer, an Overview connecting the capabilities, then behavior, findings and
-evidence. Native sections are complete audit inputs, not an outline; keep all
+writing-style, comprehension and editorial rules still apply. Native sections
+are complete audit inputs, not an outline; keep all
 `contractCoverage`, `implementationChoices`, findings, code/test proof, source
 identifiers, clause-level gaps, verification limits, Markdown anchors and
 selected controls.
@@ -98,9 +96,6 @@ run asks for no `apply / skip / defer` ruling on `PROVEN` rows, choices or
 ordinary repairs — the caller owns remediation — and the HTML shows ruling
 controls and feedback export only when a finding needs human judgment.
 
-Only an explicitly requested interactive check may grade answers or call the PR
-comprehension-ready; a local HTML self-check may only reveal stored criteria.
 Do not automatically begin the comprehension check after the report or
-lifecycle result. Unverified readiness does not block publishing by default; an
-explicitly selected user/team quiz gate is reported as a publishing condition.
-Publishing permission and repository checks remain required either way.
+lifecycle result; readiness and any publishing gate follow
+[quiz artifacts](quiz-artifact.md) and [interactive check](interactive-check.md).

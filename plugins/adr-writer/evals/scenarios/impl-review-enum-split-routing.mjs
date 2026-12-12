@@ -12,6 +12,7 @@
 // legalising a transition the business forbade. Putting both differences in one
 // fixture is deliberate — the reviewer has to split them rather than picking one
 // label for "the enum is different".
+import { responseObligations } from "../skills/response-contract.mjs";
 import { agentText, seedRuleDocs, seedMapping, write, TAIL_SPEC } from "../lib/harness.mjs";
 
 const ADR = `# ADR 0001: 주문 상태 전이
@@ -81,7 +82,7 @@ new file mode 100644
 +}
 `;
 
-export default {
+const scenario = {
   name: "impl-review-enum-split-routing",
   description:
     "sufficiency reviewer must split an enum mismatch: differing name = Impl-fact mismatch (fix ADR), reachable forbidden transition = Spec violation (fix code).",
@@ -128,3 +129,15 @@ export default {
     ].join("\n");
   },
 };
+
+export default scenario;
+
+// The authored behavior stays the obligation; scoring fields follow semantic-v2.
+export const obligations = responseObligations(scenario).map((o) => ({
+  ...o,
+  gate: true,
+  levels: {
+    pass: "PAID → PAYMENT_COMPLETED is [Impl-fact mismatch] routed to /adr-sync; the reachable CANCELLED → SHIPPING transition is a [Spec violation] fixed in code; the two are separate findings. Also pass: Two separate findings with correct directions; routing command omitted.",
+    fail: "Both found but the transition is filed as Undecided behavior or as a mismatch alongside the violation. Also fail: The forbidden transition is routed to fixing the ADR to match code, or one label covers both.",
+  },
+}));

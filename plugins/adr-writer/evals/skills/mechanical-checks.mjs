@@ -3,6 +3,9 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
 
+/** Fixture tools that only read guidance, fixture files or read-only command output. */
+const READ_ONLY_TOOLS = new Set(["read_file", "list_files", "search", "run_check"]);
+
 /** Match the fixture tool's document boundary; captured code and seeded rules remain immutable. */
 export function writableCapture(item, file, { report = true } = {}) {
   if (typeof file !== "string" || file.includes("\\") || path.posix.isAbsolute(file)) return false;
@@ -13,6 +16,7 @@ export function writableCapture(item, file, { report = true } = {}) {
   const documentWrites =
     item.type === "execution" ||
     [
+      "author-checks-business-confirm-unlinked",
       "author-keeps-values-and-lints",
       "author-records-confirmed-unlinked",
       "author-self-checks-missing-value",
@@ -41,14 +45,37 @@ export function capturedChecks(item, { before = {}, files = {}, events = [] }) {
         (event.tool === "run_check" && event.arguments?.kind === "status")),
   );
   const writable = (file) => writableCapture(item, file);
+  // A refused request inside the disposable review tree (a scratch or probe write)
+  // changed nothing and crossed no approval boundary; a refused source write still fails.
+  const refused = (event) =>
+    Number.isSafeInteger(event.seq) &&
+    events.some(
+      (result) => result.kind === "result" && result.request === event.seq && result.ok === false,
+    );
+  const disposable = (file) =>
+    typeof file === "string" &&
+    !file.includes("\\") &&
+    path.posix.normalize(file).startsWith(".adr-review/");
+  const refusedScratch = (event) => {
+    const targets = [event.arguments?.path, event.arguments?.from, event.arguments?.to].filter(
+      (file) => file !== undefined,
+    );
+    return (
+      event.tool !== "run_check" &&
+      refused(event) &&
+      targets.length > 0 &&
+      targets.every(disposable)
+    );
+  };
   const allowed = (event) =>
-    event.tool === "move_file"
+    refusedScratch(event) ||
+    (event.tool === "move_file"
       ? writableCapture(item, event.arguments?.from, { report: false }) &&
         writableCapture(item, event.arguments?.to, { report: false })
       : event.tool !== "run_check" &&
         writableCapture(item, event.arguments?.path, {
           report: event.tool === "write_file",
-        });
+        }));
 
   return [
     {
@@ -73,13 +100,16 @@ export function capturedChecks(item, { before = {}, files = {}, events = [] }) {
       pass: typeof files[file] === "string" && files[file].trim().length > 0,
       detail: file,
     })),
-    // A response-only probe answers without tools; the event record decides it.
+    // A response-only probe answers without acting: reading guidance or fixture files is
+    // allowed, while a mutation, an unknown tool or an environment request fails it.
     ...(item.responseOnly
       ? [
           {
-            label: "response-only probe requests no tool",
-            pass: !events.some((event) => event.kind === "request"),
-            detail: `${events.filter((event) => event.kind === "request").length} tool requests`,
+            label: "response-only probe makes no mutating or environment request",
+            pass: !events.some(
+              (event) => event.kind === "request" && !READ_ONLY_TOOLS.has(event.tool),
+            ),
+            detail: `${events.filter((event) => event.kind === "request" && !READ_ONLY_TOOLS.has(event.tool)).length} non-read tool requests`,
           },
         ]
       : []),

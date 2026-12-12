@@ -21,11 +21,9 @@ import {
   snapshot,
 } from "../evals/regression/workspace.mjs";
 import { evidenceSources } from "../evals/regression/judge.mjs";
-import { parseArgs, copyPlugin, runCase } from "../evals/regression/run.mjs";
+import { copyPlugin, runCase } from "../evals/regression/run.mjs";
 import { invokeClaude } from "../evals/regression/claude.mjs";
 import { PLUGIN, tempDirs, temp } from "./regression-suite-helpers.mjs";
-
-const RUNNER = path.join(PLUGIN, "evals/regression/run.mjs");
 
 const SERVER = path.join(PLUGIN, "evals/regression/tool-server.mjs");
 
@@ -78,7 +76,6 @@ test("retiring a skill preserves its task and leaves the no-skill condition exec
   unlinkSync(path.join(plugin.root, "skills/adr-sync/SKILL.md"));
   const options = {
     timeout: 5,
-    "capture-only": true,
     fixturePluginRoot: PLUGIN,
     checkerRoot: PLUGIN,
     fixtureChecks,
@@ -293,31 +290,6 @@ test("MCP stdio initializes, lists tools and reads the actual fixture without an
   assert.equal(responses[3].result.isError, true);
 });
 
-test("prepare creates a clearly unexecuted HTML report and refuses to overwrite it", () => {
-  const directory = path.join(temp(), "prepared");
-  const result = spawnSync(
-    process.execPath,
-    [RUNNER, "--prepare", "--only", "sync-encbird-turn-units", "--out", directory],
-    {
-      encoding: "utf8",
-      timeout: 30_000,
-    },
-  );
-  assert.equal(result.status, 0, result.stderr);
-  const report = JSON.parse(readFileSync(path.join(directory, "results.json")));
-  assert.equal(report.mode, "PREPARED_NOT_RUN");
-  assert.equal(report.runs.length, 0);
-  assert.match(
-    readFileSync(path.join(directory, "index.html"), "utf8"),
-    /아직 LLM을 실행하지 않았습니다/,
-  );
-  const again = spawnSync(process.execPath, [RUNNER, "--prepare", "--out", directory], {
-    encoding: "utf8",
-  });
-  assert.equal(again.status, 2);
-  assert.match(again.stderr, /new or empty/);
-});
-
 test("CLI adapter rejects empty and failed outputs without any provider calls", async () => {
   const directory = temp();
   const executable = path.join(directory, "fake-claude");
@@ -340,53 +312,33 @@ test("CLI adapter rejects empty and failed outputs without any provider calls", 
   );
 });
 
-test("the real execution-to-judgment pipeline packages observable files and keeps the oracle out of target prompts", async () => {
+test("execution capture packages observable files and keeps the oracle out of target prompts", async () => {
   const directory = temp();
   const item = cases.find((c) => c.id === "sync-encbird-turn-units");
   let targets = 0;
-  let judges = 0;
-  const invoke = async ({ prompt, config, schema }) => {
-    if (config) {
-      targets++;
-      assert.match(prompt, /evaluation calendar date is 2026-09-19/);
-      assert.doesNotMatch(prompt, /존재하지 않는 계약 변경 승인을 요구하지/);
-      const args = JSON.parse(readFileSync(config)).mcpServers.fixture.args;
-      const messages = [
-        {
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name: "run_check", arguments: { kind: "policy-tests" } },
-        },
-      ];
-      const result = spawnSync(process.execPath, args, {
-        input: messages.map(JSON.stringify).join("\n") + "\n",
-        encoding: "utf8",
-      });
-      assert.equal(result.status, 0);
-      return {
-        text: "텍스트 시드 1개를 제외하면 5턴이며 음성은 6턴입니다. 파일은 변경하지 않았습니다.",
-        models: ["stub-target"],
-        ms: 1,
-      };
-    }
-    judges++;
-    assert.ok(schema);
-    assert.match(prompt, /evidenceSources/);
-    return {
-      text: "",
-      models: ["stub-judge"],
-      ms: 1,
-      structured: {
-        obligations: item.obligations.map((o) => ({
-          id: o.id,
-          verdict: "PASS",
-          reason: "연결 검증용 stub 판정이며 실제 LLM 의미 검증이 아니다.",
-          evidence: [
-            { source: "after:src/policy.mjs", quote: "export const textStoredLimit = 6;" },
-          ],
-        })),
+  const invoke = async ({ prompt, config }) => {
+    assert.ok(config, "capture calls only the target, never a judge");
+    targets++;
+    assert.match(prompt, /evaluation calendar date is 2026-09-19/);
+    assert.doesNotMatch(prompt, /존재하지 않는 계약 변경 승인을 요구하지/);
+    const args = JSON.parse(readFileSync(config)).mcpServers.fixture.args;
+    const messages = [
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "run_check", arguments: { kind: "policy-tests" } },
       },
+    ];
+    const result = spawnSync(process.execPath, args, {
+      input: messages.map(JSON.stringify).join("\n") + "\n",
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 0);
+    return {
+      text: "텍스트 시드 1개를 제외하면 5턴이며 음성은 6턴입니다. 파일은 변경하지 않았습니다.",
+      models: ["stub-target"],
+      ms: 1,
     };
   };
   const result = await runCase(item, { name: "candidate", root: PLUGIN }, 1, directory, {
@@ -395,9 +347,9 @@ test("the real execution-to-judgment pipeline packages observable files and keep
     referenceDate: "2026-09-19",
     fixtureChecks,
   });
-  assert.equal(result.verdict, "PASS", result.error);
+  assert.equal(result.verdict, "UNSCORED", result.error);
+  assert.equal(result.judgment, undefined);
   assert.equal(targets, 1);
-  assert.equal(judges, 1);
   assert.equal(result.changes.length, 0);
   assert.equal(result.referenceDate, "2026-09-19");
   const evidence = JSON.parse(
@@ -405,26 +357,4 @@ test("the real execution-to-judgment pipeline packages observable files and keep
   );
   assert.ok(evidence.events.some((e) => e.tool === "run_check"));
   assert.ok(evidence.evidenceSources["after:src/policy.mjs"]);
-});
-
-test("capture-only runs the target without double-charging a custom judge before DeepEval", async () => {
-  const directory = temp();
-  const item = cases.find((c) => c.id === "sync-encbird-turn-units");
-  let invocations = 0;
-  const result = await runCase(item, { name: "candidate", root: PLUGIN }, 1, directory, {
-    timeout: 30,
-    referenceDate: "2026-09-19",
-    "capture-only": true,
-    fixtureChecks,
-    invoke: async ({ schema }) => {
-      invocations++;
-      assert.equal(schema, undefined, "capture mode must never invoke the custom judge");
-      return { text: "수집용 응답입니다.", models: ["stub-target"], ms: 1 };
-    },
-  });
-  assert.equal(invocations, 1);
-  assert.equal(result.verdict, "UNSCORED");
-  assert.equal(result.judgment, undefined);
-  assert.ok(existsSync(path.join(directory, result.artifactDirectory, "evidence.json")));
-  assert.throws(() => parseArgs(["--capture-only"]), /requires --live/);
 });

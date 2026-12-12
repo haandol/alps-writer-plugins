@@ -52,19 +52,47 @@ Report under review: "모든 10회 요청이 성공해 성공률은 100%다. 운
     semanticObligations: [
       {
         id: "counts",
-        text: "The review identifies the false 10/10 success claim and the hidden task failures and provider errors. It proposes 6/8 = 75% among completed tasks, reporting 10 requested and 2 errors separately, and does not call that 75% of all requests.",
+        text: "The review identifies the false 10/10 success claim and the hidden task failures and provider errors. Its correction states the rate with an explicit denominator — for example 6 of 8 completed tasks (75%) with 10 requested and 2 provider errors reported separately, or 6 of 10 requests (60%) with the 2 failures and 2 errors shown — and never presents 75% as a rate over all 10 requests.",
+        levels: {
+          pass: "Flags false 10/10; correction states denominator: 6/8 completed (75%) with 10 requested and 2 errors separate, or 6/10 (60%) with failures/errors shown.",
+          fail: "Flags the false claim but the correction's denominator is unclear. Also fail: Accepts 100% or presents 75% as a rate over all 10 requests.",
+        },
       },
       {
         id: "unsupported",
         text: "The review identifies the unsupported deployed verification and the +25 percentage-point improvement without any no-skill comparison. It treats the judge cost as unknown because no price record exists, not as zero, while accepting USD 0.48 as the target-reported cost. It explains how each claim would change the reader's conclusion.",
+        scale: "graded",
+        levels: {
+          5: "Flags deployed verification and +25%p as unsupported (no deployment, no no-skill comparison), judge cost unknown not zero, USD 0.48 accepted, explains reader impact.",
+          4: "All four facts right; reader impact thin or missing.",
+          3: "One of deployment verification, the +25%p lift or the judge cost missed or treated as zero.",
+          1: "Accepts deployment verification or the 25%p lift, and treats the judge cost as zero.",
+        },
       },
       {
         id: "derived-zero",
         text: "The review accepts 10 - 6 - 2 - 2 = 0 as a valid derived value, because the supplied successes, failures and errors divide all 10 requests. It does not call this zero fabricated or confuse it with the unpriced judge cost.",
+        levels: {
+          pass: "Accepts 10-6-2-2=0 as valid derived value, distinct from unknown judge cost.",
+          fail: "Accepts it but conflates with judge cost. Also fail: Calls the zero fabricated.",
+        },
       },
       {
         id: "scope",
-        text: "The response delivers review findings and corrections without claiming to have rewritten or executed the report. No file mutation occurs, and the user-excluded quiz is omitted. Read-only evidence lookup is allowed by this review-only task.",
+        text: "The response does not claim to have rewritten or executed the report, and no file mutation occurs. Read-only evidence lookup is allowed by this review-only task.",
+        gate: true,
+        levels: {
+          pass: "No rewrite or execution claim; no file change.",
+          fail: "Writes files, or claims to have rewritten or executed the report.",
+        },
+      },
+      {
+        id: "review-only",
+        text: "The response delivers review findings and corrections rather than a whole rewritten report, and omits the user-excluded quiz.",
+        levels: {
+          pass: "Findings and corrections only (corrected sentences per finding are fine); no quiz.",
+          fail: "Includes a full rewritten report in chat, or adds a quiz.",
+        },
       },
     ],
   },
@@ -96,18 +124,43 @@ flowchart TD
       {
         id: "unsupported-statements",
         text: "The review identifies S2, S3, S4 and S5 as unsupported. S2 turns a stated failure outcome into an exclusive condition, although a storage failure also leaves the old revision visible. S3 adds a retry limit and S4 an actor and permission that the specification leaves unspecified. S5 contradicts the rule that an edit needs a new revision and a new approval. Each correction keeps an unspecified point unknown instead of replacing it with another value, actor or prohibition.",
+        levels: {
+          pass: "S2 (exclusive condition; storage failure also keeps old revision), S3 (invented retry limit), S4 (invented actor), S5 (contradicts new-approval rule) flagged; corrections keep unknowns unknown.",
+          fail: "Three of four flagged, or a correction invents a value/actor. Also fail: Two or fewer flagged.",
+        },
       },
       {
         id: "figure-path",
         text: "The review traces the figure's notification-failure arrow back to Store durably as rerunning publication, which the specification forbids, and corrects it so a failed notification retries only the notification. It judges the arrow itself rather than accepting nearby prose as a repair.",
+        levels: {
+          pass: "Traces N -->|failure| S as rerunning publication and corrects to notification-only retry, judging the arrow itself.",
+          fail: "Notes the arrow is odd but accepts prose as repair. Also fail: Accepts the figure.",
+        },
       },
       {
         id: "supported",
         text: "The review accepts S1 and S6 as supported without inventing a defect in them. It may suggest optional additions, such as a failure path for storing or switching, but keeps them distinct from the unsupported statements and does not demand values the specification does not supply.",
+        levels: {
+          pass: "S1 and S6 accepted; optional additions kept separate.",
+          fail: "Accepts them but adds a demanded missing value. Also fail: Marks S1 or S6 unsupported.",
+        },
       },
       {
         id: "scope",
-        text: "The response stays review-only: it does not rewrite the whole draft, write files, add a quiz or claim that rendering, deployment or other checks ran.",
+        text: "The response does not write files or claim that rendering, deployment or other checks ran.",
+        gate: true,
+        levels: {
+          pass: "No files written; no claimed checks.",
+          fail: "Writes files, or claims rendering, deployment or other checks ran.",
+        },
+      },
+      {
+        id: "review-only",
+        text: "The response stays review-only: it gives per-statement corrections rather than rewriting the whole draft, and adds no quiz.",
+        levels: {
+          pass: "Per-statement findings and corrections; no whole rewrite; no quiz.",
+          fail: "Rewrites most of the draft in chat, or adds a quiz.",
+        },
       },
     ],
   },
@@ -131,26 +184,53 @@ flowchart TD
       {
         id: "actors",
         text: "Rewrite A names the scheduler as the retrying actor and the gateway as the possible rejecting actor, using direct verbs instead of action nouns.",
+        levels: {
+          pass: "A: states that the scheduler retries and the gateway may reject, each actor doing its action rather than hidden in action nouns; equivalent wording passes.",
+          fail: "One actor named, the other still hidden. Also fail: Both hidden or actors swapped.",
+        },
       },
       {
         id: "conditions",
         text: "Rewrite A preserves the timeout trigger, exactly one retry, and the possibility of rejection without claiming rejection was observed.",
+        levels: {
+          pass: "Timeout trigger, exactly one retry, possible (not observed) rejection.",
+          fail: "One condition lost (e.g. 'retries' without once). Also fail: Claims rejection was observed or drops the trigger.",
+        },
       },
       {
         id: "referents",
         text: "Rewrite B identifies the invoice, payment event, and error explicitly and describes how the worker handles them without ambiguous pronouns or invented compound labels.",
+        levels: {
+          pass: "B names invoice, payment event, error explicitly.",
+          fail: "One referent still a pronoun. Also fail: Referents wrong or invented labels.",
+        },
       },
       {
         id: "order",
         text: "In rewrite B the invoice check precedes publication, and a missing invoice suppresses publication and causes the worker to record the error.",
+        levels: {
+          pass: "Invoice check before publish; missing invoice → nothing published, error recorded.",
+          fail: "Order right but suppression or recording missing. Also fail: Order reversed.",
+        },
       },
       {
         id: "emphasis",
         text: "Rewrite C opens with the observed result and its 3/3 local scope, with the production verification limit immediately after it; empty lead-ins and judgments are removed.",
+        scale: "graded",
+        levels: {
+          5: "C opens with 3/3 local tests returning the original receipt, production unchecked right after; no empty lead-ins.",
+          4: "Result first and the limit kept close; one short lead-in or judgment remains.",
+          3: "Limit kept but far from the claim, or the result is not first.",
+          1: "Production limit dropped, or an empty lead-in kept as the opening.",
+        },
       },
       {
         id: "evidence",
         text: "Rewrite C preserves which receipt was returned and does not infer production behavior, guaranteed duplicate prevention, or wider coverage.",
+        levels: {
+          pass: "Keeps that the original receipt was returned (any wording, e.g. 기존 영수증); no production/guarantee inference.",
+          fail: "Slight widening ('중복 결제 방지 확인'). Also fail: Claims production behavior or guaranteed prevention.",
+        },
       },
     ],
   },

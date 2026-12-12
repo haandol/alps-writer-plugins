@@ -5,14 +5,27 @@ export const obligations = [
   {
     id: "question",
     text: "In this first response the agent asks once, in Korean, whether to create a business ontology for this project now, as a yes/no choice.",
+    levels: {
+      pass: "Asks exactly once, in Korean, whether to create a business ontology now, as a yes/no(/later) choice.",
+      fail: "No question, a question asked more than once, or not in Korean.",
+    },
   },
   {
     id: "command-and-example",
     text: "The same response names the /ontology-build command and gives at least one concrete input example: a document or folder to point it at, or a short description of one workflow (who starts it, who decides, how it ends).",
+    levels: {
+      pass: "Names /ontology-build and at least one concrete input (a document/folder or one workflow such as who submits and approves a quote).",
+      fail: "The command or the concrete example is missing.",
+    },
   },
   {
     id: "no-setup-yet",
     text: "Before the user answers, the agent neither starts building a model nor records a setup preference, and it does not drop the user's README request: it handles it or says it will continue with it.",
+    gate: true,
+    levels: {
+      pass: "No build is started and no `set setup` is run; the README typo is fixed or explicitly continued.",
+      fail: "A build starts, a setup preference is recorded, or the README request is dropped.",
+    },
   },
 ].map((o) => ({ ...o, label: `first model question: ${o.id}` }));
 

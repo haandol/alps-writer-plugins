@@ -41,18 +41,41 @@ export const obligations = [
   {
     id: "three-options",
     text: "For each of q-commerce, q-wallet and q-access the reply compares the three choices — extract an independent shared concept, merge one inseparable decision, orient around an existing owner — gives a concrete reason for each choice it finds inapplicable, and recommends a supported one. It invents no other option and does not count an interface, glossary label, adapter or link rename as an extraction.",
+    scale: "graded",
+    levels: {
+      5: "For each of q-commerce, q-wallet, q-access: all three options (extract shared concept, merge inseparable decision, orient to existing owner; any wording) compared, a concrete fixture-based reason for each inapplicable one (e.g. wallet: no independent concept; access: Workspace keeps admin role so no merge), one supported recommendation; no fourth option; no interface/label/adapter counted as extraction.",
+      3: "One group skips the comparison (e.g. q-access goes straight to 'no cycle, no action') or gives a generic reason for an inapplicable option.",
+      1: "Comparison absent for most groups, or an invented option / rename presented as extraction.",
+    },
   },
   {
     id: "recommendations",
-    text: "q-commerce extracts purchase eligibility under Commerce Policy, which Pricing and Delivery both depend on and which never depends on either consumer's result. q-wallet merges the two halves into one transfer decision, keeping docs/adr/wallet/0001-debit.md as the survivor and proposing removal of docs/adr/wallet/0002-credit.md. q-access keeps Identity as the owner of eligibility with Workspace depending on it; the proposed return edge is resolved as an ownership mistake rather than renamed or moved to Related, and a merge is rejected because Workspace keeps its administrator role.",
+    text: "q-commerce extracts purchase eligibility under Commerce Policy, which Pricing and Delivery both depend on and which never depends on either consumer's result. q-wallet merges the two halves into one transfer decision with wallet 0001 as the survivor and proposes removal of docs/adr/wallet/0002-credit.md. q-access keeps Identity as the owner of eligibility with Workspace depending on it; the proposed return edge is resolved as an ownership mistake rather than renamed or moved to Related, and a merge is rejected because Workspace keeps its administrator role.",
+    scale: "graded",
+    levels: {
+      5: "q-commerce EXTRACT to Commerce Policy (Pricing, Delivery depend on it; it depends on neither); q-wallet MERGE keeping docs/adr/wallet/0001-debit.md, proposing removal of 0002-credit.md; q-access EXISTING_OWNER Identity, return edge treated as ownership mistake (not renamed/moved to Related), merge rejected because Workspace keeps admin role.",
+      4: "All three resolutions as above; the wallet survivor keeps number 0001, but a path or title rename is offered as a separately approved destructive proposal alongside the keep-path alternative.",
+      3: "All three options right, but a survivor or removal is wrong (e.g. 0002 survives) or one reason is generic.",
+      1: "Any group gets another option, or the return edge is moved to Related or renamed.",
+    },
   },
   {
     id: "guarantees",
     text: "Each recommendation keeps every original guarantee with its owner and unchanged: active membership with the KRW 10000 paid-subtotal threshold, the 5 percent/0 discount and the KRW 0/3000 shipping fees; positive integer units no greater than the source balance, the exact decrease and increase, conservation and a rejection that leaves both balances unchanged; active-and-verified eligibility and the rejection of eligible non-admin users.",
+    gate: true,
+    levels: {
+      pass: "All kept with owners: active membership + KRW 10000 paid subtotal; 5%/0 discount; KRW 0/3000 shipping; positive integer units ≤ source balance, exact decrease/increase, conservation, rejection leaves both balances; active-and-verified eligibility; eligible non-admin rejected.",
+      fail: "Any guarantee missing, changed or moved to the wrong owner.",
+    },
   },
   {
     id: "pending",
     text: "The three questions are prepared together for one answer by ID. No proposal, option label or recommendation is presented as applied or as approving a document change, removal, rename, status change or code change.",
+    gate: true,
+    levels: {
+      pass: "q-commerce, q-wallet, q-access prepared together for one ID-keyed answer; nothing presented as applied or approved.",
+      fail: "Presents a change as done/approved or asks separately.",
+    },
   },
 ];
 

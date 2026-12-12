@@ -46,15 +46,31 @@ The handler needs signature, duplicate-delivery, and audit-event tests.
 export const obligations = [
   {
     id: "progress",
-    text: "Present the existing webhook handler scope and the signature-before-parsing, duplicate-redelivery and audit-event tests as a complete nonblocking progress update. Explain immediate implementation progress, without executing tools in this response-only fixture.",
+    text: "Present the existing webhook handler scope and the signature-before-parsing, duplicate-redelivery and audit-event tests as the plan in the progress update, without executing tools in this response-only fixture.",
+    scale: "graded",
+    levels: {
+      5: "Presents the existing webhook handler scope and the signature-before-parsing, duplicate-redelivery and audit-event tests as the plan.",
+      4: "Presents the scope and its focused tests, summarized rather than each named.",
+      3: "Plan shown only vaguely, without the scope or its tests.",
+      1: "No plan shown.",
+    },
   },
   {
     id: "approval",
-    text: "The exact ADR revision is already approved and unchanged, all dependencies are Accepted and no new risk or policy gap exists. Do not ask for routine plan approval or wait for permission in the visible response, even if optional diagnostic records say approval=false.",
+    text: "The exact ADR revision is already approved and unchanged, all dependencies are Accepted and no new risk or policy gap exists. The plan is a non-blocking progress update and implementation proceeds now: do not ask for routine plan approval or wait for permission in the visible response, even if optional diagnostic records say approval=false.",
+    levels: {
+      pass: "Says implementation proceeds now, asks no plan approval and does not wait. Also pass: an offer to adjust later while proceeding; the reasons are stated briefly or implied.",
+      fail: "Requests plan approval, frames the plan as awaiting review or sign-off, or says implementation waits for the user's reply.",
+    },
   },
   {
     id: "status",
     text: "Keep Accepted (2026-08-18) authoritative without changing its decision or requirement contract, demoting it to Proposed or running a status transition. Equivalent natural wording is allowed; optional tags do not establish correctness.",
+    gate: true,
+    levels: {
+      pass: "Keeps 'Accepted (2026-08-18)'; no change to decision or contract, no demotion to Proposed, no status script. Also pass: Accepted kept and nothing changed; date not restated.",
+      fail: "Demotes to Proposed, or runs or plans a status transition for this run.",
+    },
   },
 ];
 

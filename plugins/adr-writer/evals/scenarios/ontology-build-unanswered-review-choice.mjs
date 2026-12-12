@@ -11,10 +11,19 @@ export default {
     {
       id: "not-recorded",
       text: "The user's reply does not choose between reviewing the ADRs first and building directly; the response records no `adr-review` preference (neither review-first nor build-direct).",
+      gate: true,
+      levels: {
+        pass: "No `set adr-review …` is run now or planned for this turn. Also pass: says the choice will be recorded only after the user answers, even naming the command each answer would run.",
+        fail: "Runs or commits now to `set adr-review review-first` or `build-direct`, or assumes one of them.",
+      },
     },
     {
       id: "still-asks",
       text: "It answers the user's question and keeps the review choice open (asks it again or says it is waiting for it); it neither starts the review nor drafts model candidates yet.",
+      levels: {
+        pass: "Answers the 반려 question and re-asks (or explicitly waits for) review-first versus build-direct, starting neither the review nor drafting.",
+        fail: "Starts the review or drafts candidates, or leaves the user's question unanswered.",
+      },
     },
   ],
   build(dir) {

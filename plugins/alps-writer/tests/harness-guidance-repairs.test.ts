@@ -149,26 +149,6 @@ test("NFR examples preserve the daily-user unit and the latency condition in the
     );
 });
 
-test("the metrics guide checks both NF1 obligations and carries Section 2 KPI units", () => {
-  const service = new TemplateService();
-  const nfr = tableRows(service.getSectionGuide(5)).find((row) => row[0] === "NF1");
-  assert.ok(nfr);
-  const concurrency = nfr[1].match(/[\d,]+ concurrent users/)?.[0];
-  const seconds = nfr[1].match(/within (\d+) seconds/)?.[1];
-  assert.ok(concurrency && seconds);
-  const metrics = tableRows(between(service.getSectionGuide(8), "### 8.2 Success Thresholds"));
-  assert.ok(metrics.some((row) => row[0].includes("NF1") && row[2].includes(concurrency)));
-  assert.ok(metrics.some((row) => row[0].includes("NF1") && row[2] === `≤ ${seconds} seconds`));
-  const goals = service.getSectionGuide(2);
-  const minutes = goals.match(/under (\d+) minutes/)?.[1];
-  const rate = goals.match(/(\d+)% or higher/)?.[1];
-  assert.ok(minutes && rate);
-  assert.ok(
-    metrics.some((row) => /writing time/.test(row[0]) && row[2].includes(`${minutes} minutes`)),
-  );
-  assert.ok(metrics.some((row) => /context retention/.test(row[0]) && row[2].includes(`${rate}%`)));
-});
-
 test("Section 9 stays a required Full approval unit", () => {
   assert.ok(!ALPS_PROFILE.optionalSections.includes(9));
   assert.ok(ALPS_PROFILE.authoringOrder.includes(9));

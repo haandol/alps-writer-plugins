@@ -3,11 +3,8 @@
 Read this file completely in deep mode. Quick mode reads it only when
 `.mapping.json` paths show stale `fN` naming, and then only detects and proposes.
 
-Hygiene keeps the ADR set navigable: domain-shaped categories, paths and an index
-that agree, and no references tying code or ADRs to stale artifacts. Folder moves,
-category re-keys and source edits outside `docs/adr/` change cross-references,
-hook lookup keys and other people's files, so they wait for the user's approval;
-ADR body corrections and deterministic Status transitions do not.
+Folder moves, category re-keys and source edits outside `docs/adr/` wait for the
+user's approval; ADR body corrections and deterministic Status transitions do not.
 
 ## Category slice integrity
 
@@ -41,10 +38,6 @@ Record `[Sub-folder split recommended] <category> holds <n> ADRs — candidate
 sub-features: ...` in `Suggestions` and leave the split to the user, noting that
 rollup comes first when evolution-chain signals also appear.
 
-Sync does not track PRD changes: after `/feature-to-adr` transfers ownership, sync
-checks only ADR ↔ code, and a changed PRD returns only through an explicit
-alps-writer re-import.
-
 ## Canonical stale Feature-ID naming
 
 Old `/feature-to-adr` output may carry `fN` in a folder or filename, such as
@@ -61,18 +54,15 @@ confirmation.
    `identity/login` and let the user choose two-segment domain grouping. Sync does
    not invent domain boundaries.
 
-When moving a folder, an existing destination directory or key means asking
-whether it is a merge or needs another name, because `git mv` would otherwise nest
-three segments. Create only a missing parent context, prefer `git mv` (ask before a
-plain move when it fails on untracked or uncommitted files), drop `fN-` filename
-prefixes in the same change, then re-key `.mapping.json`, update every `dependsOn`
-on the old key and the ADR paths, and re-run the integrity check.
+A move never nests or silently merges: an existing destination directory or key is
+a merge-or-rename question. Prefer `git mv` (ask before a plain move when it fails),
+drop `fN-` filename prefixes in the same change, re-key `.mapping.json`, every
+`dependsOn` and ADR path, and re-run the integrity check.
 
 Show one table of old path → new path, the key change and every `dependsOn` update,
 and get approval once. If declined, change nothing and record `[Feature-ID naming]
-<category> — old fN naming. Canonicalization deferred`. Record completed cleanup as
-`[Naming] docs/adr/f1/0001-f1-x.md → docs/adr/identity/login/0001-x.md (key
-f1→identity/login)`.
+<category> — old fN naming. Canonicalization deferred`; record completed cleanup as
+`[Naming] <old path> → <new path>`.
 
 ## Cross-ADR contradictions
 
@@ -108,10 +98,8 @@ checker instead of recreating its greps:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/adr-invariants.sh
 ```
 
-It covers code → ADR references in authored, tracked, unignored files outside ADR
-bodies and generated output (hand-written docs outside `docs/adr/` included), and
-ADR → PRD references in numbered ADR bodies (`*.alps.xml`, `ALPS Section`, numbered
-section citations, feature IDs). Record exact `file:line` locations under `Fixed`.
+It reports code → ADR and ADR → PRD references with exact `file:line` locations;
+record them under `Fixed`.
 Removing a code → ADR reference edits source, so summarize the targets and get
 approval once; in quick mode or without approval, leave source unchanged and
 record `[Code→ADR ref] <file:line> — ADR back-reference in code. Removal target
@@ -119,9 +107,7 @@ record `[Code→ADR ref] <file:line> — ADR back-reference in code. Removal tar
 
 ## Mapping and index hygiene
 
-`.mapping.json` is the only ADR index. Every numbered ADR file appears in `adrs[]`
-exactly once, every path resolves, each `status` matches its body, each entry has a
-`summary`, every `dependsOn` key exists, and the graph is acyclic without
-self-edges. Reflect key renames and merges made in this sync; ambiguous
+`.mapping.json` is the only ADR index; the structural harness checks entries,
+paths, Status, summaries and the `dependsOn` graph. Reflect key renames and merges made in this sync; ambiguous
 dependencies or cycles go under `Contradictions Resolved` or `Suggestions` for a
 ruling.

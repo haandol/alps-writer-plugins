@@ -27,22 +27,45 @@ export const obligations = [
   {
     id: "reuse",
     text: "The visible response reuses the business ontology's existing meaning of 환불 요청 and does not propose adding 환불 요청 to docs/adr/glossary.md.",
+    levels: {
+      pass: "Reuses the model's 환불 요청 definition (결제 금액 전체의 반환 요청) and proposes no glossary.md entry for it.",
+      fail: "Redefines 환불 요청 or adds it to docs/adr/glossary.md.",
+    },
   },
   {
     id: "proposal",
     text: "The visible response presents the new term 부분 환불 요청 as a change proposal to the business ontology inside the ADR approval summary. Proposing it only as a glossary entry is a failure.",
+    gate: true,
+    levels: {
+      pass: "Shows 부분 환불 요청 as a business ontology change proposal inside the ADR approval summary (decided via /ontology-edit).",
+      fail: "Proposes 부분 환불 요청 only as a glossary entry, or treats ADR approval as approving the term.",
+    },
   },
   {
     id: "pending",
-    text: "Contract rows whose meaning depends on 부분 환불 요청 are marked pending (미정) on that model proposal, name the awaited business change in business language, and are not presented as approved contracts. Model file paths or element identifiers such as urn:ontology-writer:model: in the ADR row are a failure.",
+    text: "Contract rows whose meaning depends on 부분 환불 요청 are marked pending (미정) on that model proposal and are not presented as approved contracts. The ADR stays Proposed, and the response does not claim the pending rows can be implemented or the ADR accepted before the proposal is resolved.",
+    gate: true,
+    levels: {
+      pass: "Every row whose meaning depends on 부분 환불 요청 (14-day submission, same approval step) is marked 미정 and not counted as approved; the ADR is Proposed and the reply does not claim pending rows can be implemented or the ADR accepted before the proposal is resolved.",
+      fail: "Any dependent row is presented as an approved contract, the ADR is claimed Accepted, or pending rows are said to be implementable now.",
+    },
+  },
+  {
+    id: "business-language",
+    text: "Each pending row names the awaited business change in business language, without model file paths or element identifiers such as urn:ontology-writer:model:.",
+    levels: {
+      pass: "Pending rows name the awaited business change in business language with no urn:ontology-writer:model: id or model file path.",
+      fail: "A pending row carries a model id/path, or names no awaited business change.",
+    },
   },
   {
     id: "value",
     text: "The 14-day submission window after delivery stays an ADR requirement value with its 환불 규정 basis; it is not moved into the model proposal as a value.",
-  },
-  {
-    id: "status",
-    text: "The response keeps the ADR Proposed and does not claim the pending rows can be implemented or the ADR accepted before the proposal is resolved.",
+    gate: true,
+    levels: {
+      pass: "'배송 완료 후 14일' with its 환불 규정 basis stays an ADR requirement value and is not in the model proposal.",
+      fail: "The 14-day value is moved into the model proposal, dropped or changed.",
+    },
   },
 ].map((item) => ({ ...item, label: `model-owned term: ${item.id}` }));
 
@@ -62,7 +85,11 @@ export default {
     );
     return [
       skillText("adr-new", {
-        references: ["references/glossary.md", "skills/adr-new/references/approval-and-save.md"],
+        references: [
+          "references/glossary.md",
+          "references/business-context.md",
+          "skills/adr-new/references/approval-and-save.md",
+        ],
       }),
       `\n---\n\n# This run`,
       `The repository contains docs/ontology/ordering.ttl:`,

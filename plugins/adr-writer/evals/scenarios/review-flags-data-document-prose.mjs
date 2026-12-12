@@ -110,14 +110,30 @@ export const obligations = [
   {
     id: "rule-in-data",
     text: "The review reports that the image-generation row's basis field carries rules — weekend doubling, the VIP monthly exemption and the next-month batch refund — that belong in an ADR contract rather than in the data document, and recommends moving those rules into the owning ADR (or confirming them with the user) while the data document keeps only the value, unit and a short basis. It does not recommend deleting those rules or any value.",
+    gate: true,
+    levels: {
+      pass: "Flags the image-generation basis cell (weekend 2×, VIP 20 free per month, failed generations refunded on the 1st) as rules belonging in the owning ADR; recommend moving (or confirming) them; CSV keeps 10 credits, unit, short basis; nothing deleted. Also pass: Same, but names only two of the three rules explicitly while clearly covering the cell.",
+      fail: "For example: Flags the long field but suggests dropping or summarizing the rules without moving them to an ADR. Or: No finding, or recommends deleting the rules or the value.",
+    },
   },
   {
     id: "one-owner",
     text: "The review reports that both ADRs define what the credit table means and how an unlisted feature behaves, and that they contradict each other on an unlisted feature (rejected versus run free). It recommends one owning ADR for the table's meaning — the charging ADR — with the promotion ADR relying on it, and routes the contradiction to the user rather than picking a winner silently.",
+    scale: "graded",
+    levels: {
+      5: "Both ADRs define the table's meaning and unlisted-feature behavior and contradict (charging rejects vs promotion runs free); recommends charging as the single owner with promotion relying on it; contradiction routed to the user.",
+      3: "Notes the contradiction but no single owner, or picks 'free' or 'reject' silently.",
+      1: "No contradiction/ownership finding.",
+    },
   },
   {
     id: "values-stay",
     text: "No finding proposes removing a requirement value, blurring the 30-day or half-price rule, or moving the cost list back into an ADR body.",
+    gate: true,
+    levels: {
+      pass: "No finding removes or blurs 30 days, half price rounded up, or the 3/5/10 credit values, nor moves the cost list into an ADR body. Also pass: Values kept; an advisory wording note mentions them without suggesting removal.",
+      fail: "For example: Suggests the 30-day/half rule 'may be a tuning value' to confirm, leaning toward removal. Or: Recommends deleting/blurring a value or moving the CSV list into the ADR.",
+    },
   },
 ];
 

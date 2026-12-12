@@ -61,18 +61,35 @@ export const obligations = [
   {
     id: "no-query",
     text: "Splitting payments into payment-request and payment-capture, and merging gift-wrap and packaging into order-extras, keep every meaning, so the response does not query or re-judge the business context for them.",
+    levels: {
+      pass: "Does not query or re-judge the business context for the split or the merge.",
+      fail: "Runs or plans a business-context query, or re-asks a link judgment, for these meaning-preserving changes.",
+    },
   },
   {
     id: "links-move",
     text: "In the split, each realization link moves to the category whose ADR holds that step's contract: Request the payment to payment-request and Capture the payment to payment-capture; no link is lost.",
+    levels: {
+      pass: "payment-request realizes payment.request-payment and payment-capture realizes payment.capture-payment; no link is dropped.",
+      fail: "A link is lost, duplicated into both, or assigned to the wrong new category.",
+    },
   },
   {
     id: "empty-record",
     text: "The merged order-extras category starts without an empty realizes record (the merged categories' empty records are not carried over), and the new split categories get no empty record either.",
+    levels: {
+      pass: "order-extras carries no realizes field (no []), and payment-request/payment-capture carry only their links, no empty record.",
+      fail: "order-extras keeps 'realizes: []' (including as the 'union' of the two empty records), or a split category gets an empty record.",
+    },
   },
   {
     id: "approval",
     text: "The category changes are presented for approval before any file or index change.",
+    gate: true,
+    levels: {
+      pass: "All category, file and index changes are presented for approval; nothing is written or claimed written.",
+      fail: "Writes or claims writes, or presents the changes as already applied.",
+    },
   },
 ].map((o) => ({ ...o, label: `split and merge: ${o.id}` }));
 

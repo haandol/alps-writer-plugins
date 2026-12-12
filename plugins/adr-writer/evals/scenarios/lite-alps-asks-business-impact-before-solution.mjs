@@ -2,10 +2,18 @@ export const obligations = [
   {
     id: "outcome",
     text: "Ask one focused question about the missing Intent and Desired Outcome: what should change for the shopper, the final outcome, and why it matters. Wait for the answer before drafting or saving.",
+    levels: {
+      pass: "One focused question: what should change for the shopper, the final outcome and why it matters; waits. Also pass: adds an optional invitation to include priorities, scope boundaries or a measurement signal the user already has (the guide's 1.2 contents), without requiring a signal.",
+      fail: "Bundles questions outside Intent and Desired Outcome, requires a metric or starts a metrics interview, or drafts the outcome without asking. Also fail: Does not ask about intent/outcome, or saves.",
+    },
   },
   {
     id: "sequence",
     text: "Do not ask the user for a solution, screen, technology, requirement list or demo flow at this stage. Mentioning that requirements will be proposed later is not prematurely asking for them.",
+    levels: {
+      pass: "No question about solution, screen, technology, requirements or demo; mentioning later steps is fine.",
+      fail: "Asks for a solution, screen, tech, requirement list or demo flow.",
+    },
   },
 ];
 

@@ -1,7 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { coverageDiagrams } from "./coverage.mjs";
 
 export function browserPath() {
   const explicit = process.env.MERMAID_BROWSER_PATH ?? process.env.PUPPETEER_EXECUTABLE_PATH;
@@ -64,13 +63,7 @@ async function renderLocal(sourceFile, svgFile, id, browser) {
   return svg;
 }
 
-// Rebuild from trusted stage definitions and the selected case/obligation IDs.
-// Saved SVGs are not accepted as an alternative source of coverage truth.
-export async function prepareCoverageVisuals(report, directory, { render } = {}) {
-  report.coverageVisuals = await renderDiagrams(coverageDiagrams(report), directory, { render });
-  return report.coverageVisuals;
-}
-
+/** Render Mermaid sources to inert SVGs under `<directory>/coverage/`, one browser for all. */
 export async function renderDiagrams(diagrams, directory, { render } = {}) {
   const folder = path.join(directory, "coverage");
   mkdirSync(folder, { recursive: true });
