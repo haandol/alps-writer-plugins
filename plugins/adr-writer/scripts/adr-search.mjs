@@ -20,7 +20,7 @@ import {
 import { parseSearchQuery, SearchInputError, searchUnits } from "./search/search-text.mjs";
 
 const NOTE =
-  "Navigation only: search hits are not a complete requirement contract. Read the full index and plausible decision documents before changing a decision. Relevance is not approval or implementation status.";
+  "Navigation only: search hits are not a complete requirement contract. Check relevant index entries, full candidate decisions and prerequisites. Widen the search for unclear owners or shared boundaries. Relevance is not approval or implementation status.";
 const relative = (root, file) => path.relative(root, file).split(path.sep).join("/");
 const inside = (root, file) => {
   const rel = path.relative(root, file);

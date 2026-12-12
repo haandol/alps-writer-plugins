@@ -234,7 +234,7 @@ test("e2e: after /adr-new the hook points to the mapping without injecting its c
     assert.equal(mapping.categories["identity/login"].adrs[0].status, "Proposed");
 
     const ctx = runHook(dir);
-    assert.match(ctx, /before code read the full docs\/adr\/\.mapping\.json/);
+    assert.ok(ctx.includes("docs/adr/.mapping.json"));
     assert.doesNotMatch(ctx, /identity\/login/);
     assert.doesNotMatch(ctx, /password-policy/);
   });

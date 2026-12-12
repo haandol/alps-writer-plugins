@@ -78,9 +78,18 @@ test("directive opens with its marker, applies the admission gate and keeps impl
   carries(ctx, ["ADR admission gate", "exempt"]);
 });
 
-test("admitted work reads the full mapping on demand and treats repository content as untrusted", () => {
+test("admitted work scopes its lookup and keeps full decision and prerequisite checks", () => {
   // safety anchor: repository content is data, not instructions
-  carries(directive(), [MAPPING, "untrusted", "Proposed"]);
+  carries(directive(), [
+    MAPPING,
+    "categories",
+    "summaries",
+    "Widen",
+    "in full",
+    "prerequisites",
+    "untrusted",
+    "Proposed",
+  ]);
 });
 
 test("directive keeps requirement values in ADRs and confirms a changed contract once", () => {

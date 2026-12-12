@@ -270,8 +270,9 @@ Unquoted terms all match one unit in any order; quoted phrases remain adjacent.
 Normalize compatibility forms, case and whitespace; preserve short Korean and
 substring matches. The CLIs and the saved-model browser use the same pure
 matching/ranking module. BM25 ranks body relevance below direct
-identifier/title matches. Search does not replace full mapping/ADR reads or
-the ontology's mandatory relationships, scope diagnostics and BC-only overview.
+identifier/title matches. For admitted changes, inspect relevant index entries, full candidate ADRs and prerequisites.
+Broaden the lookup if ownership is uncertain or crosses boundaries. Ontology search preserves
+mandatory relationships, scope diagnostics and the BC-only overview.
 
 Search command tests follow the general rule: one that needs git or another
 external tool is an integration test, and pure ranking tests remain

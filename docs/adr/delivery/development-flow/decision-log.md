@@ -2,6 +2,8 @@
 
 Newest first. Record only major decision changes.
 
+- **2026-12-12** — [개발 흐름](./0001-safe-proportional-development-gates.md)의 결정 탐색을 관련 카테고리에서 시작하도록 바꿨다. 소유자가 모호하거나 여러 경계에 걸치면 범위를 넓히고, 후보 전문과 선행 상태는 코드 변경 전에 확인한다.
+
 - **2026-11-17 — current ADR: [업그레이드 후 규칙 문서 갱신](./0001-safe-proportional-development-gates.md)** — 문서 리뷰가 뒤처진 규칙 문서를 리뷰 전에 승인받아 갱신하고, 전체 리뷰는 그 뒤 선택하게 했다. 플러그인 업그레이드 후 한 명령으로 새 규칙을 받을 수 있게 하기 위해서이며, 갱신은 ADR을 바꾸지 않는다.
 
 - **2026-11-17 — current ADR: [스냅샷 정합성](./0001-safe-proportional-development-gates.md)** — 변경 단위를 공유 브랜치에 함께 도달하는 변경으로 정의하고, 구현된 계약을 고치는 ADR 변경은 그 코드와 함께 병합하게 했다. 공유 브랜치의 어느 스냅샷에서도 문서와 코드가 서로를 설명하게 하기 위해서다.

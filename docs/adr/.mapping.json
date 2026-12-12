@@ -168,8 +168,8 @@
       "adrs": [
         {
           "path": "docs/adr/delivery/development-flow/0001-safe-proportional-development-gates.md",
-          "status": "Accepted (2026-10-16)",
-          "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고 실제 의존성·승인·계약별 검증으로 완료를 판정한다"
+          "status": "Accepted (2026-12-12)",
+          "summary": "관련 카테고리에서 결정 소유자를 찾아 필요할 때 탐색을 넓히고, 인지비용 안내와 독립 작업 순서는 비차단으로 운영하며 실제 의존성·승인·계약별 검증으로 완료를 판정한다"
         }
       ],
       "dependsOn": ["adr-cycle/implementation-review", "alps-authoring/spec-handoff"]
@@ -330,7 +330,7 @@
       "adrs": [
         {
           "path": "docs/adr/adr-authoring/decision-search/0001-discover-adrs-with-local-search.md",
-          "status": "Accepted (2026-11-07)",
+          "status": "Accepted (2026-12-12)",
           "summary": "로컬 검색은 다중어·짧은 한글과 본문 절에서 문서 후보를 찾고 원문 위치·상태로 이어지며 색인 없이 검색마다 현재 원본을 읽는다"
         }
       ],

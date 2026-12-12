@@ -30,8 +30,9 @@ source locations. A title/summary hit identifies the document; body hits identif
 the section. Relevance does not approve a decision or establish implementation
 completion. Missing matches do not prove the absence of requirements.
 
-Search helps locate plausible bodies. It does not replace the full mapping read,
-prerequisite traversal, or reading plausible full ADRs on an admitted change.
+For an admitted change, inspect relevant category entries and summaries, read
+plausible ADRs in full and check prerequisites. Widen across categories when
+ownership is unclear or the decision spans boundaries.
 Do not change code or contracts merely from a search excerpt or score.
 
 Each search reads the current registered files; there is no index or cache to

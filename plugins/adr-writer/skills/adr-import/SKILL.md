@@ -40,8 +40,10 @@ Report inaccessible related repositories and unclear deployment claims;
 do not clone repositories, contact live systems, or discover credentials.
 Local checks are allowed only when known not to contact external services.
 
-Read the full `docs/adr/.mapping.json` when present and relevant ADR bodies
-before allocating names or numbers. Also inspect existing numbered documents
+Before allocating names or numbers, inspect the relevant categories and summaries
+in `docs/adr/.mapping.json` when present and read plausible ADR bodies in full.
+Widen the lookup for unclear owners or shared boundaries. A repository-wide import
+uses the full index. Also inspect existing numbered documents
 when the index is absent or incomplete. Use the repository's authoring rules
 (`bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`, then
 `--set author-draft` and `--set author-write` in the same step; it falls back to the plugin templates). Read an existing glossary only when
