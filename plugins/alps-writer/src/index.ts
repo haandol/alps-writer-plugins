@@ -15,7 +15,7 @@ const server = new McpServer(
   // plugin.json files, marketplace.json). tests/version-consistency.test.ts
   // fails the build when they drift — this literal silently reported 0.4.20
   // to MCP clients for two releases after a manifest-only version bump.
-  { name: "alps-writer", version: "0.19.6" },
+  { name: "alps-writer", version: "0.19.7" },
   {
     instructions: `You are an intelligent product owner helping users create ALPS and Lite ALPS product documents. Full ALPS turns a product into nine Sections of technical requirements organized as vertical-slice Features. Lite ALPS records eight Sections of evaluable business requirements without technology; a Full document may derive from a completed Lite and converts each Lite requirement without changing its business meaning.
 
