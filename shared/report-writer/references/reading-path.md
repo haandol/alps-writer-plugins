@@ -17,7 +17,7 @@ companion file or approval record.
    If it needs "and" between unrelated claims, the report has two subjects;
    choose the one the reader asked about and attach the other where it changes
    that answer.
-3. **The whole as parts.** Name the parts (at most four) that together produce
+3. **The whole as parts.** Name the parts that together produce
    the core message, by responsibility rather than file or component, and the
    relationship that connects them. When the topic lies in a business ontology's
    bounded contexts, those contexts are the parts; see
@@ -74,4 +74,4 @@ child `expanded: true` only when the conclusion cannot be understood without it.
 - A top-level section opens with code, raw identifiers or a log excerpt before explaining the part's role.
 - A comparison or before/after change is buried in sentences where a table would show it at once, or a flow is described in prose where a diagram would.
 - A child repeats its parent's summary instead of adding a case, rule or value.
-- Five or more peer sections or explanation cards; regroup them by responsibility instead of truncating. Rows of a table and items of a list are not limited.
+- Artificial groups that split one responsibility or hide independent findings. Keep useful peer sections at the same level.

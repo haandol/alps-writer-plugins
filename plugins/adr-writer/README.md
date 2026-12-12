@@ -398,8 +398,8 @@ and detailed audit disclosures are omitted. The full evidence stays in HTML.
 Use `/report-writer` (or `$report-writer` in Codex) for standalone reports. Review,
 sync, rollup and implementation skills also load it before final human delivery.
 The opening connects the concrete problem, answer, and material limitations.
-Domains have at most four peer units and state their outcome before behavior
-and evidence. The skill uses Mermaid for meaningful relationships and checks
+Organize peer sections by responsibility and state the outcome before behavior
+and evidence. Learning or self-check reports can include a quiz. The skill uses Mermaid for meaningful relationships and checks
 reading order, prose, worked calculations, paragraph breaks, and source support.
 Its helper renders HTML or Markdown without installing packages. Existing
 structured review artifacts remain complete audit inputs.

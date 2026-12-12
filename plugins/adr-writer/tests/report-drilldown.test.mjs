@@ -289,7 +289,7 @@ test("HTML teaches child cases before the parent's quiz, and both formats keep e
   assert.ok(!markdown.includes("**Q1."));
 });
 
-test("four branches can retain many sources and all five questions without inventing more explanation levels", () => {
+test("peer branches preserve sources and optional questions at the same depth", () => {
   const doc = report();
   delete doc.background;
   delete doc.sections[0].children[0].preview;
@@ -310,8 +310,8 @@ test("four branches can retain many sources and all five questions without inven
   for (const output of [renderHtml(doc), renderMarkdown(doc)])
     for (const e of parent.evidence) assert.ok(output.includes(e.excerpt));
   parent.children.push({ ...parent.children[0], id: "fifth" });
-  assert.throws(() => validateReport(doc), /one to four/);
-  parent.children.pop();
+  assert.equal(validateReport(doc).nodes, 6);
+  assert.match(renderHtml(doc), /id="fifth"/);
   parent.evidence[1].id = parent.evidence[0].id;
   assert.throws(() => validateReport(doc), /unique/);
 });

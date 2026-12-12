@@ -109,8 +109,7 @@ Every node, including a nested leaf, can carry a diagram. Its optional shape is
 not a reason to omit a figure that materially helps explain that node. The
 one-diagram field is not a figure budget for its domain or the whole report;
 when several focused views need different explanations, use meaningfully scoped
-child nodes with their own figures, not empty image-holder sections. Preserve the
-four-child explanation limit and do not force a figure into a simple node.
+child nodes with their own figures, not empty image-holder sections. Use a figure where it explains the subject.
 The renderer validates syntax with the bundled official Mermaid parser, without
 an additional type allowlist. It accepts class, sequence, state, ER, C4 and other
 syntax supported by that version. No package installation or network is needed.

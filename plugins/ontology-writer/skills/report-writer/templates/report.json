@@ -68,41 +68,5 @@
     "status": "draft",
     "basis": "{{The checks actually performed on the latest output}}",
     "limitations": "{{What remains unverified, or an empty string}}"
-  },
-  "comprehensionCheck": {
-    "readerLevel": "beginner",
-    "questions": [
-      {
-        "id": "Q1",
-        "sectionId": "part-one",
-        "question": "{{Required quiz for an HTML report within the reader level limit: a medium-difficulty question applying this section's core rule to a situation. Add further questions as the core content needs. Replace comprehensionCheck with { \"excluded\": \"<the user's request>\" } only when the user explicitly excluded the quiz, and remove it for a report delivered only as Markdown or plain text.}}",
-        "options": [
-          {
-            "id": "A",
-            "text": "{{Option A: a plausible reading of the content}}",
-            "feedback": "{{Neutral feedback explaining why option A does or does not follow}}"
-          },
-          {
-            "id": "B",
-            "text": "{{Option B: a plausible reading of the content}}",
-            "feedback": "{{Neutral feedback explaining why option B does or does not follow}}"
-          },
-          {
-            "id": "C",
-            "text": "{{Option C: a plausible reading of the content}}",
-            "feedback": "{{Neutral feedback explaining why option C does or does not follow}}"
-          },
-          {
-            "id": "D",
-            "text": "{{Option D: a plausible reading of the content}}",
-            "feedback": "{{Neutral feedback explaining why option D does or does not follow}}"
-          }
-        ],
-        "correctOptionId": "{{Correct option id, A to D}}",
-        "explanation": "{{Why the correct option follows from the report}}",
-        "evidence": "{{The passage or source that supports the answer}}",
-        "revisit": true
-      }
-    ]
   }
 }

@@ -3,8 +3,7 @@
 Read this only when composing a selected review report or its chat summary,
 together with `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md` and the
 references it selects (reuse what is already loaded; the ADR-body writing guide
-adds nothing here). That skill owns the opening, domain hierarchy, maximum four
-peer units, plain language, mechanical writing patterns, diagrams, layout and
+adds nothing here). That skill owns the opening, domain hierarchy, plain language, mechanical writing patterns, diagrams, layout and
 delivery; the owning review controls scope, verdicts, evidence, edit permission
 and native schemas, and review-only work stays review-only.
 

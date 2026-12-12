@@ -6,7 +6,7 @@ import { withTmp } from "./helpers.mjs";
 import { catalog } from "../evals/skills/catalog.mjs";
 import { saveSkillsReport } from "../evals/skills/report.mjs";
 
-test("the complete catalog retains every scenario inside bounded report groups", async () => {
+test("the complete catalog retains every scenario in the rendered report and saved evidence", async () => {
   const cases = await catalog();
   withTmp((dir) => {
     const report = {
@@ -43,9 +43,9 @@ test("the complete catalog retains every scenario inside bounded report groups",
       html,
       /class="report-purpose"[\s\S]+class="report-background"[\s\S]+class="report-answer"[\s\S]+class="report-overview"[\s\S]+class="report-node"/,
     );
+    assert.doesNotMatch(html, /<article class="quiz"/);
     const leaves = [];
     const visit = (nodes) => {
-      assert.ok(nodes.length <= 4);
       for (const n of nodes) {
         if (n.id.startsWith("case-")) leaves.push(n.id.slice(5));
         if (n.children) visit(n.children);

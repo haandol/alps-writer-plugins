@@ -65,7 +65,7 @@ Write in this order; do not start prose before the plan holds:
    describes each level. Never read past sessions, save reader information or
    look up personal data.
 1. **Plan the reading path.** Following [reading path](references/reading-path.md),
-   fix the reader's goal, a one-sentence core message, the parts (at most four)
+   fix the reader's goal, a one-sentence core message, the parts
    that produce it, each section's question and its paragraph flow. Keep the plan
    as a working step, not a saved artifact.
 2. **Fill the template.** Copy [the report template](templates/report.json) and
@@ -83,16 +83,12 @@ Write in this order; do not start prose before the plan holds:
    page shell or its styles; the renderer embeds the shared template and stylesheet
    and rejects unfilled placeholders.
 
-Before rendering HTML, fill the template's `comprehensionCheck` with the effective
-`readerLevel` and core questions within that level's limit. An HTML report requires the quiz. Only when the user
-explicitly excluded the quiz for this report, replace it with
-`{ "excluded": "<the user's request>" }`; the renderer refuses anything else.
-A report delivered only as Markdown or plain text (for example read in a CLI) has no quiz,
-because its questions and answers would show together. For a Markdown file, omit
-`comprehensionCheck` and render with `--format markdown`; for plain text shown only in the
-conversation or terminal, write it there without the renderer or a file, keeping the fixed
-headings and reading order. Markdown renderings
-never include the quiz.
+Include a quiz in HTML when the reader is learning or checking understanding, or
+when the user or the selected workflow requests it. Honor an explicit exclusion.
+For a quiz, follow [comprehension support](references/comprehension.md), add
+`comprehensionCheck` and render with `--require-quiz`. An ordinary report omits
+that field. Existing explicit exclusion records remain valid. Markdown and plain
+text omit quizzes. For chat-only reports, use the same reading order without a file.
 
 Preserve evidenced domain boundaries in reviews, comparisons and concept
 explanations. Lead each explanatory section with its answer in one or
@@ -130,8 +126,7 @@ modules only for the content or format being handled:
   owns the template fields and `scripts/render-report.mjs`, which runs on Bun with
   no package installation. Read [HTML layout](references/html-layout.md) only when a static layout check fails or the page departs from the template.
 
-Read [comprehension support](references/comprehension.md) for the quiz's
-content, schema and disclosure. Never start a conversational quiz without
+Never start a conversational quiz without
 an explicit request. Each module above is read only when its condition holds for
 this report. Worked examples under `references/examples/` are optional: open one
 only when applying a module's rule stays unclear for this report.

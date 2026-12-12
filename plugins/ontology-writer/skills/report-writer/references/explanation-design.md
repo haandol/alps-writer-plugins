@@ -99,13 +99,9 @@ attach findings or alternatives where they change its explanation.
   order or investigation history for the subject's organization, or assume team,
   system, domain and bounded-context boundaries coincide. Label an editorial
   grouping as such rather than inventing an architectural boundary.
-- **Keep at most four immediate child explanation units.** Paragraph count is
-  unrestricted. Reorganize five or more peer sections or explanation cards by
-  meaningful scope; do not truncate, hide an unstructured dump, use arbitrary
-  numbered groups or add empty levels. Tables, lists and code blocks inside an
-  explanation are presentation the author chooses; their rows and items do not
-  count, but items that each need their own explanation become child sections. Supporting sources and
-  quizzes belong to their explanation and do not consume this child allowance.
+- **Group by responsibility.** Give independent topics their own headings at the
+  same level. Introduce a parent when it explains a relationship the reader needs.
+  Keep sources and optional questions with the explanation they support.
 - **Lead with the answer and orient each descent.** After the required Purpose
   and Context opening, start each explanatory section with the direct answer
   in one or two sentences, retaining conditions that change it. When answering

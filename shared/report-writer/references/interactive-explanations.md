@@ -24,7 +24,7 @@ module that fits that purpose, for example:
 Peer tabs, a source accordion or animation alone do not establish drill-down.
 Keep the selected subject recognizable as the explanation becomes more precise.
 Introduce roles and relationships before implementation identifiers. Preserve
-the domain hierarchy and the four-child explanation limit; do not hide a flat
+the domain hierarchy; do not hide a flat
 inventory behind many buttons.
 
 ## Preserve meaning and a continuous reading path

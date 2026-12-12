@@ -57,7 +57,7 @@ follow [final delivery](format-and-layout.md#final-delivery).
   preview that states the question it answers. New reports always include
   `overview`; legacy inputs without it keep a plain section link bar. Its anchor
   is `#overview`, so no node may use that identifier.
-- `sections`: one to four domain nodes. Each has `id`, `title`, `domain`, `scope`,
+- `sections`: one or more domain nodes. Each has `id`, `title`, `domain`, `scope`,
   optional `preview`, optional `paragraphs`, optional `children`, optional `diagram`, and optional
   `evidence` and `expanded`. A first-level child starts open unless `expanded`
   is `false`; use `false` only for an explicitly requested collapsed view. A
@@ -65,10 +65,8 @@ follow [final delivery](format-and-layout.md#final-delivery).
   `true`; set `true` only when the conclusion cannot be understood without it.
   Required visible findings stay open. Evidence uses its separate item-level
   `expanded` flag below; printing always includes the explanatory subsections.
-  Each parent has at most four child explanation nodes. Supporting evidence
-  and quizzes are counted separately, so adding a source or question does not
-  force another explanation level. Paragraph groups have no numeric limit; use semantic breaks without
-  inventing child nodes to accommodate paragraphs.
+  Use as many peer sections or children as their distinct responsibilities need.
+  Attach supporting evidence and optional questions to their owning explanation.
   Authors choose node titles and organization for the subject and reader's
   questions; there is no prescribed set of body section names. Preserve the
   owning workflow's mandatory content without adding empty template sections.
@@ -97,8 +95,7 @@ for semantic breaks, or one presentation block you choose for that passage:
 - `{"code": {"language"?, "text"}}` for exact literal text.
 
 Choose blocks by what helps the reader ([writing style](writing-style.md#choose-the-form-and-visualize-where-it-helps));
-a node's `diagram` holds its figure. Blocks render in HTML and Markdown, and
-their rows and items do not count toward the four-child limit. Plain text must
+a node's `diagram` holds its figure. Blocks render in HTML and Markdown. Plain text must
 not imitate headings or bullet lists; use child nodes and list blocks instead.
 No intent registry or depth fields are needed.
 
@@ -138,9 +135,9 @@ Read the relevant module only when authoring or checking that content:
 - **Code diffs:** [code evidence](code-evidence.md#diff-data-example) owns
   `kind: "diff"`, complete patch hunks and their presentation.
 - **Quizzes:** [comprehension support](comprehension.md#structured-quiz-data)
-  owns `comprehensionCheck`, question rules and staged disclosure. In an HTML report include the effective
-  `readerLevel` and its permitted question count, or the user's explicit exclusion for this report;
-  a report delivered only as Markdown or plain text omits `comprehensionCheck`.
+  owns the optional `comprehensionCheck`, reader-level limits and staged disclosure.
+  Render learning or self-check reports with `--require-quiz` when a quiz is needed.
+  Omit the field for an ordinary report. Existing explicit exclusions are accepted.
 
 ## Compatibility with specialized reports
 

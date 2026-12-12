@@ -31,8 +31,7 @@ reviews identify the passage and its effect on the reader.
 
 Diagram multi-participant or timing-dependent paths when the evidence supports
 them, using [diagrams](diagrams.md); a wording issue or one-step correction can stay in prose. Do not turn a
-hypothetical failure into an observed event. Quiz generation follows the common
-skill's contract: an HTML report carries at least one question within the reader level’s limit
-unless the user explicitly excluded them, and a report delivered only as Markdown or plain text
-carries none.
+hypothetical failure into an observed event. Include a quiz when the review has a comprehension goal or the selected workflow
+requires it. Ordinary findings can stand on their own. Markdown and plain text
+carry no quiz.
 The quiz is separate from the system's review verdict.

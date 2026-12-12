@@ -26,8 +26,7 @@ report recommends.
 
 Apply the plugin's `skills/report-writer/SKILL.md` and create one standalone HTML
 report in the run's ignored `.adr-review/` directory with its document format and
-`scripts/render-report.mjs`. Group by bounded context and user-facing feature, at
-most four peer units per depth (subgroup beyond that), omitting no question.
+`scripts/render-report.mjs`. Group by bounded context and user-facing feature. Keep every question visible and identifiable.
 
 Each question is a domain node with a report-local ID such as `decision-1`, bound
 to one decision for the run. The reader answers by that ID, so put it in the

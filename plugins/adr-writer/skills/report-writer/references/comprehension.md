@@ -1,14 +1,10 @@
 # Comprehension support
 
-Every HTML report includes a quiz of at least one question on its core content. The
-only exception is a user's explicit exclusion for that report: record it as
-`comprehensionCheck: { "excluded": "<the user's request>" }` instead of questions.
-A report delivered only as Markdown or plain text, such as one read in a CLI, carries
-no quiz and needs no exclusion record, because its questions and answers would show
-together. Markdown renderings never include the quiz, and chat answers that are not
-reports carry no quiz. Generating questions or
-selecting correct answers does not measure learning gains or cognitive-load
-reduction, and an unanswered quiz never blocks the original task.
+Include a quiz for learning or comprehension, or when the user or selected
+workflow requests it. For ordinary HTML omit `comprehensionCheck`. An explicit
+request to exclude a quiz takes precedence. The renderer also accepts existing
+exclusion records. Markdown and plain text omit quizzes. An unanswered quiz
+does not change the original task's verdict.
 
 ## Select the core content
 
@@ -90,7 +86,7 @@ not in an ADR, mapping, repository, or other authoritative registry.
 ## Structured quiz data
 
 Set `comprehensionCheck.readerLevel` and add the questions to
-`comprehensionCheck.questions` in a newly authored report.
+`comprehensionCheck.questions` when adding a quiz to an HTML report.
 Each question contains:
 
 - `id`: `Q1` onward in order; `sectionId`: the existing node after whose
@@ -101,9 +97,10 @@ Each question contains:
   source supporting the answer.
 - `revisit`: boolean; one or two questions are true, or the sole question is true.
 
-`comprehensionCheck` is required for HTML: the CLI renderer refuses an HTML report
-without it, and accepts `{ "excluded": "<the user's request>" }` only for an explicit
-user exclusion. A Markdown rendering needs neither and never includes the quiz.
+The CLI accepts HTML without `comprehensionCheck` by default. Pass
+`--require-quiz` for a learning or self-check report whose quiz must be present.
+An existing `{ "excluded": "<the user's request>" }` still records an explicit
+opt-out. Markdown always omits the quiz.
 The renderer rejects unknown section references,
 ambiguous choices, excess questions and missing answer evidence. It makes no model
 call and does not judge topical importance or difficulty; the author reviews those.

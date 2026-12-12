@@ -90,7 +90,7 @@ function rejectPlaceholders(doc) {
 const STRUCTURE_IN_TEXT = /^#{1,6}\s|^\s*(?:[-*+]|\d+[.)])\s/m;
 /**
  * Body content is prose strings plus optional table, list and code blocks. The author chooses
- * which form explains each passage; the four-branch limit counts child nodes, not rows or items.
+ * which form explains each passage.
  */
 function validateBody(items, at, { min = 0 } = {}) {
   if (!Array.isArray(items) || items.length < min)
@@ -183,7 +183,7 @@ function unresolvedLocalSource(source, baseDir) {
 
 /**
  * Validate observable hierarchy and coverage, never claim to grade prose quality.
- * `requireQuiz` enforces the HTML report's mandatory quiz; the CLI sets it for HTML output only.
+ * `requireQuiz` checks that a caller requesting comprehension support supplied questions or an explicit exclusion.
  * `baseDir`, when given, is the delivered report's directory: every local evidence source
  * must name an existing file or directory relative to it.
  */
@@ -270,10 +270,10 @@ export function validateReport(
       checkDiagram(overview.diagram, "overview");
     ids.add(OVERVIEW_ID);
   }
-  /** Limit explanation branches; sources and quizzes support their owning branch. */
+  /** Validate each section in reading order along with its evidence. */
   function visit(nodes, at, minimum = 1) {
-    if (!Array.isArray(nodes) || nodes.length < minimum || nodes.length > 4)
-      throw new Error(`${at}: provide one to four children grouped by domain responsibility`);
+    if (!Array.isArray(nodes) || nodes.length < minimum)
+      throw new Error(`${at}: expected an array of sections (minimum ${minimum})`);
     for (const node of nodes) {
       if (!node || !/^[a-z][a-z0-9-]*$/.test(node.id) || ids.has(node.id))
         throw new Error(`${at}: unique safe node identifiers are required`);
@@ -335,7 +335,7 @@ export function validateReport(
   visit(doc.sections, "report");
   if (requireQuiz && doc.comprehensionCheck === undefined)
     throw new Error(
-      `An HTML report needs comprehensionCheck with questions within the reader level limit, or { "excluded": "<the user's request>" } when the user excluded the quiz`,
+      `This report requires comprehensionCheck with questions within the reader level limit, or { "excluded": "<the user's request>" } when the user excluded the quiz`,
     );
   if (doc.comprehensionCheck !== undefined && doc.comprehensionCheck?.excluded !== undefined) {
     keys(doc.comprehensionCheck, ["excluded"], "comprehensionCheck");
@@ -640,24 +640,30 @@ function renderValidatedMarkdown(doc) {
 function main(args) {
   const input = args.shift();
   let requireOpening = false;
+  let requireQuiz = false;
   let out,
     format = "html";
   while (args.length) {
     const flag = args.shift();
     if (flag === "--out") out = args.shift();
     else if (flag === "--new-report") requireOpening = true;
+    else if (flag === "--require-quiz") requireQuiz = true;
     else if (flag === "--format") format = args.shift();
     else throw new Error(`Unknown argument: ${flag}`);
   }
-  if (!input || !out || !["html", "markdown"].includes(format))
+  if (
+    !input ||
+    !out ||
+    !["html", "markdown"].includes(format) ||
+    (requireQuiz && format !== "html")
+  )
     throw new Error(
-      "Usage: render-report.mjs report.json [--new-report] --out report.html [--format html|markdown]",
+      "Usage: render-report.mjs report.json [--new-report] [--require-quiz] --out report.html [--format html|markdown]",
     );
   const doc = JSON.parse(readFileSync(input, "utf8"));
-  // Only HTML can stage the quiz; a Markdown-only report needs no comprehensionCheck.
   // Local evidence links resolve from the delivered file's directory.
   const result = validateReport(doc, {
-    requireQuiz: format === "html",
+    requireQuiz,
     requireOpening,
     baseDir: path.dirname(path.resolve(out)),
   });

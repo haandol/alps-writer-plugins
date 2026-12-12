@@ -4,6 +4,10 @@ This document is the **major decision-change history** of the reporting/domain-n
 ADR body describes only the current state, while the timeline of "what changed and why"
 accumulates here, newest first. Git preserves the individual diffs.
 
+## 2026-12-12 — 내용에 맞는 절 수와 이해 확인
+
+[보고서 구성 결정](./0001-domain-first-report-navigation.md)의 같은 단계 절 수 상한을 없앴다. 서로 독립된 발견과 근거를 인위적으로 묶을 필요가 없도록 하고, HTML 퀴즈는 학습·이해 확인 목적이나 명시적인 요청에 맞춰 제공한다.
+
 ## 2026-12-01 — 독자 프로필 없이 가장 쉬운 눈높이에서 출발
 
 - **Current ADR**: [domain-first-report-navigation](./0001-domain-first-report-navigation.md)

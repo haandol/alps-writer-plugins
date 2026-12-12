@@ -785,45 +785,8 @@ export function saveSkillsReport(
       limitations:
         "현재 집합과 통제된 실행 조건에 한정. 채점기 라벨의 사람 검수와 통계적 효과 확정은 별도.",
     },
-    comprehensionCheck: {
-      questions: [
-        {
-          id: "Q1",
-          sectionId: "conditions",
-          question:
-            "후보와 미사용 조건의 대상 모델이 서로 다르면 성공률 차이를 어떻게 읽어야 할까요?",
-          options: [
-            {
-              id: "A",
-              text: "양쪽 모두 성공했으면 같은 조건으로 간주한다.",
-              feedback: "성공 여부와 실험 조건의 일치는 별개입니다.",
-            },
-            {
-              id: "B",
-              text: "해당 쌍을 비교에서 제외하고 이유를 남긴다.",
-              feedback: "모델 차이가 Skill 효과와 섞이므로 비교를 확정할 수 없습니다.",
-            },
-            {
-              id: "C",
-              text: "누락된 조건을 0점으로 채운다.",
-              feedback: "비교 근거 부족은 행동 실패 점수가 아닙니다.",
-            },
-            {
-              id: "D",
-              text: "반복 수만 늘리면 같은 비교가 된다.",
-              feedback: "반복만으로 서로 다른 모델 조건이 같아지지는 않습니다.",
-            },
-          ],
-          correctOptionId: "B",
-          explanation:
-            "Skill Lift는 동일 과제·모델·평가 기준·실행 조건의 유효한 쌍에서만 계산합니다.",
-          evidence: "실행 조건과 해석의 비교 조건 및 제외 규칙.",
-          revisit: true,
-        },
-      ],
-    },
   };
-  const html = renderHtml(doc, { requireOpening: true, requireQuiz: true });
+  const html = renderHtml(doc, { requireOpening: true });
   publish(path.join(directory, "report.json"), JSON.stringify(doc, null, 2));
   publish(path.join(directory, "index.html"), html);
   return path.join(directory, "index.html");
