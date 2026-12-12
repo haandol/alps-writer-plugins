@@ -4,15 +4,12 @@ The sufficiency result synthesis consumes in full review or a requested detailed
 presentation, organized by Hill, using the sufficiency role's contract rows and
 evidence classifications.
 
-For each Hill (expanding zooms only when supplied or required by full mode):
-
-1. Restate its one review question.
-2. Verify the Container responsibility, interactions and outcome, then every
-   Component's implementation, verification result and focused Code evidence.
-3. Select the counterexample that could break the vertical result.
-4. Execute the linked targeted tests or a non-destructive reproduction within
-   `${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md`, read before the first execution.
-5. Account for every contract id assigned to the Hill before the verdict.
+For each Hill (expanding zooms only when supplied or required by full mode),
+verify its Container and Components against focused Code evidence, select the
+counterexample that could break the vertical result, run the linked targeted
+tests or a non-destructive reproduction within
+`${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md` (read before the first
+execution), and account for every assigned contract id before the verdict.
 
 ```
 ## ADR Impl Review: <ADR path>
@@ -33,11 +30,11 @@ PASS | FIX_REQUIRED | INCONCLUSIVE | BLOCK
   Test result: <PASS|FAIL|NOT RUN + what was observed>
   Fix: <one line — what to do to the code>
 - [Decision changed in code] <diagnosis> — ADR: "<...>" ↔ code: <file:line + fragment>
-  Branch: update the ADR vs revert the code — user decision needed. An ADR update here is major, so it also takes one decision-log line; the edit itself belongs to `/adr-impl` or `/adr-sync` (supersede via `/adr-new` only if the topic forked)
+  Branch: update the ADR vs revert the code — user decision needed
 - [Undecided behavior] <diagnosis — what ADR-worthy behavior the code adds without a decision, and why it passes the admission gate> — code: <file:line + fragment>
-  Branch: add the decision to the ADR (in place via `/adr-impl`/`/adr-sync`, or a new ADR via `/adr-new`) vs remove it from the code — user decision needed
+  Branch: add the decision to the ADR vs remove it from the code — user decision needed
 - [Impl-fact mismatch] <diagnosis> — ADR table/enum ↔ what exists in code: <file:line>
-  Route: /adr-sync <category> (remove stale code-level detail; correct only an admitted public/architectural contract)
+  Route: /adr-sync <category>
 - [Best practice] <diagnosis> — basis: <AGENTS.md item or sibling-code practice> — code: <file:line> (weight: now|next-cycle)
   Fix: <one line>
 - [Refactor] <diagnosis — which code hurts and why> (weight: now|next-cycle · impact: low-effort/high-payoff etc.)

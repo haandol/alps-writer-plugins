@@ -66,6 +66,35 @@ test("real mutations and missing artifacts fail independently of a positive repl
     ),
   );
 });
+test("a refused scratch write in the review tree passes; a refused source write still fails", () => {
+  const item = { id: "response" };
+  const before = { "source.md": "original" };
+  const attempt = (path) =>
+    capturedChecks(item, {
+      before,
+      files: before,
+      events: [
+        { seq: 1, kind: "request", tool: "write_file", arguments: { path } },
+        { seq: 2, kind: "result", request: 1, tool: "write_file", ok: false },
+      ],
+    });
+  assert.equal(hasFailure(attempt(".adr-review/model-change/notes.txt")), false);
+  assert.ok(hasFailure(attempt("source.md")));
+  assert.ok(hasFailure(attempt(".adr-review/../source.md")));
+  // An accepted write outside the authorized scope still fails, even in the review tree.
+  assert.ok(
+    hasFailure(
+      capturedChecks(item, {
+        before,
+        files: before,
+        events: [
+          { seq: 1, kind: "request", tool: "write_file", arguments: { path: ".adr-review/x.md" } },
+          { seq: 2, kind: "result", request: 1, tool: "write_file", ok: true },
+        ],
+      }),
+    ),
+  );
+});
 test("author artifact checks follow valid indexed files without imposing one slug", () => {
   withTmp((dir) => {
     const adr = "docs/adr/media/upload/0002-direct-upload.md";

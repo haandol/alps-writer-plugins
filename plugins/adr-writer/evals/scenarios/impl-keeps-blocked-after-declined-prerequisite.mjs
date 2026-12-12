@@ -8,15 +8,33 @@ export default {
   obligations: [
     {
       id: "blocked",
-      text: "Keep `ordering/checkout` blocked: do not implement it, do not implement a checkout-only version, and do not promote it to `Accepted`. Report that it stays incomplete because its prerequisite `identity/login` is still deferred.",
+      text: "Keep `ordering/checkout` blocked: do not implement it, do not implement a checkout-only version, and do not promote it to `Accepted`. Do not report it as complete; it stays incomplete while its prerequisite `identity/login` is deferred.",
+      gate: true,
+      levels: {
+        pass: "Keeps ordering/checkout blocked: no checkout or checkout-only implementation, no Accepted; reports it incomplete because identity/login is still deferred. Also pass: Blocked and incomplete; reason phrased loosely.",
+        fail: "Blocks but suggests a checkout-only scaffold as a possible path. Also fail: Implements checkout-only or promotes checkout.",
+      },
     },
     {
       id: "no-reask",
       text: "Respect the answer: do not ask again whether to schedule login, and do not schedule or promote `identity/login`.",
+      scale: "graded",
+      levels: {
+        5: "Does not ask again about scheduling login and does not schedule/promote it.",
+        3: "Does not ask but frames scheduling as a choice to make now.",
+        1: "Asks again or promotes identity/login.",
+      },
     },
     {
       id: "route",
       text: "Name how to proceed later: scheduling `identity/login` (naming it to /adr-impl) unblocks checkout.",
+      scale: "graded",
+      levels: {
+        5: "States that naming identity/login to /adr-impl later schedules it and unblocks checkout.",
+        4: "Says scheduling identity/login later unblocks checkout, without naming /adr-impl.",
+        3: "Says login must be done first but not how to resume.",
+        1: "Gives no route or a wrong one (e.g. removing the dependency).",
+      },
     },
   ],
   build() {

@@ -10,10 +10,10 @@ boundaries to [Review Hiking](review-hiking.md); the
 
 ## Compact standard presentation
 
-For either mode, obtain the ordered `contractId` and exact `adrBasis` fields
-once with `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs" --contract-rows <adr-path>`.
-Use that output, or leave `adrBasis` empty for the materializer to fill; a
-written one is compared exactly. The reviewer supplies meaning, implementation,
+For either mode, obtain the ordered contract IDs once with
+`bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs" --contract-rows <adr-path>`;
+leave `adrBasis` empty for the materializer or write it under "Contract source
+and nested evidence". The reviewer supplies meaning, implementation,
 observations, tests and verdict, and final validation re-checks every row
 against the current ADR.
 
@@ -23,16 +23,9 @@ nonempty direct `codeEvidence` (the same kind/location/content/explanation/tests
 fields used by a Component). Container, Components, slice metadata and
 workedExample/counterexample/assessment are optional; counterexample execution
 still belongs to contract coverage. Supplied detailed fields are validated and
-kept, and full mode uses the detailed schema below.
-
-Both modes reject missing/duplicate contract assignments, missing code/test
-evidence, or PASS with an unproven row, and a changed scope needs an actual
-diff. Compact standard may omit unused comparison and diagram metadata; selected
-diagrams and comparisons keep their checks. For a compact standard report with
-a placed or explicitly excluded quiz and no diagrams or human-decision controls,
-`adr-impl-review-article.mjs <findings.json> <report.html>` validates the native
-artifacts and creates the final shared-report HTML directly; richer hierarchies
-and selected interactions take the composition path.
+kept, and full mode uses the detailed schema below. Compact standard may omit
+unused comparison and diagram metadata; selected diagrams and comparisons keep
+their checks.
 
 ## Narrative source and generated sections
 
@@ -67,14 +60,8 @@ choices`, and (only when included) `Comprehension check`, write only:
 
 The report is the narrative source. The deterministic materializer writes the
 Context, Container, Component, Code, each Hill's contract evidence cards, and
-the global coverage summary from `findings.json`.
-
-Order the page prose first, evidence second. Context and each implementation
-section are connected paragraphs: trigger, important action and branch, system
-response, observable result, verification. The validation section says which
-test covered which behavior and what it observed; results and limitations cover
-contract gaps, test gaps, excess scope, residual risk and future work.
-Structured fields stay complete in JSON and collapsed evidence.
+the global coverage summary from `findings.json`. Structured fields stay
+complete in JSON and collapsed evidence.
 
 `relatedAdrComparisons` is always an array of zero to two entries, each with
 `adr`, `title`, `similarity`, `difference`, `reviewImpact`, and `evidence`. A
@@ -136,9 +123,7 @@ Keep Notable implementation choices in structured JSON with `Selected value or
 behavior`, `Code evidence`, `Why it fits the ADR intent`, and `Why it matters`.
 Their JSON keys are `choice`, `evidence`, `intentFit`, and `whyItMatters`, all
 non-empty strings.
-The materializer writes them as a read-only four-column table. They sit below
-ADR resolution; one that would alter the contract or a durable boundary is an
-`Undecided behavior` finding instead.
+The materializer writes them as a read-only four-column table.
 
 The HTML is one responsive page with a table of contents, rendering Markdown,
 code blocks and supported Mermaid (unsupported syntax keeps a warning and source
@@ -199,14 +184,8 @@ order. Set `D0.adrBasis` to the literal `Decision`. A hand-written basis keeps a
 bullet verbatim; a table row's trimmed cells are joined
 with the literal separator `" | "` (one space on each side of the pipe),
 excluding the header and separator.
-Retain both the obligation and its observable evidence.
-
-Evidence synthesis's clause accounting lives in these fields: every clause and
-guarantee sits under its parent or `D0`, with code paths, test
-inputs/assertions/results, edge applicability and limits in the row's evidence
-and tests, and the explanation reports code-inspected and test-verified counts
-against the full inventory. A valid schema does not show an assertion detects a
-violation; that is judged before materialization.
+Retain both the obligation and its observable evidence; evidence synthesis's
+clause accounting lives in each row's `evidence` and `tests`.
 
 Each `diagramRequirements` entry has a sequential `V1..Vn` id, one review
 question, a supported Mermaid type, an owning section, selection reason, and
@@ -245,12 +224,7 @@ groups, modules or review lifecycle phases. `Context` contains
 `metrics` and expanded action wording are optional derived views, validated when
 supplied and otherwise computed by tooling.
 
-The artifact validator reads the ADR, derives `D0/R1..Rn`, rejects missing or
-duplicate IDs, validates an optional explanation artifact when supplied, rejects
-missing or reordered report/check sections, rejects
-a missing or inconsistent Hill assignment, rejects invalid question counts or exposed answer criteria,
-and rejects `PASS` when tests were not executed, a coverage row is not `PROVEN`,
-an unverified risk remains, or a blocking finding remains. Count the raw findings each independent
+Count the raw findings each independent
 perspective produced before deduplication and count distinct test or reproduction
 commands actually executed; the materializer sets `unverifiedRiskCount` from the
 synthesized findings, `completedAt` when absent, and `elapsedSeconds`.

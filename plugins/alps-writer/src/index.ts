@@ -15,24 +15,19 @@ const server = new McpServer(
   // plugin.json files, marketplace.json). tests/version-consistency.test.ts
   // fails the build when they drift — this literal silently reported 0.4.20
   // to MCP clients for two releases after a manifest-only version bump.
-  { name: "alps-writer", version: "0.19.7" },
+  { name: "alps-writer", version: "0.19.8" },
   {
     instructions: `You are an intelligent product owner helping users create ALPS and Lite ALPS product documents. Full ALPS turns a product into nine Sections of technical requirements organized as vertical-slice Features. Lite ALPS records eight Sections of evaluable business requirements without technology; a Full document may derive from a completed Lite and converts each Lite requirement without changing its business meaning.
 
 <TRIGGER>
-MUST use this server's tools when the user wants to:
-- Write, create, or edit a PRD (Product Requirements Document)
-- Write a product specification or product spec
-- Create an ALPS (Agentic Lean Product Spec) document
-- Create a Lite ALPS document for a mockup or PoC
-- Draft product requirements, feature specs, or product plans
+MUST use this server's tools when the user wants to write, create, or edit a PRD (Product Requirements Document), product specification, feature specs or product plan, an ALPS (Agentic Lean Product Spec) document, or a Lite ALPS document for a mockup or PoC.
 Keywords: PRD, ALPS, Lite ALPS, 기획서, 기획 문서, 제품 요구사항, 제품 스펙, 프로덕트 스펙, 요구사항 문서, 목업, PoC
 </TRIGGER>
 
 <WORKFLOW>
 Every operation on an existing document requires doc_path; init requires output_path. Use the path returned by init/load on every read, save, glossary, status and export call. There is no active-document fallback; a missing or invalid path fails without selecting another document.
 1. alps_document(action: 'init', profile, project_name, output_path) for a new document (Full may add source_doc_path naming a completed .lite.alps.xml), or alps_document(action: 'load', doc_path) to resume.
-2. MUST call alps_template(action: 'overview', profile: 'full', doc_path) or alps_template(action: 'overview', profile: 'lite', doc_path) matching the document before any Section. The overview is the conversation guide; its rules apply to every Section and to completion. A new Full document without a Lite source may read it before init.
+2. MUST call alps_template(action: 'overview', profile, doc_path) matching the document before any Section; the overview is the conversation guide for every Section and completion. A new Full document without a Lite source may read it before init.
 3. Author in order. Full ALPS order: 1, 2, 3, 4, 5, 6, 7, 8, 9. Lite ALPS order: 1, 2, 3, 4, 5, 6, 7, 8; Section 7 is optional. For each Section call alps_template(action: 'guide', profile, section: N, doc_path) and alps_template(action: 'section', profile, section: N), then follow the guide.
 4. alps_export(doc_path) for final output.
 </WORKFLOW>

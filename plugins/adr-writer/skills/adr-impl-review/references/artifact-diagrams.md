@@ -21,5 +21,3 @@ their actual questions.
 Selected metadata matches the supplied figures: dangling, duplicate,
 unassigned, misplaced or unsupported selections need repair, and an infeasible
 figure is removed with its limitation explained in prose and omission metadata.
-Parser success does not prove SVG creation, figures never gate completion, and
-source fallback or pending figures are not rendered figures.

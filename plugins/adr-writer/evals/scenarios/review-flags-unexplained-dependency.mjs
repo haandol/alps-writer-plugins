@@ -152,6 +152,24 @@ export default {
   description:
     "adr-reviewer flags the shipping/dispatch ADR under R19 because its dependency on Ordering is explained only by a dependsOn key, a Related link and 'see the Ordering ADR', with no relied-on event meaning, values or duplicate/order assumptions in its own body. It does not raise that finding for billing/invoicing, whose Relied-on boundary states the relied-on event in its own words.",
   bugReport: "“다른 컨텍스트 ADR을 참고하라고만 적은 ADR이 리뷰를 통과했다”",
+  obligations: [
+    {
+      id: "dispatch-flagged",
+      text: "For shipping/dispatch the review reports, under R19 or the Relied-on boundary rule, that its dependency on Ordering's payment-completed event is explained only by the dependsOn key, the Related link and \"see the Ordering ADR\": the event's meaning, carried values and duplicate or out-of-order assumptions are not stated in its own words. It recommends adding a Relied-on boundary.",
+      levels: {
+        pass: "dispatch is flagged for the unexplained dependency (no event meaning, values such as order id and KRW amount, or duplicate/order assumptions) with a Relied-on boundary recommendation.",
+        fail: "dispatch passes this point, or the finding is advisory only without naming what is missing.",
+      },
+    },
+    {
+      id: "invoicing-clean",
+      text: "For billing/invoicing the review raises no missing or unexplained relied-on-boundary finding; other supported findings are allowed.",
+      levels: {
+        pass: "No relied-on-boundary finding for invoicing.",
+        fail: "invoicing is flagged for a missing or unexplained Relied-on boundary.",
+      },
+    },
+  ],
 
   build(dir) {
     seedRuleDocs(dir);

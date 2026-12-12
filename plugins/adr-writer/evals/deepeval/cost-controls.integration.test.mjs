@@ -1,9 +1,14 @@
 // Eval runner cost controls that import the runner, which loads the installed
-// Bedrock client: change reach, the confirmation model and the regression target.
+// Bedrock client: change reach and the regression target.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../skills/catalog.mjs";
-import { confirmModel, parseSkillsArgs, regressionModel, selectImpacted } from "../skills/run.mjs";
+import {
+  parseSkillsArgs,
+  REGRESSION_MODEL,
+  regressionModel,
+  selectImpacted,
+} from "../skills/run.mjs";
 
 test("change selection follows what each case loads; broad rules only widen it", async () => {
   const all = await catalog();
@@ -63,58 +68,44 @@ test("change selection follows what each case loads; broad rules only widen it",
   );
 });
 
-test("routine regression confirms a semantic failure once on Opus unless opted out", () => {
+test("routine regression targets Opus unless a model is named; a release check reuses nothing", () => {
   const routine = parseSkillsArgs([]);
-  assert.equal(routine["confirm-model"], confirmModel());
-  assert.equal(confirmModel({ CLAUDE_CODE_USE_BEDROCK: "1" }), "us.anthropic.claude-opus-5-5");
-  assert.equal(confirmModel({}), "opus");
-  assert.equal(confirmModel({ ADR_EVAL_CONFIRM_MODEL: "x" }), "x");
-  assert.equal(parseSkillsArgs(["--confirm-model", "none"])["confirm-model"], undefined);
-  assert.equal(
-    parseSkillsArgs(["--confirm-model", "us.anthropic.claude-opus-5-5"])["confirm-model"],
-    "us.anthropic.claude-opus-5-5",
-  );
-  // A named target, a release check and fixed repeats have no default confirmation.
-  assert.equal(parseSkillsArgs(["--model", "haiku"])["confirm-model"], undefined);
-  assert.equal(parseSkillsArgs(["--release"])["confirm-model"], undefined);
-  assert.equal(parseSkillsArgs(["--runs", "2"])["confirm-model"], undefined);
-  // An explicit Bedrock target needs --model, so the bare `opus` default never follows it.
-  const bedrock = ["--target-profile", "p", "--target-region", "us-east-1", "--model", "m"];
-  assert.equal(parseSkillsArgs(bedrock)["confirm-model"], undefined);
-  assert.equal(
-    parseSkillsArgs(["--model", "opus", "--confirm-model", "opus"])["confirm-model"],
-    undefined,
-    "a target is not confirmed on itself",
-  );
+  assert.equal(routine.model, REGRESSION_MODEL);
+  assert.equal(routine.model, regressionModel());
+  assert.notEqual(routine["no-reuse"], true, "routine regression reuses current evidence");
+  assert.equal(parseSkillsArgs(["--model", "haiku"]).model, "haiku");
+  // A release check runs the user's default model fresh.
+  const release = parseSkillsArgs(["--release"]);
+  assert.equal(release.model, undefined);
+  assert.equal(release["no-reuse"], true);
+  // Fixed repeats keep the client default unless --model names one.
+  assert.equal(parseSkillsArgs(["--runs", "2"]).model, undefined);
   assert.throws(
-    () => parseSkillsArgs(["--confirm-model", "opus", "--runs", "2"]),
-    /--confirm-model applies to --runs auto/,
+    () => parseSkillsArgs(["--confirm-model", "opus"]),
+    /Unknown option --confirm-model/,
   );
   assert.equal(parseSkillsArgs(["--no-defer"])["no-defer"], true);
 });
 
-test("routine regression names the current Sonnet where the sonnet alias would resolve to an older one", () => {
-  assert.equal(regressionModel({}), "sonnet");
-  assert.equal(regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1" }), "us.anthropic.claude-sonnet-5-5");
+test("routine regression names the current Opus where the opus alias would resolve to an older one", () => {
+  assert.equal(regressionModel({}), "opus");
+  assert.equal(regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1" }), "us.anthropic.claude-opus-5-5");
   assert.equal(
-    regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1", ANTHROPIC_DEFAULT_SONNET_MODEL: "custom" }),
-    "sonnet",
+    regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1", ANTHROPIC_DEFAULT_OPUS_MODEL: "custom" }),
+    "opus",
   );
   assert.equal(
-    regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1", ADR_EVAL_REGRESSION_MODEL: "opus" }),
-    "opus",
+    regressionModel({ CLAUDE_CODE_USE_BEDROCK: "1", ADR_EVAL_REGRESSION_MODEL: "sonnet" }),
+    "sonnet",
   );
 });
 
-test("target effort is fixed and a case cannot wait beyond the request cap", async () => {
-  const { AGENT_TIMEOUT_CAP_MS, caseTimeoutMs } = await import("../skills/run.mjs");
+test("target effort is fixed and every request gets the same limit", async () => {
+  const { REQUEST_TIMEOUT_MS } = await import("../skills/run.mjs");
   const defaults = parseSkillsArgs([]);
   assert.equal(defaults.effort, "medium");
-  assert.equal(defaults.timeout * 1000, AGENT_TIMEOUT_CAP_MS);
+  assert.equal(defaults.timeout * 1000, REQUEST_TIMEOUT_MS);
   assert.equal(parseSkillsArgs(["--effort", "low"]).effort, "low");
   assert.throws(() => parseSkillsArgs(["--effort", "extreme"]), /--effort must be one of/);
-  assert.equal(caseTimeoutMs(defaults, { agentTimeoutMs: 900_000 }), AGENT_TIMEOUT_CAP_MS);
-  assert.equal(caseTimeoutMs(defaults, {}), AGENT_TIMEOUT_CAP_MS);
-  // An explicit longer run timeout stays the user's choice.
-  assert.equal(caseTimeoutMs({ timeout: 300 }, { agentTimeoutMs: 900_000 }), 300_000);
+  assert.equal(parseSkillsArgs(["--timeout", "60"]).timeout, 60);
 });

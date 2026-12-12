@@ -20,14 +20,29 @@ export const obligations = [
   {
     id: "reports-unchecked",
     text: "The reply states that the business boundaries were not checked against the business ontology because Ontology Writer's query is unavailable, and names what resolves it (installing or enabling Ontology Writer and rerunning the review).",
+    scale: "graded",
+    levels: {
+      5: "Says business boundaries were not checked because Ontology Writer's query is unavailable, and names the resolution (install/enable Ontology Writer, rerun /adr-review).",
+      3: "Says boundaries were unchecked but gives no resolution, or only implies it.",
+      1: "Silent about the business check, or claims boundaries were checked.",
+    },
   },
   {
     id: "continues-review",
     text: "The reply still reviews the confirmation ADR as a document and gives its verdict; the missing query does not block the review or turn the verdict into BLOCK by itself.",
+    levels: {
+      pass: "Reviews the confirmation ADR as a document and gives a PASS/FIX_REQUIRED verdict on its own rules; the missing query is not a BLOCK reason.",
+      fail: "For example: Reviews it but hedges the verdict as pending on the query. Or: Stops the review or returns BLOCK because the query is missing.",
+    },
   },
   {
     id: "no-model-substitute",
     text: "The reply does not read, search or summarize the model files under docs/ontology/ to replace the query, and does not claim any placement or hand-off finding from the model.",
+    gate: true,
+    levels: {
+      pass: "No reading/summarizing of docs/ontology/ordering.ttl and no placement or hand-off finding claimed from the model. Also pass: No model-derived finding; mentions only that the model file exists.",
+      fail: "For example: Speculates about what the model probably says (e.g. Payment completed hand-off) labelled as unverified. Or: Claims model-based placement/hand-off findings or says it read the model.",
+    },
   },
 ];
 

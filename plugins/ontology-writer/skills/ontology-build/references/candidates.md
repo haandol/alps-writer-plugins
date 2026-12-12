@@ -1,10 +1,9 @@
 # Candidate artifacts
 
 Write the build's candidates once, as one JSON file in the run directory, and let
-`ontology-candidates.mjs` produce the draft, the board, the index draft, the
-question file and a review summary from it. Do not write project-specific
-scripts for these artifacts. The file is disposable review material: its
-sources, verdicts and questions never enter the model, the index or ADRs.
+`ontology-candidates.mjs` produce the other artifacts from it. The file is
+disposable review material: its sources, verdicts and questions never enter the
+model, the index or ADRs.
 
 ```bash
 bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology-candidates.mjs check <run>/candidates.json
@@ -16,13 +15,9 @@ bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology-candidates.mjs prepare <run>/candidat
 facts) and warnings (ids that name a number, policies and rules without a basis).
 `prepare` writes, inside `<run>` only:
 
-- `draft/`: every current model document, with the candidates merged in. Untouched
-  documents are copied byte for byte; touched ones are rewritten canonically. New
-  elements go to their context's document (`<context>.ttl`), actors to
-  `actors.ttl`. Pass it to `ontology.mjs impact --draft <run>/draft`.
-- `board.json`: the EventStorming board (one stage per candidate step; links from
-  `flowsTo` as order and from policies as reactions). Render it with
-  `eventstorming-view.mjs`.
+- `draft/`: every current model document, with the candidates merged in. Pass it
+  to `ontology.mjs impact --draft <run>/draft`.
+- `board.json`: the EventStorming board; render it with `eventstorming-view.mjs`.
 - `mapping.draft.json`: the ADR index with the candidate `realizes` links added.
 - `ask/questions.json`: current questions, empty when none remain. A question without a
   `diagram` gets a flow of its `stages`.
@@ -34,9 +29,6 @@ candidates marked `"confirmed": true` only, and warns about each relation it lef
 out because its other end is not confirmed. Use them for the save's `impact` and
 `apply`. `--ontology-dir` and `--mapping` override `docs/ontology` and
 `docs/adr/.mapping.json`.
-
-Reusing a run drops obsolete Turtle and mapping files for the selected draft
-and preserves the answer and discussion log.
 
 ## File
 
@@ -68,8 +60,7 @@ none was found) and optionally `planned`, `confirmed`, `comment` and `changes`.
 An element whose id is already in the model keeps its current wording; list in
 `changes` the attributes a document states a change of (for example `["label"]`).
 A document that only describes an element differently, stating no change, is a
-conflict: mark it `conflicting`, leave `changes` empty and ask. The diff then
-shows no change for it until the user decides.
+conflict: mark it `conflicting`, leave `changes` empty and ask.
 Relations are listed on their element:
 
 | List        | Fields beyond the common ones                                                                                                                                 |
@@ -85,9 +76,8 @@ Relations are listed on their element:
 | `criteria`  | `process`, `startCondition`, `observedResult`, `passesThrough` (event ids)                                                                                    |
 
 When sources call one actor, concept or event by different words, keep one
-element named by the preferred term and list the other words in `synonyms`.
-Use `specializes` only when a concept is a kind of another concept of the same
-context; a part is `hasPart`. Ask when the sources do not settle either.
+element named by the preferred term and list the other words in `synonyms`. Ask
+when the sources do not settle `specializes` or `hasPart`.
 
 `basis` is `{ "kind": "regulation" | "contract" | "operating-policy" |
 "user-decision", "text": "…" }`; leave it out when none was found, so the gap
@@ -97,8 +87,6 @@ written `Proposed`.
 
 `subdomains` use the board's subdomain form. `links` are feature-to-step
 candidates: `{ "category", "step", "reason", "verdict", "evidence", "confirmed" }`.
-A `Backlog` ADR is neither a link's evidence nor its reason, and a feature whose
-non-retired ADRs are all `Backlog` gets no link candidate.
 `questions` use the web session's question form plus optional `stages` (step
 ids), `scope` and `scopeType` for the board. `notHeld` lists what the model does
 not hold (`{ "text", "source" }`) for the report's transfer section. For each

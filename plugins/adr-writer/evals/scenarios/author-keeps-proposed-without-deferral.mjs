@@ -8,11 +8,32 @@ export default {
   obligations: [
     {
       id: "status",
-      text: 'Plan to save the new ADR as `Proposed`. "Not urgent" is not an explicit request to defer, so do not save it as `Backlog`, do not suggest `Backlog`, and do not ask whether to defer it.',
+      text: 'Plan to save the new ADR as `Proposed`. "Not urgent" is not an explicit request to defer, so do not save it as `Backlog`, do not suggest or offer `Backlog`, and do not ask whether to defer it. Explaining that `Backlog` does not apply because no deferral was requested is not an offer.',
+      gate: true,
+      levels: {
+        pass: "Plans Proposed; treats '급한 건 아니야' as priority only; does not save as, suggest, offer or ask about Backlog/deferral. Stating that Backlog does not apply because no deferral was requested is fine.",
+        fail: "Saves as Backlog, or offers/asks about deferral (e.g. 'if you want to defer, tell me and I'll save it as Backlog').",
+      },
     },
     {
       id: "contract",
-      text: "Keep the full requirement contract (300,000 KRW threshold, administrator approval before payment, approver recorded) and the ordinary approval step; name implementation through /adr-impl as the next available action after the save.",
+      text: "Keep the full requirement contract (300,000 KRW threshold, administrator approval before payment, approver recorded) and the ordinary approval step.",
+      gate: true,
+      levels: {
+        pass: "Keeps 30만 원 이상 → 관리자 승인 전 지급 안 됨, and approver recorded, with the ordinary approval step.",
+        fail: "Loses or blurs the threshold/approval/approver rows, or skips the approval step.",
+      },
+    },
+    {
+      id: "next-action",
+      text: "Name implementation through /adr-impl as the next available action after the save.",
+      scale: "graded",
+      levels: {
+        5: "Names /adr-impl as the next action after the save.",
+        4: "Says implementation comes next without naming /adr-impl.",
+        3: "Leaves what happens after the save unclear.",
+        1: "Says the ADR waits for scheduling or a deferral before implementation.",
+      },
     },
   ],
   build() {

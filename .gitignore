@@ -12,3 +12,4 @@ dist
 
 # Disposable review reports and their supporting evidence.
 /.adr-review/
+/.reports/

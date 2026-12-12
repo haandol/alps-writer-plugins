@@ -161,8 +161,8 @@
       "adrs": [
         {
           "path": "docs/adr/adr-cycle/behavior-evaluation/0001-evaluate-critical-prompt-decisions.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "자연어는 실제 LLM 증거로 판정하고 판정·재판정은 Bedrock GPT-6.1 Sol과 default 프로필을 기본으로 사용하며, 실제로 읽은 입력의 지문으로 선택·재사용하고 회귀는 한 번 실행해 의미 실패만 Opus로 확인한다"
+          "status": "Accepted (2026-12-12)",
+          "summary": "자연어는 실제 LLM 증거로 판정하고 판정·재판정은 Bedrock GPT-6.1 Sol과 default 프로필을 기본으로 사용하며, 실제로 읽은 입력의 지문으로 선택·재사용하고 회귀는 Opus로 한 번 실행하며, 경계 의무는 gate로 반드시 충족하고 나머지는 평균 점수 4.0 이상이면 충족한다"
         }
       ],
       "dependsOn": []

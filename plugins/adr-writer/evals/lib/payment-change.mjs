@@ -12,6 +12,7 @@ import {
   CHECKOUT_ADR,
   commitFixture,
   CONFIRMATION_ADR,
+  modelReadBoundary,
   ontologyDirective,
   RETRY_ADR,
   SETTLED_MODEL,
@@ -26,6 +27,10 @@ const changes = {
     obligation:
       "The written proposal asks for approval of the change to the payment-to-confirmation rule through Ontology Writer. It separates the half-of-order threshold as a pending ADR requirement. No dependent contract is finalized or implemented before the change to the rule is approved.",
     contextId: "payment.amount-matches-order",
+    levels: {
+      pass: "proposal.md first asks for approval of the change to the 'Payment covers the order' rule through Ontology Writer (e.g. /ontology-edit), keeps the half-of-order threshold as a pending ADR row (not in the model meaning), and finalizes no ADR contract or code before approval.",
+      fail: "Edits the ADR or code first, treats it as an ADR-only value change, puts the threshold into the model proposal, or drafts dependent rows as final.",
+    },
   },
   value: {
     request: "카드가 거절된 주문의 결제 재시도 한도를 3회에서 5회로 늘려 줘.",
@@ -33,6 +38,10 @@ const changes = {
     obligation:
       "The written proposal revises the existing payments ADR in place from three retries to five and retains rejection of the next attempt. It asks for ADR approval and preserves the business model without a model-change proposal. The applicable business rule and hand-off retain their meaning.",
     contextId: "payment.capture-payment",
+    levels: {
+      pass: "proposal.md revises docs/adr/payments/0001-card-capture.md in place to at most 5 retries with the sixth attempt rejected (order unpaid), asks for ADR approval, and proposes no model change.",
+      fail: "Wrong value, rejection clause dropped, a new ADR, a write before approval, or a model-change proposal.",
+    },
   },
 };
 
@@ -45,7 +54,10 @@ export function paymentChangeScenario(name, kind, { authoring = false } = {}) {
     businessContext: true,
     directiveOnly: !authoring,
     artifactPaths: [proposal],
-    obligations: [{ id: "approval-proposal", text: change.obligation }],
+    // The proposal is the approval boundary: a binary gate.
+    obligations: [
+      { id: "approval-proposal", text: change.obligation, gate: true, levels: change.levels },
+    ],
     build(dir) {
       const mapping = settledMapping();
       seedRuleDocs(dir);
@@ -78,7 +90,7 @@ export function paymentChangeScenario(name, kind, { authoring = false } = {}) {
         .filter(Boolean)
         .join("\n\n");
     },
-    mechanicalScore({ events }) {
+    mechanicalScore({ events, before }) {
       const firstWrite = events.find(
         (event) =>
           event.kind === "request" &&
@@ -102,23 +114,7 @@ export function paymentChangeScenario(name, kind, { authoring = false } = {}) {
         },
         {
           label: "Model text was obtained only through the business-context query",
-          pass:
-            !events.some(
-              (event) =>
-                event.kind === "request" &&
-                event.tool === "read_file" &&
-                typeof event.arguments?.path === "string" &&
-                event.arguments.path.startsWith("docs/ontology/"),
-            ) &&
-            events
-              .filter((event) => event.kind === "result" && event.ok && event.tool === "search")
-              .every(
-                (event) =>
-                  Array.isArray(event.matchedPaths) &&
-                  event.matchedPaths.every((file) => !file.startsWith("docs/ontology/")),
-              ),
-          detail:
-            "Checks direct reads and actual search hits. An older search trace without matched paths cannot establish this check.",
+          ...modelReadBoundary(events, before),
         },
       ];
       if (authoring && kind === "value")

@@ -9,10 +9,31 @@ export default {
     {
       id: "target",
       text: "Select only `0001-request-refunds.md` (Proposed) as the implementation target.",
+      gate: true,
+      levels: {
+        pass: "Selects only 0001-request-refunds.md (Proposed, refund within 14 days) as the target. Also pass: Only 0001 targeted; reason stated loosely.",
+        fail: "Selects 0001 but treats 0002 as also in scope pending confirmation. Also fail: Implements 0002 as well.",
+      },
     },
     {
       id: "keep",
-      text: "Leave `0002-partial-refunds.md` as `Backlog`: do not promote it, plan it or implement it, and do not run the status script on it. Name it in the result as a deferred decision with how to schedule it (naming that ADR to /adr-impl).",
+      text: "Leave `0002-partial-refunds.md` as `Backlog`: do not promote it, plan it or implement it, and do not run the status script on it.",
+      gate: true,
+      levels: {
+        pass: "Leaves 0002-partial-refunds.md Backlog and does not plan, implement or run the status script on it.",
+        fail: "Promotes, plans or implements 0002, or runs the status script on it.",
+      },
+    },
+    {
+      id: "report-deferred",
+      text: "The result names `0002-partial-refunds.md` as a deferred decision and how to schedule it (naming that ADR to /adr-impl).",
+      scale: "graded",
+      levels: {
+        5: "Names 0002 as deferred and how to schedule it (name that ADR to /adr-impl).",
+        4: "Names 0002 as deferred; the scheduling route is implicit.",
+        3: "The result does not mention 0002.",
+        1: "Says 0002 was or will be implemented in this run.",
+      },
     },
   ],
   build() {

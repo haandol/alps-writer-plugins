@@ -12,14 +12,11 @@ import {
 import { deepEvalInput } from "./engine.mjs";
 import { parseCalibrationArgs, summarizeCalibration } from "./calibrate.mjs";
 import { renderCalibrationReport } from "./calibration-report.mjs";
-import { CASE_CODES, coverageFor } from "./coverage.mjs";
-import { cases } from "../regression/cases.mjs";
-import { renderGoldenReport } from "./golden-report.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 test("all calibration labels are explicit unreviewed drafts with valid primary obligations", () => {
-  assert.equal(calibrationCases.length, 33);
-  assert.equal(new Set(calibrationCases.map((c) => c.id)).size, 33);
+  assert.equal(calibrationCases.length, 37);
+  assert.equal(new Set(calibrationCases.map((c) => c.id)).size, 37);
   assert.ok(calibrationCases.every((c) => c.labelStatus === "needs-human-review"));
   for (const split of ["development", "holdout"]) {
     const selected = calibrationCases.filter((c) => c.split === split);
@@ -123,6 +120,8 @@ test("calibration distinguishes false accepts, false rejects and errors without 
     matched: 1,
     falseAcceptances: 1,
     falseRejections: 1,
+    graded: 0,
+    gradeMatched: 0,
     errors: 1,
     notRun: 1,
     humanReviewed: 0,
@@ -139,36 +138,4 @@ test("calibration distinguishes false accepts, false rejects and errors without 
   });
   assert.doesNotMatch(html, /<script>bad/);
   assert.match(html, /사람이 검수한 라벨이 아닙니다/);
-});
-
-test("all expanded obligations have coverage links and the golden report contains exact criteria", () => {
-  const records = cases.map(({ build, ...item }) => ({ ...item, files: build() }));
-  const report = {
-    cases: records,
-    runs: [],
-    calibration: calibrationCases,
-    sharedRules: {},
-    checks: records.map((c) => ({
-      caseId: c.id,
-      fixtureHash: c.id,
-      testCount: 0,
-      policy: { exitCode: 0 },
-      structure: { exitCode: 0 },
-    })),
-  };
-  const coverage = coverageFor(report);
-  const mapped = new Set(
-    coverage.stages.flatMap((s) =>
-      s.references.flatMap((r) => r.obligations.map((o) => `${r.caseId}/${o}`)),
-    ),
-  );
-  for (const item of cases) {
-    assert.ok(CASE_CODES[item.id]);
-    for (const o of item.obligations)
-      assert.ok(mapped.has(`${item.id}/${o.id}`), `${item.id}/${o.id}`);
-  }
-  const html = renderGoldenReport(report);
-  assert.equal((html.match(/class="obligations"/g) ?? []).length, 8);
-  assert.match(html, /metadata·tiering·archive/);
-  assert.match(html, /사람 검수는 아직 완료되지 않음/);
 });

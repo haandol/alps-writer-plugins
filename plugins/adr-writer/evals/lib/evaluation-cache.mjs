@@ -616,10 +616,16 @@ export function scoringFingerprint({ item, code = [], root = PLUGIN }) {
     ])
       moduleClosure(file, modules);
   return sha({
-    obligations: (item.semanticObligations ?? item.obligations ?? []).map(({ id, text }) => [
-      id,
-      text,
-    ]),
+    // The rubric is scoring content: a changed scale, gate or level descriptor rejudges.
+    obligations: (item.semanticObligations ?? item.obligations ?? []).map(
+      ({ id, text, scale = "binary", gate = false, levels = null }) => [
+        id,
+        text,
+        scale,
+        gate,
+        levels,
+      ],
+    ),
     routing: item.type === "routing" ? { required: item.required, allowed: item.allowed } : null,
     functions: [item.score, item.verifyEvidence, ...code].map((fn) => (fn ? String(fn) : null)),
     modules: [...modules]

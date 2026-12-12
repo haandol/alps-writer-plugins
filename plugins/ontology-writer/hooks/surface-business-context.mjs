@@ -62,7 +62,7 @@ function main() {
       'If the user has not already chosen, ask once in their language in your first user-facing response: "Would you like to create a business ontology for this project now?"',
       "In that same response, name the /ontology-build command and one input example: a document or folder, or one workflow such as who submits and approves a quote.",
       `After an explicit yes, no or later, run bun ${quote(preferencesCli)} set setup <choice> in the project directory with build, skip or later respectively. With no answer or a one-time choice, write nothing.`,
-      "On yes or an existing request to build, start /ontology-build with their input. Its first-build flow asks about reviewing existing ADRs before drafting.",
+      "On yes or an existing request to build, start /ontology-build with their input.",
       "On no, later, or no answer, continue their request without starting setup or asking again in this conversation. Saving the draft requires separate approval.",
     ].join(" ");
   }
@@ -74,8 +74,9 @@ function main() {
       : path.normalize(adrDir) === path.normalize("docs/adr")
         ? ""
         : ` --adr-dir ${quote(adrDir)}`;
+  const modelDir = path.relative(eventCwd, ontologyDir).split(path.sep).join("/");
   return [
-    `[Business-context directive] Before creating or changing an ADR decision or contract, and before changing code of a feature linked to a process step, check its business context (bun "${QUERY_CLI}" query --step <id>${where}); find ids with --overview, --context <id> or --search <text>, or query --process or --category. Use it to catch contradictions, not as new obligations.`,
+    `[Business-context directive] Before creating or changing an ADR decision or contract, and before changing code of a feature linked to a process step, check its business context (bun "${QUERY_CLI}" query --step <id>${where}); find ids with --overview, --context <id> or --search <text>, or query --process or --category. Use it to catch contradictions, not as new obligations. Take model content only from this query: keep file reads and text searches out of ${modelDir}/.`,
     // The model sits above ADRs, so a change to its meaning starts there; values and
     // in-step behavior stay ADR-owned. Without this line the upward rule reached only
     // ADR skills and conversational ADR edits skipped the model.

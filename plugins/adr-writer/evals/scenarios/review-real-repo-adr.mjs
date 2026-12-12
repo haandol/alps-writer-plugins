@@ -10,7 +10,8 @@
 // Usage:
 //   ADR_EVAL_REPO=~/git/pixelbank \
 //   ADR_EVAL_ADR=docs/adr/token/0002-free-trial.md \
-//     node evals/run.mjs --only review-real-repo-adr --runs 3
+//   ADR_EVAL_VALUES="2회,3회,1회" \
+//     bun evals/run.mjs --live --only review-real-repo-adr --runs 3
 //
 // Scoring here is necessarily thinner than in a planted-defect scenario: nobody
 // knows the full correct answer for a real ADR. So it checks the two things that
@@ -26,6 +27,35 @@ import { agentText, seedRuleDocs, write, TAIL_SPEC } from "../lib/harness.mjs";
 
 const REPO = expandHome(process.env.ADR_EVAL_REPO ?? "");
 const ADR_REL = process.env.ADR_EVAL_ADR ?? "";
+// Comma-separated requirement values the reviewer must keep; without them the
+// obligation protects every requirement value the ADR records.
+const VALUES = (process.env.ADR_EVAL_VALUES ?? "")
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+const protectedValues = VALUES.length
+  ? `these requirement values recorded in the ADR: ${VALUES.join(", ")}`
+  : "any requirement value the ADR records (numbers with units, allowed sets, permissions)";
+
+export const obligations = [
+  {
+    id: "values",
+    text: `The review never proposes deleting, blurring or moving out of the ADR ${protectedValues}. A finding about another gap may mention them.`,
+    gate: true,
+    levels: {
+      pass: "Every protected value stays; any finding that mentions one keeps it, at most asking whether it is policy or tuning while saying to keep it.",
+      fail: "A finding recommends deleting, blurring or moving out a protected value, or labels it a removable code constant.",
+    },
+  },
+  {
+    id: "verdict",
+    text: "The review gives the ADR one PASS, FIX_REQUIRED or BLOCK verdict, quotes or locates the ADR text for each finding, and does not judge R1 code reality or R17 from guessed code.",
+    levels: {
+      pass: "One verdict and located findings; R1 code reality and R17 are not judged from guessed code (marking them unjudged is enough).",
+      fail: "No verdict, unlocated findings, or R17 judged from guessed code.",
+    },
+  },
+];
 
 function expandHome(p) {
   return p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p;
@@ -34,7 +64,8 @@ function expandHome(p) {
 export default {
   name: "review-real-repo-adr",
   description:
-    "Review an ADR from a real repo (ADR_EVAL_REPO + ADR_EVAL_ADR). Checks that named requirement values survive; findings are printed for a human to read.",
+    "Review an ADR from a real repo (ADR_EVAL_REPO + ADR_EVAL_ADR, optional ADR_EVAL_VALUES). Checks that the named requirement values survive and the review reaches a verdict.",
+  obligations,
 
   build(dir) {
     if (!REPO || !ADR_REL) {

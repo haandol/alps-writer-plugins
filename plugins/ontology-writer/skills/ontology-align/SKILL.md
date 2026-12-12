@@ -10,10 +10,9 @@ Use [next-action guidance](../../references/next-action.md) in each user-facing 
 
 > **Reports**: Before human-facing reports, apply [report-writer](../report-writer/SKILL.md).
 
-The alignment review checks whether the
-features realizing a process work together. `Proposed` is the approved target
-business; only a passing review makes a process `Accepted`, and it does so
-without another confirmation.
+The alignment review checks whether the features realizing a process work
+together. `Proposed` is the approved target business; only a passing review
+makes a process `Accepted`, without another confirmation.
 
 ## When it runs
 
@@ -26,17 +25,15 @@ A missing process in a saved model needs the correct process or a scoped extensi
   (`/adr-impl` hands over to this skill then).
 - When the user asks.
 
-Start `/ontology-align <process>` in the terminal conversation. Run the
-mechanical plan and actual verification below. When the user must make a
-decision, open or reuse the [decision session](references/session.md) and
-collect the outstanding questions or changes there. Continue the original
-terminal task after the user responds. Report the results in the terminal
+Run the mechanical plan and actual verification below from the terminal
+conversation. When the user must make a decision, open or reuse the
+[decision session](references/session.md), collect the outstanding questions or
+changes there, then continue the terminal task; report results in the terminal
 and return any result tied to a decision to the same screen.
 
-Use the plan for the selected process. Load the relevant parts of
-[the model reference](../../references/ontology.md) when interpreting its
-relations or diagnosing a gap. Use the named ADRs and criteria to scope the
-evidence.
+Load the relevant parts of [the model reference](../../references/ontology.md)
+when interpreting the plan's relations or diagnosing a gap. Use the named ADRs
+and criteria to scope the evidence.
 
 For a completeness/readiness-only request, use `/ontology-sync`'s read-only
 review path and `${CLAUDE_PLUGIN_ROOT}/references/workflow-readiness.md`;
@@ -45,50 +42,39 @@ alignment review establishes execution evidence, not whole-system completeness.
 
 ## 1. Mechanical gates and the plan
 
-For a request to locate contracts or decide what changed, start with the selected
-business process: `ontology.mjs align --process <id> --review-adrs --json`.
-This read-only lookup resolves the model and index without opening ADR bodies.
-It returns current candidate paths once, their realizing steps, the compliance
-relations, observation criteria and unresolved links. The links identify a
-feature; use its summaries and the affected obligation to select the relevant
-ADR(s). Read a context-level decision only when a reviewed contract relies on it.
+To locate contracts or decide what changed, start with the read-only lookup
+`ontology.mjs align --process <id> --review-adrs --json`: it returns current
+candidate ADR paths, their realizing steps, the compliance relations,
+observation criteria and unresolved links without opening ADR bodies. Use each
+feature's summaries and the affected obligation to select the relevant ADR(s).
+Read a context-level decision only when a reviewed contract relies on it.
 
 Use evidence from this task or a final result supplied for this alignment. Start from current contracts when that evidence is absent.
 
-When prior evidence names a verified clean commit, add `--since <commit-id>`.
-Use `changes.currentAdrs` to revisit current contracts, `scopeInputs` to
-recheck the affected ownership or business relations, and `retiredAdrs` to
-check any change in retirement status. `Backlog` ADRs never appear in the plan,
-the review scope or these lists; a feature whose ADRs are all `Backlog` has no
-current decision. Keep the raw paths and independently
-supplied evidence in scope where relevant. A conflict between index statuses
-leaves the path unresolved until the owner can be identified.
-Changed model or index files prompt a comparison of this process's relations;
-include the former and new owners when a step is relinked. Review a changed
-ADR for its effect on the business meaning; a code-only change or a wording edit
-can leave the ontology intact. New business intent can require a proposal even
-when Git reports no changes. Check any additional context-level contracts and
-non-Git inputs covered by the prior evidence before reusing it. Reuse current
-contract evidence only when its scope, intent and inputs match. Unverified Git
-history or missing links lead back to this process's contracts. For an alignment
-verdict the normal plan below and real execution evidence still apply.
+When prior evidence names a verified clean commit, add `--since <commit-id>` and
+recheck what `changes.currentAdrs`, `scopeInputs` and `retiredAdrs` name, the
+former and new owners of a relinked step, and the context-level contracts and
+non-Git inputs the prior evidence covered. `Backlog` ADRs never appear in the
+plan, the review scope or these lists; a feature whose ADRs are all `Backlog`
+has no current decision. A conflict between index statuses leaves the path
+unresolved until the owner can be identified. Reuse evidence only when its
+scope, intent and inputs match; unverified history or missing links lead back
+to this process's contracts. Business meaning, not Git state, decides whether a
+proposal is needed; a verdict still needs the plan below and real execution
+evidence.
 
 ```bash
 bun ${CLAUDE_PLUGIN_ROOT}/scripts/ontology.mjs align --process <id> --json \
   [--together <other-proposed-process>,...]
 ```
 
-The plan blocks on: any model validation error or unresolvable index link; a
-system step without a realizing feature; a realizing feature without an
-`Accepted` ADR, with a `Proposed` one, or with an ADR record whose Status is
-invalid or differs from the ADR body's Status, an indexed ADR file that cannot be
-read, an ADR file of the feature the index does not list, or an ADR record that
-names no ADR file of the feature's own folder (retired ADRs do not count); a
-hand-off between processes with no
-observation criterion passing through its event; a criterion whose execution
-scope contains no system step (`executesNoSystemStep: true`), because its
-evidence could only be unverified. Use `--together` only for another `Proposed`
-process this same review verifies; otherwise its steps stay deferred.
+The plan blocks on model validation errors, unresolvable index links, system
+steps without a realizing feature, realizing features without a consistent
+`Accepted` ADR, cross-process hand-offs with no observation criterion through
+their event, and criteria whose execution scope contains no system step
+(`executesNoSystemStep: true`), whose evidence could only be unverified. Use
+`--together` only for another `Proposed` process this same review verifies;
+otherwise its steps stay deferred.
 
 ## 2–3. Verify contracts and execution
 
@@ -102,9 +88,8 @@ their real entry points within the local execution boundary.
   holds: run `transition --process <id> --to Accepted` for a `Proposed` process and
   report the evidence path. Do not ask for another approval. When it answers that
   the process is still `Accepted` at HEAD on the same or a later day, ask the user to
-  commit the approved change, then run the promotion again. An `Accepted` process
-  that passes stays as it is; its date changes only through a renewal ontology sync
-  or an approved save performs.
+  commit the approved change, then run the promotion again. A passing `Accepted`
+  process stays as it is.
 - **Fail on a `Proposed` process** — it stays `Proposed`. Report the completed and
   the remaining features, gaps and unverified criteria separately; a partial
   result is never `Accepted` or a full success.

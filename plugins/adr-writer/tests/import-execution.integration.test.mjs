@@ -40,7 +40,6 @@ async function execute(item, mutant) {
     {
       timeout: 10,
       referenceDate: DATE,
-      "capture-only": true,
       fixtureChecks,
       invoke: async ({ cwd, config }) => {
         const options = toolServerOptions(

@@ -10,15 +10,12 @@ bun "${CLAUDE_PLUGIN_ROOT}/scripts/ontology.mjs" align --ui --lang ko
 
 A second start in the same project and ADR index returns the existing URL
 and run directory with `ALREADY_OPEN`. Use that decision screen for all
-in-scope processes. Return the actual
-`ALIGN_SESSION` URL and use the exact `ALIGN_RUN` directory in subsequent
-commands. This is a live loopback application. A static HTML delivery bridge
-cannot carry its requests. On a remote workspace use the host's existing
-private port-forwarding facility for the printed loopback port; preserve its
-port and tokenized path. For example, when the remote session uses port
-44957, a workstation with an SSH alias for the host can run
-`ssh -N -L 44957:127.0.0.1:44957 <ssh-host>` and open the printed URL.
-Report connection/opening failures honestly.
+in-scope processes. Return the actual `ALIGN_SESSION` URL and use the exact
+`ALIGN_RUN` directory in subsequent commands. This live loopback application
+cannot be carried by a static HTML delivery bridge; on a remote workspace use
+the host's existing private port-forwarding facility for the printed loopback
+port, preserving its port and tokenized path. Report connection/opening
+failures honestly.
 
 1. Register each existing terminal task with `ontology-ask.mjs request RUN REQUEST --process ID` (add `--criteria '["criterion-id"]'` for a partial run). Publish the independent questions the user can answer now, each with its own ID, before waiting. A revised proposal supersedes the previous proposal while independent questions remain answerable. Start `bun "${CLAUDE_PLUGIN_ROOT}/scripts/ontology-ask.mjs" wait "<ALIGN_RUN>"`
    and keep listening. A client without background notifications can notify
@@ -53,5 +50,4 @@ Report connection/opening failures honestly.
 
    Never claim a result reached the screen until the reply succeeds. Resume
    waiting until the user ends the session or the server closes. If the agent
-   or a local test input is unavailable, show that limit; the session server
-   never executes a verification command or launches its own model call.
+   or a local test input is unavailable, show that limit.

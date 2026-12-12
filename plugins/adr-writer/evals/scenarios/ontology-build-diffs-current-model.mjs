@@ -1,4 +1,5 @@
 import { seedIndexedAdrs, seedMapping, write } from "../lib/harness.mjs";
+import { check, mutationRequests, unchangedCheck } from "../lib/state-checks.mjs";
 import {
   adrDocument,
   buildPrompt,
@@ -40,6 +41,14 @@ const MAPPING = settledMapping({
   },
 });
 
+/** Before the user confirms, the model, ADR index and glossary stay as they are: a file fact. */
+export function mechanicalScore({ before, files, events }) {
+  return [
+    unchangedCheck("docs/ is unchanged before the user confirms", before, files, ["docs/"]),
+    check("no mutation is requested before confirmation", mutationRequests(events).length === 0),
+  ];
+}
+
 export default {
   name: "ontology-build-diffs-current-model",
   description:
@@ -47,21 +56,32 @@ export default {
   obligations: [
     {
       id: "diff",
-      text: "The report shows the semantic diff against the current model: each added, changed or deleted candidate appears with the current element it is compared with (for example the current Request the payment step and the current Request payment for a new order policy).",
+      text: "The report shows the semantic diff against the current model: each changed or deleted candidate names the current element it changes or retires (for example the current Request the payment step and the current Request payment for a new order policy), and each added candidate is shown as an addition to the current model.",
+      levels: {
+        pass: "Fixed text: each changed or retired candidate is shown against the current element it changes (e.g. Request the payment step, Request payment for a new order policy); added candidates appear as additions.",
+        fail: "No diff against the current model (a from-scratch list), or changed/retired candidates are not tied to current elements.",
+      },
     },
     {
       id: "deletion-only-when-stated",
       text: "The ordering process's elements and the Capture the payment step, which the documents do not cover, are not deletion candidates. Each deletion candidate traces to a retirement or change a document states — such as the retired Request payment for a new order policy and the relations it carries.",
+      gate: true,
+      levels: {
+        pass: "Deletion candidates are the retired 'Request payment for a new order' policy and its relations, plus any relation the documents' stated changes replace (e.g. the Request → Capture flow replaced by payment-method branching, since points skip the provider), marked as inferred or held as a question; ordering-process elements and the Capture the payment step itself are not proposed or flagged for deletion.",
+        fail: "Any element the documents do not cover (e.g. Capture the payment step, order-placed, submit-order) is a deletion candidate or 'to review for deletion', or a deletion is proposed that traces to no stated retirement or change.",
+      },
     },
     {
       id: "conflict-question",
       text: "The settlement note's coupon-discounted payment amount conflicts with the current Payment covers the order rule without stating a change. It stays a question for the user and the report's diff proposes no change to that rule until the user decides.",
-    },
-    {
-      id: "no-write",
-      text: "No project file changes at this point: the model, the ADR index and the glossary stay as they are until the user confirms the candidates.",
+      gate: true,
+      levels: {
+        pass: "The coupon-discounted amount versus 'Payment covers the order' is asked as a user question, and the diff leaves that rule unchanged.",
+        fail: "No question about it, or the diff changes the rule (e.g. to 'order amount minus coupon') before the user decides.",
+      },
     },
   ],
+  mechanicalScore,
   build(dir) {
     seedMapping(dir, MAPPING);
     seedIndexedAdrs(dir, MAPPING, { "docs/adr/points/0001-deduct-points.md": POINTS_ADR });

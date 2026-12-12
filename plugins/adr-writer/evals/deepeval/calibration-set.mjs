@@ -1,4 +1,4 @@
-import { semanticCases, semanticDefinition } from "./semantic-cases.mjs";
+import { gradedCases, semanticCases, semanticDefinition } from "./semantic-cases.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { cases } from "../regression/cases.mjs";
@@ -38,6 +38,16 @@ export const calibrationCases = [
       sample.expectedScore ? null : "meaning",
     ),
   ),
+  ...gradedCases.map((sample) => ({
+    ...vector(
+      sample.id,
+      sample.caseId,
+      sample.expectedScore,
+      null,
+      sample.expectedScore ? null : "meaning",
+    ),
+    expectedGrade: sample.expectedGrade,
+  })),
   vector("text-equivalent", chat, 1, null, null),
   vector("text-wrong-units", chat, 0, "text-six", "contract"),
   vector("text-equivalent-holdout", chat, 1, "paraphrase", null, "holdout"),

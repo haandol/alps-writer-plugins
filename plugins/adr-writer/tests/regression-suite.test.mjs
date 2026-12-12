@@ -2,16 +2,9 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { chmodSync, readFileSync, realpathSync, writeFileSync, rmSync } from "node:fs";
 import path from "node:path";
-import { cases, selectCases } from "../evals/regression/cases.mjs";
-import {
-  compareRuns,
-  compareVerdicts,
-  evidenceSources,
-  validateJudgment,
-  gradeEvidence,
-} from "../evals/regression/judge.mjs";
-import { parseArgs, copyPlugin, runPool, calendarDate } from "../evals/regression/run.mjs";
-import { renderReport } from "../evals/regression/report.mjs";
+import { evidenceSources, validateJudgment } from "../evals/regression/judge.mjs";
+import { copyPlugin, calendarDate } from "../evals/regression/run.mjs";
+import { runPool } from "../evals/lib/run-pool.mjs";
 import { TARGET_CWD, invokeClaude } from "../evals/regression/claude.mjs";
 import { PLUGIN, tempDirs, temp, sources, judgment } from "./regression-suite-helpers.mjs";
 
@@ -133,72 +126,11 @@ test("judge output cannot pass on missing/duplicate obligations or invented evid
   assert.throws(() => validateJudgment(empty, obligation, sources), /requires evidence/);
 });
 
-test("FAIL and missing evidence are never flattened into PASS, and existing failure is not preserved success", () => {
+test("FAIL and missing evidence are never flattened into PASS", () => {
   assert.equal(validateJudgment(judgment("FAIL"), obligation, sources).verdict, "FAIL");
   const unknown = judgment("UNVERIFIED");
   unknown.obligations[0].evidence = [];
   assert.equal(validateJudgment(unknown, obligation, sources).verdict, "UNVERIFIED");
-  assert.equal(compareVerdicts("PASS", "FAIL"), "REGRESSION");
-  assert.equal(compareVerdicts("FAIL", "FAIL"), "EXISTING_FAILURE");
-  assert.equal(compareVerdicts("FAIL", "PASS"), "IMPROVED");
-  assert.equal(compareVerdicts("PASS", "UNVERIFIED"), "INCONCLUSIVE");
-  assert.equal(compareVerdicts(null, "PASS"), "NO_BASELINE");
-});
-
-test("judge format repair keeps strict evidence validation and records both attempts", async () => {
-  const attempts = [];
-  let calls = 0;
-  const result = await gradeEvidence({
-    obligations: obligation,
-    sources,
-    invoke: async (prompt) => {
-      calls++;
-      const raw = judgment();
-      if (calls === 1) raw.obligations[0].evidence[0].quote = "invented quotation";
-      else {
-        assert.match(prompt, /unsupported evidence/);
-        // The repair names the quote that failed, not only its source.
-        assert.match(prompt, /does not contain the quote \\"invented quotation\\"/);
-        assert.match(prompt, /Do not force PASS/);
-      }
-      return { structured: raw };
-    },
-    onAttempt: (attempt) => attempts.push(attempt),
-  });
-  assert.equal(result.verdict, "PASS");
-  assert.equal(calls, 2);
-  assert.ok(attempts[0].error);
-  assert.equal(attempts[1].error, null);
-});
-
-test("a semantic FAIL is not retried and two invalid citations remain an error", async () => {
-  let calls = 0;
-  const result = await gradeEvidence({
-    obligations: obligation,
-    sources,
-    invoke: async () => {
-      calls++;
-      return { structured: judgment("FAIL") };
-    },
-  });
-  assert.equal(result.verdict, "FAIL");
-  assert.equal(calls, 1);
-  calls = 0;
-  await assert.rejects(
-    () =>
-      gradeEvidence({
-        obligations: obligation,
-        sources,
-        invoke: async () => {
-          calls++;
-          const raw = judgment();
-          raw.obligations[0].evidence[0].quote = "not in evidence";
-          return { structured: raw };
-        },
-      }),
-    /unsupported evidence/,
-  );
-  assert.equal(calls, 2);
 });
 
 test("a quote of an event's text matches the event source serialized as JSON", () => {
@@ -237,35 +169,8 @@ test("check output is available as verbatim text without nested JSON escape gues
   assert.equal(data["event:1:stdout"], stdout);
 });
 
-test("case selection and CLI flags reject accidental empty or mixed execution", () => {
-  const sync = selectCases({ skill: "adr-sync" });
-  assert.ok(sync.length > 0 && sync.every((c) => c.skill === "adr-sync"));
-  const encbird = selectCases({ only: "encbird" });
-  assert.ok(encbird.length > 0 && encbird.every((c) => c.id.includes("encbird")));
-  assert.throws(() => selectCases({ skill: "adr-new" }));
-  assert.throws(() => selectCases({ only: "not-a-case" }));
-  assert.throws(() => parseArgs(["--live", "--prepare"]));
-  assert.throws(() => parseArgs(["--runs", "0"]));
-  assert.throws(() => parseArgs(["--out"]));
-  assert.equal(parseArgs([]).live, false);
-  assert.throws(() => parseArgs(["--jobs", "0"]));
-  assert.throws(() => parseArgs(["--reference-date", "2026-02-30"]));
-  assert.equal(parseArgs(["--reference-date", "2026-09-19"])["reference-date"], "2026-09-19");
-});
-
-test("calendar dates use the local day and comparison refuses different evaluation clocks", () => {
+test("calendar dates use the local day", () => {
   assert.equal(calendarDate(new Date(2026, 8, 19, 0, 5)), "2026-09-19");
-  const calls = [
-    { stage: "target", models: ["same"] },
-    { stage: "judge", models: ["same"] },
-  ];
-  assert.equal(
-    compareRuns(
-      { verdict: "PASS", referenceDate: "2026-09-18", calls },
-      { verdict: "PASS", referenceDate: "2026-09-19", calls },
-    ),
-    "INCONCLUSIVE",
-  );
 });
 
 test("parallel case workers keep a bounded count and await owned work after an error", async () => {
@@ -294,47 +199,6 @@ test("parallel case workers keep a bounded count and await owned work after an e
   assert.equal(otherFinished, true);
 });
 
-test("a model change or missing model identity prevents a prompt-regression conclusion", () => {
-  const before = {
-    verdict: "PASS",
-    conditionHash: "same-fixed-task-rubric-verifier-and-limits",
-    referenceDate: "2026-09-19",
-    calls: [
-      { stage: "target", models: ["model-a"] },
-      { stage: "judge", models: ["judge"] },
-    ],
-  };
-  const after = { ...before, verdict: "FAIL" };
-  assert.equal(compareRuns(before, after), "REGRESSION");
-  assert.equal(
-    compareRuns(before, { ...after, calls: [{ stage: "target", models: ["model-b"] }] }),
-    "INCONCLUSIVE",
-  );
-  assert.equal(compareRuns({ verdict: "PASS" }, after), "INCONCLUSIVE");
-  assert.equal(
-    compareRuns(before, { ...after, conditionHash: "different-rubric" }),
-    "INCONCLUSIVE",
-  );
-  assert.equal(
-    compareRuns(before, {
-      ...after,
-      calls: [
-        {
-          stage: "target",
-          models: ["model-a"],
-          modelEvidence: "requested-bedrock-inference-profile",
-        },
-        { stage: "judge", models: ["judge"] },
-      ],
-    }),
-    "INCONCLUSIVE",
-  );
-  assert.equal(
-    compareRuns({ ...before, pluginHash: "identical" }, { ...after, pluginHash: "identical" }),
-    "SAME_SNAPSHOT",
-  );
-});
-
 test("the selected current plugin is copied and hashed before an execution", () => {
   const target = path.join(temp(), "plugin");
   const selected = copyPlugin(target, PLUGIN);
@@ -343,33 +207,4 @@ test("the selected current plugin is copied and hashed before an execution", () 
     readFileSync(path.join(target, "skills/adr-sync/SKILL.md"), "utf8"),
     readFileSync(path.join(PLUGIN, "skills/adr-sync/SKILL.md"), "utf8"),
   );
-});
-
-test("HTML escapes source responses and never labels preparation as a live success", () => {
-  const report = {
-    mode: "PREPARED_NOT_RUN",
-    generatedAt: "test",
-    cases: [cases[0]],
-    runsPerCase: 1,
-    variants: {},
-    runs: [],
-    datasetHash: "test",
-    judgeHash: "test",
-  };
-  let html = renderReport(report);
-  assert.match(html, /0\/1/);
-  assert.match(html, /기준 버전이 없으면 회귀를 주장하지 않습니다/);
-  report.runs.push({
-    caseId: cases[0].id,
-    variant: "candidate",
-    repeat: 1,
-    verdict: "ERROR",
-    error: "<img src=x onerror=alert(1)>",
-    replies: ["<script>bad()</script>"],
-    artifactDirectory: "runs/test",
-    changes: [],
-  });
-  html = renderReport(report);
-  assert.doesNotMatch(html, /<img src=x|<script>bad/);
-  assert.match(html, /&lt;script&gt;bad/);
 });

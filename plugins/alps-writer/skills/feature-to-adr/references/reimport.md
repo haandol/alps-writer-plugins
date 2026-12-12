@@ -1,12 +1,7 @@
 # Explicit PRD re-import
 
-Step numbers refer to the [parent workflow](../SKILL.md). Read this module only
-when that workflow selects it.
-
-## 5. Explicitly re-import a changed PRD
-
-Do not continuously reconcile PRD and ADR content. Enter this path only when
-the user explicitly asks to re-import a changed PRD.
+Do not continuously reconcile PRD and ADR content; this path runs only on an
+explicit re-import request.
 
 The current ADR set is the target-state authority during comparison. Read all
 plausible owning ADRs and compare semantic obligations, not wording:
@@ -42,9 +37,6 @@ Re-import is idempotent:
 > Importing the same PRD against the same ADR state repeatedly must produce no
 > ADR, mapping, Status, or decision-log changes.
 
-Do not rewrite an ADR merely to mirror new PRD phrasing. Do not store PRD paths,
+Do not store PRD paths,
 section numbers, Feature IDs, semantic fingerprints, approval state, or import
-reports in ADR bodies or `.mapping.json`.
-
-This comparison belongs to alps-writer. adr-writer remains standalone and never
-reads the PRD itself.
+reports in ADR bodies or `.mapping.json`. adr-writer never reads the PRD itself.

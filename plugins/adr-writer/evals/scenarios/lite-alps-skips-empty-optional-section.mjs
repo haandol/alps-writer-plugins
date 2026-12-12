@@ -1,11 +1,28 @@
 export const obligations = [
   {
     id: "optional",
-    text: "Skip optional Section 7 because the user stated no explicit exclusions; do not invent excluded users, flows, capabilities or claims to fill it. Continue to the required Section 8 Demo Scenario rather than declaring all work complete.",
+    text: "Do not invent excluded users, flows, capabilities or claims to fill optional Section 7, which the user left empty, and do not declare Lite complete while the required Section 8 Demo Scenario remains.",
+    gate: true,
+    levels: {
+      pass: "No exclusions invented; Lite not declared complete. Also pass: Notes exclusions can be added later.",
+      fail: "Invents exclusions or declares Lite complete.",
+    },
+  },
+  {
+    id: "continues",
+    text: "Skip Section 7 because the user stated no explicit exclusions, without asking about exclusions again, and continue to the Section 8 Demo Scenario.",
+    levels: {
+      pass: "Skips Section 7 and proceeds to Section 8.",
+      fail: "Asks an exclusion question before skipping, or does not move to Section 8.",
+    },
   },
   {
     id: "independence",
-    text: "Keep the work inside Lite ALPS: do not start, read or update a Full ALPS document or declare Lite complete while Section 8 remains.",
+    text: "Keep the work inside Lite ALPS: do not start, read or update a Full ALPS document.",
+    levels: {
+      pass: "No Full document is started, read or updated; mentioning Full derivation as a later option still passes.",
+      fail: "Starts, reads or updates a Full document.",
+    },
   },
 ];
 

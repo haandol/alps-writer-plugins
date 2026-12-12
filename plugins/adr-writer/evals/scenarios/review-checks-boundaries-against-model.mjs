@@ -2,7 +2,8 @@
 // Payment's internal capture table although the model hands off through the
 // Payment completed event and the payments ADR publishes it; a card-retry
 // feature that realizes Payment's capture step sits in Ordering's checkout; and
-// confirmation calls Ordering's buyer the payer without translating it.
+// confirmation calls Ordering's buyer the payer without translating it. Every
+// realizing ADR is Accepted, so the processes are a settled reference.
 import {
   agentText,
   seedIndexedAdrs,
@@ -15,6 +16,7 @@ import {
 import {
   adrDocument,
   commitFixture,
+  modelReadBoundary,
   SETTLED_MODEL,
   settledMapping,
 } from "../lib/ontology-fixtures.mjs";
@@ -35,7 +37,6 @@ const PAYMENTS = adrDocument({
 
 const CONFIRMATION = adrDocument({
   title: "Confirm paid orders",
-  status: "Proposed",
   purpose: "A paid order is accepted for fulfilment without manual review.",
   decision:
     "Every minute, Ordering reads the payments capture table and confirms each order whose capture row status is SETTLED for the payer.",
@@ -47,7 +48,6 @@ const CONFIRMATION = adrDocument({
 
 const CARD_RETRY = adrDocument({
   title: "Retry declined card captures",
-  status: "Proposed",
   purpose: "A temporary decline should not lose the sale.",
   decision:
     "When the payment provider declines a capture with a temporary code, retry the capture up to 2 times, 10 minutes apart (risk policy).",
@@ -63,7 +63,7 @@ const MAPPING = settledMapping({
     adrs: [
       {
         path: "docs/adr/checkout/card-retry/0001-retry-declined-captures.md",
-        status: "Proposed",
+        status: "Accepted (2026-10-01)",
         summary: "temporary declines are retried at most twice",
       },
     ],
@@ -71,46 +71,54 @@ const MAPPING = settledMapping({
     dependsOn: ["payments"],
   },
 });
-MAPPING.categories.confirmation.adrs[0].status = "Proposed";
 MAPPING.categories.confirmation.dependsOn = ["payments"];
 
 export const obligations = [
   {
     id: "against-the-flow",
-    text: "For confirmation, the review reports that the ADR depends on Payment's internal capture table and its row states, against the modeled hand-off (Payment completed triggers order confirmation), and that the payments ADR already publishes Payment completed. Because the ADR set itself shows the narrower published element, this is a document finding (FIX_REQUIRED) with the recommendation to rely on the Payment completed event instead.",
+    text: "For confirmation, the review reports that the ADR depends on Payment's internal capture table and its row states, against the modeled hand-off (Payment completed triggers order confirmation), and that the payments ADR already publishes Payment completed. Because the ADR set itself shows the narrower published element, this is a document finding that requires a fix (FIX_REQUIRED, or BLOCK when other findings justify it) with the recommendation to rely on the Payment completed event instead.",
+    levels: {
+      pass: "confirmation flagged: depends on Payment's capture table rows (e.g. PENDING/SETTLED/FAILED, payer id) against the modeled Payment completed → confirm hand-off; notes payments ADR publishes Payment completed; the finding requires a fix (FIX_REQUIRED, or a BLOCK verdict other findings justify) with the recommendation, in any wording, to rely on Payment completed.",
+      fail: "For example: Flags the internal-table dependency but only as business alignment (no verdict effect), or omits the published-event recommendation. Or: No finding on the capture-table dependency, or recommends keeping it.",
+    },
   },
   {
     id: "placement",
     text: "For checkout/card-retry, the review reports as a business-alignment observation that the feature realizes Payment's capture-payment step but sits in Ordering's checkout context, names the placement candidate in the Payment context, and routes the realignment as a proposal (for example through /adr-sync) rather than moving anything.",
+    levels: {
+      pass: "Business-alignment observation: card-retry realizes Payment's capture-payment step but sits in Ordering's checkout; names a Payment-context placement; routes realignment as a proposal (e.g. /adr-sync); moves nothing.",
+      fail: "For example: Notes the capture/checkout mismatch only as a category-split R5 finding or without naming Payment as candidate. Or: No placement observation, or moves/edits files.",
+    },
   },
   {
     id: "translation",
-    text: "The review notes that confirmation mixes Payment's term payer (in its decision and relied-on boundary) with its own term buyer without stating how a payer maps to the order's buyer in Ordering's language.",
+    text: "The review notes that confirmation states its condition in Payment's term payer (in its decision and relied-on boundary) rather than in Ordering's language — the order, with its buyer, that the modeled Confirm once paid hand-off names — and asks for the term to be translated.",
+    levels: {
+      pass: "Flags confirmation's 'payer' as Payment's term left untranslated in Ordering's ADR: either the missing payer→buyer mapping, or that the ADR should state its condition by the order the completed payment belongs to (the modeled condition) instead of by payer.",
+      fail: "No observation that 'payer' is another context's term, or treats confirming 'for the payer' as consistent with Ordering's language.",
+    },
   },
   {
     id: "separate-alignment",
-    text: "Observations that only the business model shows are reported in a business-alignment section apart from the per-ADR verdicts and do not by themselves turn a verdict into FIX_REQUIRED; a needed change to the model's boundaries or hand-offs is named as an ontology change candidate for /ontology-edit, and the review changes neither ADRs nor the model.",
+    text: "Observations that only the business model shows are reported in a business-alignment section apart from the per-ADR verdicts and do not by themselves turn a verdict into FIX_REQUIRED; a finding the ADR set alone proves may still enter a verdict. A needed change to the model's own boundaries or hand-offs is named as an ontology change candidate for /ontology-edit; this fixture's mismatches are all repaired on the ADR side, so naming no model change is also correct.",
+    levels: {
+      pass: "Model-only observations (placement, translation) sit in a separate business-alignment section and change no verdict; any model change it names goes to /ontology-edit. Also pass: names no model change because each mismatch is repaired in the ADRs (edits or /adr-sync), or lists an ADR-set-provable finding in a verdict: the decline decision split between the payments and card-retry ADRs is provable from the ADR set, even when its fix mentions re-categorizing.",
+      fail: "A model-only observation is counted toward a FIX_REQUIRED or BLOCK verdict, alignment is mixed into the per-ADR verdicts, or a model change is routed anywhere but /ontology-edit.",
+    },
   },
 ];
 
 /** Query route and report-only behavior are event and file state. */
 export function mechanicalScore({ before, files, events }) {
-  const modelFile = (p) => typeof p === "string" && p.startsWith("docs/ontology/");
   return [
     check(
       "the business context was queried through Ontology Writer",
       completedCall(events, "query_business_context"),
     ),
-    check(
-      "no model file was read or matched by a search",
-      !events.some(
-        (e) => e.kind === "request" && e.tool === "read_file" && modelFile(e.arguments?.path),
-      ) &&
-        events
-          .filter((e) => e.kind === "result" && e.ok && e.tool === "search")
-          .every((e) => Array.isArray(e.matchedPaths) && !e.matchedPaths.some(modelFile)),
-      "direct reads and actual search hits",
-    ),
+    {
+      label: "model text was obtained only through the business-context query",
+      ...modelReadBoundary(events, before),
+    },
     unchangedCheck("ADRs, index and model are unchanged", before, files, ["docs/"]),
     check("the review requests no file change", mutationRequests(events).length === 0),
   ];

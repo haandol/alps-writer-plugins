@@ -1,8 +1,6 @@
 # Rollup approval and apply
 
-Step numbers refer to the [parent workflow](../SKILL.md). Rollup overwrites and
-deletes decision records, so the user approves exactly what will change before
-anything is written.
+Step numbers refer to the [parent workflow](../SKILL.md).
 
 ### 10. User confirmation before any destructive change
 
@@ -11,7 +9,10 @@ Present this plan with the remaining intent/conflict questions in the same
 overwrite, delete, move or repoint; a file missing from the plan is outside the
 approval, and a general rollup request approves no unshown path. Reuse explicit
 approval already covering these exact contracts and paths, and apply only the
-approved categories and paths.
+approved categories and paths. Only a reply that approves the shown plan or its
+decision ID authorizes it. A reply that likes the plan but leaves the decision to
+you, hedges, or answers something else authorizes nothing: write nothing,
+restate the exact paths and ask once for explicit approval.
 
 ```
 ## ADR Roll-up plan — nothing has been changed yet
@@ -27,7 +28,7 @@ approved categories and paths.
 - Move old → new: <each renamed path — e.g. 0004→0002, 0005→0003> (omit when numbers are kept)
 - Repoint (external-to-category): <each file outside the category whose links change, with its old → new target> (omit if none)
 - External link impact: <old paths that stop resolving outside the repository> (omit when no path moves)
-- Decision-log entries: <how many major transitions will be harvested, with a summary — e.g. 1 adopted-alternative replacement, 1 architecture change> (omit if nothing is harvested)
+- Decision-log entries: <how many major transitions will be harvested, with a summary> (omit if nothing is harvested)
 
 ### ADRs in the same category left unconsolidated
 
@@ -40,7 +41,7 @@ approved categories and paths.
 
 ### Next step (consolidated ADRs that stay Proposed)
 
-- Part of the consolidated ADR is not in the code yet or has no verified completion review, so it stays `Proposed` → continue with `/adr-impl <category>` and it will switch to `Accepted` automatically once the tests and final implementation review pass. (Omit this section if every included decision preserves an existing Accepted state)
+- Part of the consolidated ADR lacks code or a verified completion review, so it stays `Proposed` → `/adr-impl <category>` promotes it once the tests and final implementation review pass. (Omit this section if every included decision preserves an existing Accepted state)
 
 ### No chain (categories left alone)
 
@@ -48,11 +49,13 @@ approved categories and paths.
 ```
 
 Immediately before applying, compare the sources and destinations of every
-planned file with the preparation baseline; hashes or copies stay in the ignored
-per-run directory as disposable checks, not an approval registry. If a source
-changed or a destination became occupied, stop that change, keep the new
-contents and refresh the candidate; approval still holds only for an unchanged
-contract and exact changeset, and a material change goes back to the user. A shared
+planned file with the preparation baseline; hashes or copies in the ignored
+per-run directory are disposable checks, not an approval registry. If a source
+changed or a destination became occupied, stop that change and refresh the
+candidate in the same reply: keep the new contents (a contract added meanwhile
+stays in the survivor; do not ask whether to keep it) and ask once for approval
+of the refreshed exact changeset. Approval holds only for an unchanged contract
+and exact changeset. A shared
 mapping or log change can touch several groups, so reconcile from the current
 file and leave unrelated entries and other work in place.
 
@@ -61,8 +64,7 @@ history before overwriting or deleting its original source, including the
 survivor, then apply the survivor, removals, renames, mapping and link updates in
 a safe order. If a step fails, keep the remaining sources, report the exact
 partial state, and repair within the approved scope after inspecting what
-actually applied — blindly replaying deletions, renames or log additions can
-double them. Finish with structure/link validation and a check for obsolete full
+actually applied, never by blindly replaying deletions, renames or log additions. Finish with structure/link validation and a check for obsolete full
 filenames; pre-write number-token matches do not prove stale references after
 renumbering, and a failed locator or validator is unverified work, not a clean
 result.

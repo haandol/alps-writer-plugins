@@ -8,8 +8,7 @@ contract and rationale, plus a verified account of how the code matches it.
 
 For each group:
 
-1. Account for **every original ADR body** in the chain, so no decision,
-   alternative or diagram is missed.
+1. Account for **every original ADR body** in the chain.
 2. Establish which changes were adopted and what they replaced from the chain,
    the existing decision log, verified history and user decisions. A higher date
    or number, a stricter value, or code already implementing it does not by
@@ -57,12 +56,12 @@ rollup overrides:
 
 0. **Status preserves verified completion rather than re-inferring it**: keep the consolidation target `Accepted` only when every decision included in it came from already-`Accepted` ADRs and still exists in the current code and tests (a historical Superseded marker alone does not erase verified completion). If any included decision was `Proposed`, lacks implementation, or needs a new completion judgment, the consolidated ADR stays `Proposed` and `/adr-impl` runs the tests and final implementation review before promotion; the user is not asked to hand-set Status.
 1. **Seamless merge**: describe the current decision directly — no `(Roll-up)` mark in a filename, title or README link, and no Evolution History section in the body. The transitions' rationale goes to `decision-log.md` in step 9.
-2. **Describe the final state directly**: "consists of ~" rather than "added ~"; "the event name is `CURRENT_EVENT`" rather than "use only `CURRENT_EVENT`, not `LEGACY_EVENT`." Drop replaced identifiers, previous values and migration steps that add no current contract. A rule still governing an existing population or operation stays current beside a later rule for new ones, each with its conditions.
-3. **Preserve actual Drivers and realistic alternatives**: follow the printed `authoring-rules.md` sections. The survivor keeps the current Purpose, all still-valid drivers and the current adoption rationale, including reasons established before the latest revision, so the choice is explained in the ADR and not only in the log. Revive the real alternatives from the chain; one credible rejected alternative, or evidence that constraints leave no other path, is enough, and missing rationale is a finding, not permission to invent one.
+2. **Describe the final state directly** (`authoring-rules.md` "Final-state wording"). A rule still governing an existing population or operation stays current beside a later rule for new ones, each with its conditions.
+3. **Preserve actual Drivers and realistic alternatives**: follow the printed `authoring-rules.md` sections. The survivor keeps the current Purpose, all still-valid drivers and the current adoption rationale, including reasons established before the latest revision. Revive the real alternatives from the chain; one credible rejected alternative, or evidence that constraints leave no other path, is enough, and missing rationale is a finding, not permission to invent one.
 4. **Keep the important decisions**: state transitions, behavioral rules, entity relationships, integration mechanisms, business logic.
-   4-a. **Carry the requirement contract over without loss**: preserve every current **requirement value** (limits, quotas, cycles, retention, caps, targets), **non-numeric requirement** (allowed value sets, transition rules, mandatory fields, ordering, uniqueness, units — `authoring-rules.md` "Non-numeric requirements"), permission rule, and required validation condition from the chain, each with its population, operation, time window and unit, plus the defaults, exceptions and conversion rules that determine the observable outcome. Carry over every still-current observable evidence row and relied-on boundary. An adopted replacement changes only the obligation and scope it replaces; unresolved conflicts or residual ownership stay out of destructive changesets. Check the draft with the [regeneration test](../../../templates/adr/authoring-rules.md): with the code deleted, can requirement-honoring code be rebuilt for **every still-applicable scope**, including ones the latest change did not replace?
+   4-a. **Carry the requirement contract over without loss**: preserve every current **requirement value**, **non-numeric requirement** (`authoring-rules.md` "Non-numeric requirements"), permission rule, and required validation condition from the chain, each with its population, operation, time window and unit, plus the defaults, exceptions and conversion rules that determine the observable outcome. Carry over every still-current observable evidence row and relied-on boundary. An adopted replacement changes only the obligation and scope it replaces; unresolved conflicts or residual ownership stay out of destructive changesets. Check the draft with the [regeneration test](../../../templates/adr/authoring-rules.md): with the code deleted, can requirement-honoring code be rebuilt for **every still-applicable scope**, including ones the latest change did not replace?
 5. **Preserve Mermaid diagrams**: consolidate or amend the currently valid ones.
-6. **Exclude implementation detail**: apply the "What to exclude from an ADR" table in `authoring-rules.md` (with its "exception when it is a requirement" column) and the "code-readthrough test" in `concepts.md`, removing items obvious from code that are **also not requirements**; items that passed the requirement gate stay (4-a). Apply the ADR admission gate to the core subject too: a chain that only records a replaceable library, SDK, framework, credential/auth adapter or module structure is reported as a retirement candidate.
+6. **Exclude implementation detail**: apply the "What to exclude from an ADR" table in `authoring-rules.md` (with its "exception when it is a requirement" column) and the "code-readthrough test" in `concepts.md`, removing items obvious from code that are **also not requirements**; items that passed the requirement gate stay (4-a). Apply the ADR admission gate to the core subject too: a chain that only records a replaceable implementation means is reported as a retirement candidate.
 7. **Keep the error-handling strategy**: architecture-level handling such as graceful degradation and fallback stays.
 
 Before overwriting or deleting chain members, retain the original source passages needed for the step 9 harvest — the rewritten survivor is not evidence of the earlier policy.
@@ -72,28 +71,25 @@ Before overwriting or deleting chain members, retain the original source passage
 Finish alignment here with the parent's evidence reuse rather than a separate
 `adr-sync` call.
 
-1. Extract the verifiable claims (Status, entities, fields, state and enum values, API method+path, error codes, integration mechanisms, error handling, features explicitly used or unused) and match each to valid evidence, gathering more only for changed, uncovered or mismatching claims.
+1. Extract the verifiable claims (Status, entities, state values, API method+path, error codes, integration mechanisms, error handling) and match each to valid evidence, gathering more only for changed, uncovered or mismatching claims.
 2. **On a mismatch, preserve ownership**:
    - **Known adopted target awaiting implementation** — keep it `Proposed` and
      report the remaining work; the contract is already decided.
-   - **Unresolved requirement or gray-zone conflict** — numeric limits, allowed
-     sets, transitions, permissions, required fields, ordering, units, public
-     compatibility, key design, fallback and adoption rationale remain the ADR's
-     authority and are not corrected toward code. Record `[Code re-alignment needed]`
+   - **Unresolved requirement or gray-zone conflict** — requirement values and
+     rules, public compatibility, key design, fallback and adoption rationale
+     remain the ADR's authority and are not corrected toward code. Record `[Code re-alignment needed]`
      and collect a ruling: intended change (ADR first) or implementation
      violation. When code is newer, recommend its behavior as the candidate.
-   - **Non-requirement implementation fact** — remove stale internal identifiers,
-     libraries, SDKs, auth wiring and module layouts rather than synchronizing
-     them; code presence alone does not promote a target (rule 0).
+   - **Non-requirement implementation fact** — remove stale implementation detail
+     rather than synchronizing it; code presence alone does not promote a target (rule 0).
 3. **Verification scope**: architecture-level decisions plus the requirement
    contract, including **non-numeric requirements**; tuning values and file paths
    that fail the requirement gate stay at code level. For authority details use
    `adr-sync`'s `references/reconciliation-boundary.md`.
 
-**One report with one identified request per unresolved choice.** Each request
-writes out both original claims and their sources, the applicable conditions,
-the recommended resolution and why, the realistic alternative, the exact
-contract change and its history impact — not just those headings. Only the
+**One report with one identified request per unresolved choice**, written as
+`decision-questions.md` specifies, including the exact contract change and its
+history impact. Only the
 affected decision is held. Generic approval of file consolidation does not
 settle a contract conflict; equivalent wording and non-requirement cleanup need
 no new decision.

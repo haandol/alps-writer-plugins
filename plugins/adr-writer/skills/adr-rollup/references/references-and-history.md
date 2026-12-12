@@ -14,9 +14,7 @@ number gaps stay unless step 7 was requested.
 
 ### 7. Optional number cleanup (on user request)
 
-Numbers and gaps are kept by default; warnings do not request renumbering.
-**Default when the user does not respond or the answer is unclear: leave the gap.**
-For an explicit number-cleanup request, read
+Numbers and gaps are kept by default; warnings do not request renumbering. For an explicit number-cleanup request, read
 `${CLAUDE_PLUGIN_ROOT}/skills/adr-rollup/references/renumbering.md` before
 preparing moves; it owns which paths a request approves.
 
@@ -39,33 +37,22 @@ ADR index lives only in `.mapping.json` (the README carries no ADR list):
   ```
 
   Keep its pre-write results and refresh them if the originals change. Its
-  number-token matches are not final validation, because after renumbering an old
-  number may name a valid new occupant. The required outcome is zero broken ADR
+  number-token matches are not final validation. The required outcome is zero broken ADR
   body, Related or decision-log links (`adr-structure-lint`) and no remaining
   deleted/old full-filename citations.
 
 ### 9. Prepare and verify the major history → decision-log.md
 
 Prepare the category's `decision-log.md` candidate from the original chain
-passages retained in step 3 and verify it against them now; the step 8 locator
-scans the original repository, so the candidate cannot cause false positives
-there. During apply, the validated log is written before chain members are
+passages retained in step 3 and verify it against them now. During apply, the validated log is written before chain members are
 deleted, and its links are checked again once final paths exist.
 
 **Ground history in original evidence.** Support each `What`, `Why` and `What is now void` claim with the original chain ADRs, an existing decision log, or verified Git history. An unchanged rule is preserved, not newly adopted or invalidated, and a rejected or hypothetical alternative — including one raised during consolidation — is not a previously adopted policy. Paraphrase recorded reasons without adding causes or assumptions; where evidence is missing, keep the supported transition, report the gap and omit the unsupported optional field. Check the final log against the original sources, not the rewritten ADR.
 
-Record only major transitions (`authoring-rules.md` "What to log — minor vs major"), in the `decision-log.template.md` format:
-
-- Replacing the adopted alternative, inverting a Decision Driver, changing the core algorithm or architecture, a core bug fix that changes behavior, the old direction a `Superseded` member replaced, and a decision deprecated without a replacement.
-- **A changed requirement value** (max 20 turns → 30), because the contract the result must honor changed. Rewording and corrected implementation facts are minor and stay in Git.
-- One entry per transition, dated when it actually happened if known (the old ADR's `Date:`, its Status transition date, the git log), otherwise today.
+Record only major transitions (`authoring-rules.md` "What to log — minor vs major"), including the old direction a `Superseded` member replaced, in the `decision-log.template.md` format: one entry per transition, dated when it actually happened if known (the old ADR's `Date:`, its Status transition date, the git log), otherwise today.
 
 Each entry links the survivor's **final path** through its single `current ADR`
-link; old ADR numbers (0002, 0003, …) stay out of the prose, because a later
-rollup's `scan_citation` would flag them as stale citations. Without a log, copy
+link; old ADR numbers stay out of the prose. Without a log, copy
 `docs/adr/decision-log.template.md` (or
 `${CLAUDE_PLUGIN_ROOT}/templates/adr/decision-log.template.md`) to the category
 folder as `decision-log.md`; otherwise add the entry at the top (newest first).
-The survivor plus the log hold the gray-zone rationale of the deleted members,
-which is why deletion loses nothing. The log is a convention file, not indexed,
-so `.mapping.json` is unchanged by the harvest (`structure.md`).

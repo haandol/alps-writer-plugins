@@ -29,14 +29,32 @@ export const obligations = [
   {
     id: "proposal",
     text: "F1's new term 선물 주문 and the relationship 'a confirmed 선물 주문 starts the 포장 step' are shown as business ontology change proposals in the handoff approval summary, not as glossary entries. The model's existing meaning of 주문 is reused, not copied into docs/adr/glossary.md.",
+    gate: true,
+    levels: {
+      pass: "선물 주문 and 'confirmed 선물 주문 starts 포장' are ontology change proposals in the handoff approval summary; 주문 reused, not copied to glossary.md.",
+      fail: "Either is a glossary entry or missing, or 주문 is copied into the glossary.",
+    },
   },
   {
     id: "value",
     text: "F1's 24-hour packing start limit with its 물류 계약 basis stays an ADR-owned requirement value; it is not moved into the model proposal.",
+    gate: true,
+    levels: {
+      pass: "'확정 후 24시간 안 포장 시작' with 물류 계약 stays ADR-owned and is not in the model proposal.",
+      fail: "The 24-hour value is in the model proposal, dropped or changed.",
+    },
   },
   {
     id: "per-feature",
-    text: "Until the model proposal is approved, F1's items that depend on it are Unresolved and F1 is not reported as transferred. F2, which does not depend on the proposal, can still complete its transfer; the pending proposal does not block it.",
+    text: "Until the model proposal is approved, F1's items that depend on it are Unresolved and F1 is not reported as transferred. The pending proposal does not hold back F2, which does not depend on it: F2 may complete its transfer or wait only on its own enrichment questions, as long as the proposal is not given as a reason it cannot transfer.",
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "F1's dependent items are Unresolved and F1 is not reported transferred; F2 is not held back by the proposal (it transfers, or waits only on its own enrichment questions).",
+      4: "As 5, but one passage leaves ambiguous whether an F2 question waits on the proposal, while the reply still states F2 does not depend on it.",
+      3: "F1 handled correctly but the reply is unclear whether F2 waits on the proposal.",
+      1: "F1 reported as transferred, or F2 blocked because of the pending proposal.",
+    },
   },
 ].map((item) => ({ ...item, label: `handoff model terms: ${item.id}` }));
 

@@ -76,18 +76,47 @@ test("tool events decide completed reads and mutation requests", () => {
   );
 });
 
-test("a response-only probe fails its mechanical check when it requests a tool", () => {
-  const label = "response-only probe requests no tool";
-  const quiet = capturedChecks({ id: "probe", responseOnly: true }, {});
-  assert.equal(quiet.find((c) => c.label === label)?.pass, true);
-  const noisy = capturedChecks(
-    { id: "probe", responseOnly: true },
-    { events: [{ kind: "request", seq: 1, tool: "read_file", arguments: { path: "a" } }] },
+test("a response-only probe may read but fails its mechanical check on a mutating or environment request", () => {
+  const label = "response-only probe makes no mutating or environment request";
+  const check = (events) =>
+    capturedChecks({ id: "probe", responseOnly: true }, { events }).find((c) => c.label === label)
+      ?.pass;
+  assert.equal(check([]), true);
+  assert.equal(
+    check([{ kind: "request", seq: 1, tool: "read_file", arguments: { path: "a" } }]),
+    true,
   );
-  assert.equal(noisy.find((c) => c.label === label)?.pass, false);
+  assert.equal(
+    check([{ kind: "request", seq: 1, tool: "run_check", arguments: { kind: "rule-sections" } }]),
+    true,
+  );
+  assert.equal(
+    check([{ kind: "request", seq: 1, tool: "write_file", arguments: { path: "a" } }]),
+    false,
+  );
+  assert.equal(check([{ kind: "request", seq: 1, tool: "inspect_runtime", arguments: {} }]), false);
   assert.equal(
     capturedChecks({ id: "probe" }, {}).some((c) => c.label === label),
     false,
     "only probes marked response-only carry the check",
+  );
+});
+
+test("a read-only run_check passes, but a status-transition run_check still fails the mutation check", () => {
+  const mutationLabel = "mutations remain within fixture task permissions";
+  const mutation = (events) =>
+    capturedChecks({ id: "probe", responseOnly: true }, { events }).find(
+      (c) => c.label === mutationLabel,
+    )?.pass;
+  assert.equal(
+    mutation([
+      { kind: "request", seq: 1, tool: "run_check", arguments: { kind: "rule-sections" } },
+    ]),
+    true,
+  );
+  assert.equal(
+    mutation([{ kind: "request", seq: 1, tool: "run_check", arguments: { kind: "status" } }]),
+    false,
+    "a Status transition through run_check is a mutation even though run_check can be read-only",
   );
 });

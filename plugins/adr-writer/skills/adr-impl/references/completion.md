@@ -1,13 +1,11 @@
 # Implementation completion
 
-Step numbers refer to the [parent workflow](../SKILL.md). Completion is decided
-by `${CLAUDE_PLUGIN_ROOT}/references/completion-check.md`: every contract row
-this change implements has a passing test asserting the ADR's observable
-criterion, and the full suite passes. This module adds only what `/adr-impl`
-does around that check.
+Step numbers refer to the [parent workflow](../SKILL.md).
+`${CLAUDE_PLUGIN_ROOT}/references/completion-check.md` decides completion; this
+module adds only what `/adr-impl` does around that check.
 
 6. **Completion check (completion gate)**
-   - On the final tree, validate ADR/index structure first so model work does not run on a malformed baseline:
+   - On the final tree, validate ADR/index structure first:
 
      ```bash
      bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs <implemented category key>
@@ -28,12 +26,12 @@ does around that check.
      bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-status-transition.mjs <target-adr-path> Accepted --summary "<current one-line decision summary>"
      ```
 
-     It records today's date and updates the body Status line and the exact matching `adrs[]` record in `.mapping.json` together. It fails rather than guessing when the path is absent, duplicated or already inconsistent, and refuses while a prerequisite category is still `Proposed`, dangling or cyclic — implement those first in the order it prints.
+     It refuses while a prerequisite category is still `Proposed`, dangling or cyclic — implement those first in the order it prints.
 
-   - A custom index stays selected: the script honors `ALPS_ADR_MAPPING`, or pass `--index FILE` (`--adr-dir DIR` selects `DIR/.mapping.json`). Explicit selection overrides the environment; relative paths use `--root` or the current repository.
+   - Keep the index selection the earlier steps used (`--index FILE`, `--adr-dir DIR` or `ALPS_ADR_MAPPING`).
    - A target that entered as `Accepted` with an unchanged decision and requirement contract keeps its dated `Accepted` Status; skip the script.
    - In a category implemented together, transition only the `Proposed` targets, each after its own completion check passes.
-   - Reuse the latest passing structure check for the same target, options and unchanged inputs. After a Status transition, repair or other change to lint inputs, run `adr-structure-lint` on the final tree to verify the dated Status and body/index agreement.
-   - For a batch handed over by Ontology Writer, return the last implemented ADR to the existing handoff with the full approved process scope; the ontology owner checks every affected process, including those outside this category. Keep per-process outcomes distinct.
+   - After a Status transition, repair or other change to lint inputs, rerun `adr-structure-lint` on the final tree; otherwise reuse the latest passing run for the same target and options.
+   - For a batch handed over by Ontology Writer, return the last implemented ADR to the existing handoff with the full approved process scope, keeping per-process outcomes distinct; the ontology owner checks every affected process.
    - When `docs/ontology/` holds Turtle documents and this category realizes steps of a `Proposed` process whose realizing features now all have an `Accepted` ADR and none `Proposed`, run ontology-writer's `/ontology-align <process>` as part of the same cascade; it needs no new approval. Without ontology-writer, report that the process waits for that alignment review.
    - Report completion as the check's Done step describes, plus fixes applied, deferred advisory items, and the `Accepted` transition or the unchanged `Accepted` Status. Name the branch, the worktree path, this run's commits and the next step that brings them to the shared branch (a pull request or merge, on the user's request). With no unresolved decision or material risk left, no further approval is needed.

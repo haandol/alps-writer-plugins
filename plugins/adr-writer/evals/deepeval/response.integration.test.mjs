@@ -66,9 +66,10 @@ function judge(item, score, quote) {
     structured: {
       score,
       reason,
-      obligations: item.semanticObligations.map(({ id }) => ({
+      // A graded obligation takes a score in place of a verdict (semantic-v2).
+      obligations: item.semanticObligations.map(({ id, scale }) => ({
         id,
-        verdict: score ? "PASS" : "FAIL",
+        ...(scale === "graded" ? { score: score ? 5 : 1 } : { verdict: score ? "PASS" : "FAIL" }),
         reason,
         evidence: [{ source: "reply:1", quote }],
       })),
@@ -201,7 +202,10 @@ test("GEval rejects keyword-only success, local failure cannot be averaged away,
     const saved = JSON.parse(
       readFileSync(path.join(result.output, run.artifactDirectory, "test-case.json")),
     );
-    assert.equal(JSON.parse(saved.expectedOutput).obligations[0].id, "scenario-behavior");
+    assert.equal(
+      JSON.parse(saved.expectedOutput).obligations[0].id,
+      item.semanticObligations[0].id,
+    );
   }
 });
 

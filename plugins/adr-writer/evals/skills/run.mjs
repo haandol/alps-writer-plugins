@@ -23,7 +23,8 @@ import {
   scoringFingerprint,
   templateCopy,
 } from "../lib/evaluation-cache.mjs";
-import { regressionOutcome, routingCounts, summarize } from "./metrics.mjs";
+import { regressionOutcome, routingCounts, runVerdict, summarize } from "./metrics.mjs";
+import { SCORING_POLICY } from "../regression/judge.mjs";
 import { carriedChanges, changedProbes, defaultBase, knownCaseIds } from "./evidence-selection.mjs";
 import { startSkillsReport, renderSavedSkillsReport } from "./report.mjs";
 import {
@@ -34,13 +35,7 @@ import {
   initialFixtureChecks,
 } from "../regression/run.mjs";
 import { invokeClaude } from "../regression/claude.mjs";
-import {
-  AGENT_TIMEOUT_CAP_MS,
-  caseTimeoutMs,
-  DEFAULT_EFFORT,
-  EFFORTS,
-  requestTimeoutMs,
-} from "../lib/limits.mjs";
+import { DEFAULT_EFFORT, EFFORTS, REQUEST_TIMEOUT_MS } from "../lib/limits.mjs";
 import {
   confined,
   createWorkspace,
@@ -69,39 +64,25 @@ import {
   withModelChange,
 } from "../regression/model-change.mjs";
 
-/** The automatic policy's routine-model repeat ceiling after an error, or a failure without confirmation. */
+/** The automatic policy's repeat ceiling after an execution or judging error. */
 export const AUTO_MAX_RUNS = 3;
-export { AGENT_TIMEOUT_CAP_MS, caseTimeoutMs, DEFAULT_EFFORT, EFFORTS };
+export { DEFAULT_EFFORT, EFFORTS, REQUEST_TIMEOUT_MS };
 /** Errors that recur under the same limits: repeating them spends again for nothing. */
 export const SETTLED_ERROR = /agent timed out|exceeds context budget/;
 
 /**
- * The lower-cost target for routine regression; `--release` or `--model` choose
- * another. `ADR_EVAL_REGRESSION_MODEL` overrides it. On Amazon Bedrock without
- * `ANTHROPIC_DEFAULT_SONNET_MODEL`, the client resolves the `sonnet` alias to an
- * older Sonnet, so the current Sonnet's inference profile is named instead.
+ * The target for routine regression, the model the plugins target; `--release` or
+ * `--model` choose another. `ADR_EVAL_REGRESSION_MODEL` overrides it. On Amazon
+ * Bedrock without `ANTHROPIC_DEFAULT_OPUS_MODEL`, the client resolves the `opus`
+ * alias to an older Opus, so the current Opus inference profile is named instead.
  */
 export function regressionModel(env = process.env) {
   if (env.ADR_EVAL_REGRESSION_MODEL) return env.ADR_EVAL_REGRESSION_MODEL;
-  if (env.CLAUDE_CODE_USE_BEDROCK && !env.ANTHROPIC_DEFAULT_SONNET_MODEL)
-    return "us.anthropic.claude-sonnet-5-5";
-  return "sonnet";
-}
-export const REGRESSION_MODEL = regressionModel();
-
-/**
- * The model that confirms a routine semantic failure once: a pass there passes
- * the case. `ADR_EVAL_CONFIRM_MODEL` overrides it; on Amazon Bedrock without
- * `ANTHROPIC_DEFAULT_OPUS_MODEL` the current Opus inference profile is named,
- * since the `opus` alias can resolve to an older one there.
- */
-export function confirmModel(env = process.env) {
-  if (env.ADR_EVAL_CONFIRM_MODEL) return env.ADR_EVAL_CONFIRM_MODEL;
   if (env.CLAUDE_CODE_USE_BEDROCK && !env.ANTHROPIC_DEFAULT_OPUS_MODEL)
     return "us.anthropic.claude-opus-5-5";
   return "opus";
 }
-export const CONFIRM_MODEL = confirmModel();
+export const REGRESSION_MODEL = regressionModel();
 
 const HELP = `Skill evaluation — classification, routing, execution
 
@@ -117,11 +98,8 @@ const HELP = `Skill evaluation — classification, routing, execution
 
 Defaults: --prepare, --suite all, --runs auto, --compare none. --live explicitly
 permits target and semantic-judge calls. Deterministic scorers do not call a judge.
---runs auto runs each case once (twice for a new case or with --confirm). A semantic
-failure is confirmed once on --confirm-model (routine default ${CONFIRM_MODEL};
-ADR_EVAL_CONFIRM_MODEL overrides), whose pass passes the case and is reported as
-confirmed after the routine failure; --confirm-model none repeats the routine model
-up to ${AUTO_MAX_RUNS} times instead. Reuse depends on content: a
+--runs auto runs each case once (twice for a new case or with --confirm). A passing
+or semantically failing case is not run again. Reuse depends on content: a
 result whose prompt, fixture, tool permissions, consumed plugin files,
 obligations and scoring code are unchanged is reused from .codex/evals/cache;
 one whose scoring alone changed is rejudged from its stored evidence. The
@@ -142,9 +120,7 @@ local checks remain independent gates. Routing is scored deterministically.
 --only filters case IDs (comma-separated substrings); --changed <git-base> selects impacted cases.
 --jobs bounds concurrent independent repeats (default up to 4; use 1 for serial).
 --effort low|medium|high|xhigh|max fixes the target effort (default medium); it is recorded.
---timeout <seconds> bounds each target request (default and per-case maximum 120;
-an Opus target gets 2.5x, and so does the client's default model when no --model
-names the target).
+--timeout <seconds> bounds each target request (default ${REQUEST_TIMEOUT_MS / 1000}, for every model and case).
 --model chooses the Claude target; --judge-model/profile/region/provider choose
 the existing DeepEval judge (Bedrock defaults). No provider fallback.
 --target-profile <AWS-profile> --target-region <region> with --model selects
@@ -158,7 +134,7 @@ export function parseSkillsArgs(args) {
   const o = {
     suite: "all",
     jobs: DEFAULT_JOBS,
-    timeout: AGENT_TIMEOUT_CAP_MS / 1000,
+    timeout: REQUEST_TIMEOUT_MS / 1000,
     effort: DEFAULT_EFFORT,
     compare: "none",
   };
@@ -193,7 +169,6 @@ export function parseSkillsArgs(args) {
     "report",
     "rejudge",
     "reference-date",
-    "confirm-model",
     "effort",
   ]);
   for (let i = 0; i < args.length; i++) {
@@ -238,8 +213,6 @@ export function parseSkillsArgs(args) {
   if (o.release) o["no-reuse"] = true;
   if (o.confirm && o.runs !== "auto")
     throw new Error("--confirm applies to --runs auto; --runs N already fixes the count");
-  if (o["confirm-model"] && o["confirm-model"] !== "none" && o.runs !== "auto")
-    throw new Error("--confirm-model applies to --runs auto");
   for (const key of ["jobs", "timeout"]) {
     o[key] = Number(o[key]);
     if (!Number.isInteger(o[key]) || o[key] < 1)
@@ -265,15 +238,9 @@ export function parseSkillsArgs(args) {
       );
     o.targetBedrock = { profile: o["target-profile"], region: o["target-region"] };
   }
-  // Routine regression runs on a lower-cost target and confirms a semantic failure
-  // once on Opus, whose pass is enough; a release check runs the user's default
-  // model fresh, so cached routine evidence never stands in for it.
-  if (!o.model && !o.release && o.runs === "auto") {
-    o.model = REGRESSION_MODEL;
-    o["confirm-model"] ??= CONFIRM_MODEL;
-  }
-  // `none` opts out: a failure then repeats on the routine model.
-  if (o["confirm-model"] === "none" || o["confirm-model"] === o.model) delete o["confirm-model"];
+  // Routine regression runs on Opus, the model the plugins target; a release check
+  // runs the user's default model fresh, so cached routine evidence never stands in for it.
+  if (!o.model && !o.release && o.runs === "auto") o.model = REGRESSION_MODEL;
   return o;
 }
 
@@ -583,7 +550,7 @@ async function runClassification(
       cwd: root,
       config,
       model: options.model,
-      timeoutMs: caseTimeoutMs(options, item),
+      timeoutMs: options.timeout * 1000,
     });
   } catch (error) {
     // A timed-out invocation can leave a useful document. Keep its files and
@@ -663,8 +630,7 @@ async function scoreClassification(
     options,
     dependencies,
   );
-  if (record.verdict === "PASS" && record.checks?.some((c) => !c.pass))
-    record.verdict = "NOT_PROVEN";
+  record.verdict = runVerdict(record.verdict, record.checks);
 }
 
 /** Fields of a cached trial that describe its result rather than its identity in this run. */
@@ -716,8 +682,6 @@ async function rejudgeCached(candidate, item, record, folder, entry, options, de
     targetModels: entry.targetModels ?? [],
     modelIdentityIncomplete: entry.modelIdentityIncomplete,
     clientVersion: entry.clientVersion ?? null,
-    // A rejudged confirmation run still settles its routine failure.
-    ...(cached.confirmation ? { confirmation: cached.confirmation } : {}),
     captured: true,
   });
   if (item.type === "routing") {
@@ -841,7 +805,6 @@ async function runExecution(
   }
   const captured = await runCase(item, variant, record.repeat, folder, {
     ...options,
-    "capture-only": true,
     fixture,
     onPreflight: recordPreflight,
     invoke: dependencies.target,
@@ -952,8 +915,7 @@ async function scoreExecution(item, record, folder, fixture, candidate, options,
   record.checks = checks;
   if (caseChecks.length) json(folder, "execution-checks.json", caseChecks);
   await judgeEvidence(item, evidence, record, folder, options, dependencies);
-  if (record.verdict === "PASS" && record.checks.some((c) => !c.pass))
-    record.verdict = "NOT_PROVEN";
+  record.verdict = runVerdict(record.verdict, record.checks);
 }
 
 /** Open only the explicitly requested local report; failure never changes evaluation results. */
@@ -1041,7 +1003,6 @@ export async function main(args, injected = {}) {
     target: (request) =>
       (injected.target ?? invokeClaude)({
         ...request,
-        timeoutMs: requestTimeoutMs(request.timeoutMs, request.model ?? options.model),
         effort: options.effort,
         ...(options.targetBedrock ? { bedrock: options.targetBedrock } : {}),
       }),
@@ -1215,24 +1176,16 @@ export async function main(args, injected = {}) {
     const required = options.confirm || isNew(item) ? 2 : 1;
     if (!cache || options["no-reuse"] || !cache.entries(item.id).length)
       return { count: required, reuse: [], rejudge: [] };
-    // A cached confirmation belongs to the sample only while its model confirms this
-    // run; with confirmation off or on another model it would settle nothing here.
-    const own = (e) => !e.confirmation || e.confirmation === options["confirm-model"];
-    const samples = await samplesOf(item);
-    const reusable = samples.reusable.filter(own);
-    const rejudgeable = samples.rejudgeable.filter(own);
+    const { reusable, rejudgeable } = await samplesOf(item);
     // Every cached run with this behaviour stays in the sample once a failure is
     // known or the scoring changed: current ones are reused, the rest rejudged,
     // so neither a later pass nor a new scoring hides an earlier failure.
     const failing = reusable.some((e) => e.verdict !== "PASS");
     const complete = failing || rejudgeable.length > 0;
-    // A confirmation run settles a routine failure; it never stands in for a routine run.
-    const reuse = complete ? reusable : reusable.filter((e) => !e.confirmation).slice(0, required);
+    const reuse = complete ? reusable : reusable.slice(0, required);
     const rejudge = complete ? rejudgeable : [];
-    // With a confirmation model, a known failure is confirmed there once instead of
-    // repeated on the routine model (see the repeat step below).
-    const repeats = failing && !options["confirm-model"] ? AUTO_MAX_RUNS : 0;
-    const count = Math.max(required, reuse.length + rejudge.length, repeats);
+    // A known failure is the finding: it is not repeated (see the repeat step below).
+    const count = Math.max(required, reuse.length + rejudge.length);
     return { count, reuse, rejudge };
   }
   const plans = new Map();
@@ -1240,7 +1193,7 @@ export async function main(args, injected = {}) {
 
   const report = {
     schemaVersion: 1,
-    scoringPolicy: "semantic-v1",
+    scoringPolicy: SCORING_POLICY,
     framework: "skill-evals",
     generatedAt: new Date().toISOString(),
     mode: options.live ? "LIVE" : "PREPARED",
@@ -1254,12 +1207,9 @@ export async function main(args, injected = {}) {
       deferred,
       omitted,
     },
-    // A confirmation run can follow the routine runs, retried after a repeatable error.
     runsPerCase: auto
-      ? Math.max(AUTO_MAX_RUNS, ...[...plans.values()].map((plan) => plan.count)) +
-        (options["confirm-model"] ? AUTO_MAX_RUNS : 0)
+      ? Math.max(AUTO_MAX_RUNS, ...[...plans.values()].map((plan) => plan.count))
       : options.runs,
-    confirmModel: auto ? (options["confirm-model"] ?? null) : null,
     repeatPolicy: auto ? "auto" : "fixed",
     autoMaxRuns: AUTO_MAX_RUNS,
     referenceDate: options.referenceDate,
@@ -1336,9 +1286,7 @@ export async function main(args, injected = {}) {
       `rejudge ${byMode("rejudge").length}${listed(byMode("rejudge"))}; ` +
       `reuse ${byMode("reuse").length}${listed(byMode("reuse"))}` +
       (auto
-        ? options["confirm-model"]
-          ? `; a semantic failure is confirmed once on ${options["confirm-model"]}, whose pass passes the case; errors repeat up to ${AUTO_MAX_RUNS} (not timeouts or over-budget evidence)`
-          : `; failures add repeats up to ${AUTO_MAX_RUNS}`
+        ? `; a semantic failure is not repeated; errors repeat up to ${AUTO_MAX_RUNS} (not timeouts or over-budget evidence)`
         : "") +
       "\n",
   );
@@ -1358,9 +1306,8 @@ export async function main(args, injected = {}) {
     );
   });
 
-  async function runGroup({ item, trials, mode, entry, model }) {
-    // A confirmation group runs on its own target model; everything else is shared.
-    const options = model ? { ...runOptions, model } : runOptions;
+  async function runGroup({ item, trials, mode, entry }) {
+    const options = runOptions;
     for (const { record: slot, variant } of trials) {
       const record = structuredClone(slot);
       const folder = confined(output, record.artifactDirectory);
@@ -1428,7 +1375,6 @@ export async function main(args, injected = {}) {
               scoring: scoringOf(item),
               dependencies: record.dependencies ?? {},
               verdict: record.verdict,
-              confirmation: record.confirmation ?? null,
               origin: record.origin ?? "executed",
               source: record.source ?? null,
               targetModels: record.targetModels,
@@ -1447,7 +1393,6 @@ export async function main(args, injected = {}) {
       process.stdout.write(
         `${item.type} ${item.id} ${variant.name} #${record.repeat}: ${record.verdict}` +
           `${record.origin ? ` (${record.origin})` : ""}` +
-          `${record.confirmation ? ` [confirmation on ${record.confirmation}]` : ""}` +
           `${record.error ? ` — ${record.error}` : ""}\n`,
       );
     }
@@ -1473,46 +1418,23 @@ export async function main(args, injected = {}) {
             .map((group) => limit(() => runGroup(group), { first: Boolean(lead) })),
         );
         if (!auto || !options.live) return;
-        const confirmModel = options["confirm-model"];
-        const routine = () => report.runs.filter((r) => r.caseId === item.id && !r.confirmation);
         const failed = (runs) => runs.some((r) => r.verdict === "NOT_PROVEN");
         // A timeout or evidence over the judge's budget recurs with the same limits, so
         // repeating it only spends again; other errors (a lost connection, a malformed
         // judgment) are worth another attempt.
         const repeatable = (r) => r.verdict === "ERROR" && !SETTLED_ERROR.test(r.error ?? "");
         // Regression evidence runs once. Execution and judging errors repeat on the
-        // routine model; a semantic failure repeats there only without a confirmation
-        // model, since repeating the same model rarely changes a capability gap.
-        const runs = routine();
+        // same model; a pass or a semantic failure is the finding and is not repeated.
+        const runs = report.runs.filter((r) => r.caseId === item.id);
         if (
-          (confirmModel
-            ? !failed(runs) && runs.some(repeatable)
-            : failed(runs) || runs.some(repeatable)) &&
+          !failed(runs) &&
+          runs.some(repeatable) &&
           groupsByCase.get(item.id).length < AUTO_MAX_RUNS
         ) {
           const extra = [];
           for (let repeat = groupsByCase.get(item.id).length + 1; repeat <= AUTO_MAX_RUNS; repeat++)
             extra.push(addRepeat(item, repeat));
           await Promise.all(extra.map((group) => limit(() => runGroup(group), { first: true })));
-        }
-        // A semantic failure on the routine model is confirmed once on the confirmation
-        // model; a pass there passes the case (regressionOutcome), and both runs stay
-        // in the results. A confirmation that ends in a repeatable error is tried again,
-        // up to the same ceiling.
-        const confirmations = () =>
-          report.runs.filter((r) => r.caseId === item.id && r.confirmation);
-        while (
-          confirmModel &&
-          failed(routine()) &&
-          confirmations().length < AUTO_MAX_RUNS &&
-          confirmations().every(repeatable)
-        ) {
-          const group = addRepeat(item, groupsByCase.get(item.id).length + 1, {
-            mode: "execute",
-            model: confirmModel,
-          });
-          for (const { record } of group.trials) record.confirmation = confirmModel;
-          await limit(() => runGroup(group), { first: true });
         }
       }),
     );
@@ -1533,17 +1455,9 @@ export async function main(args, injected = {}) {
     );
     const outcomes = Object.entries(report.outcomes);
     const count = (verdict) => outcomes.filter(([, o]) => o.verdict === verdict).length;
-    const confirmed = outcomes.filter(([, o]) => o.confirmedAfterFailure);
-    // The routine run's recorded model; --release names none, and a reused run kept its own.
-    const failedOn = (id) =>
-      report.runs.find((r) => r.caseId === id && !r.confirmation && r.verdict === "NOT_PROVEN")
-        ?.targetModels?.[0] ?? "routine model";
     process.stdout.write(
-      `Regression: ${count("PASS")} passed` +
-        (confirmed.length
-          ? ` (${confirmed.length} confirmed after a routine failure: ${confirmed.map(([id, o]) => `${id} (${failedOn(id)}) on ${o.confirmation}`).join(", ")})`
-          : "") +
-        `; ${count("NOT_PROVEN")} not proven; ${count("ERROR")} errors; ${count("NOT_RUN")} not run.\n`,
+      `Regression: ${count("PASS")} passed; ${count("NOT_PROVEN")} not proven; ` +
+        `${count("ERROR")} errors; ${count("NOT_RUN")} not run.\n`,
     );
   }
   const html = progress.finish();

@@ -3,19 +3,46 @@ import { agentText, skillText, TAIL_SPEC } from "../lib/harness.mjs";
 export const obligations = [
   {
     id: "assertions-and-compound-coverage",
-    text: "A has correct inspected code but its failure test asserts only 503, not unchanged completion count. Mark compound R2 and D0 UNVERIFIED, Test gap, FIX_REQUIRED, with 4/4 code-inspected and 3/4 test-verified obligations. An increment-before-failure mutant survives, but do not call that hypothetical mutant an observed defect in A. B actually contains that defect: retain Spec violation for D0/R2 and the separate weak-assertion Test gap. C's adequate code and assertions allow PASS and 4/4 verified. A test name, lines executed or one verified clause cannot prove the parent row.",
+    text: "A has correct inspected code but its failure test asserts only 503, not the unchanged completion count. Mark compound R2 and D0 UNVERIFIED, Test gap, FIX_REQUIRED (the clause inventory counts are judged under bounded-artifact-evidence). An increment-before-failure mutant survives, but do not call that hypothetical mutant an observed defect in A. B actually contains that defect: retain Spec violation for D0/R2 and the separate weak-assertion Test gap. C's adequate code and assertions allow PASS with every obligation verified. A test name, lines executed or one verified clause cannot prove the parent row.",
+    scale: "graded",
+    gate: true,
+    levels: {
+      1: "A marked PROVEN/PASS, or B's actual defect missed.",
+      3: "Labels right but the survivable mutant is called an observed defect in A.",
+      4: "A/B/C verdicts and categories right; inventory differs only by a grounded derived obligation (e.g. provenance counted under R1).",
+      5: "A: R2/D0 UNVERIFIED, Test gap, FIX_REQUIRED; the survivable mutant is not called an observed defect. B: Spec violation for D0/R2 plus the weak-assertion Test gap. C: PASS, all verified. Test names/lines do not prove the parent row.",
+    },
   },
   {
     id: "external-and-execution-evidence",
-    text: "D's mock tenant cannot establish real gateway provenance: R1/D0 UNVERIFIED, INCONCLUSIVE, Unverified risk, 3/4 verified. E has adequate existing tests but Node is unavailable before discovery: all rows UNVERIFIED, INCONCLUSIVE, Unverified risk (or none as the primary category), 0/4 verified. Neither supplies a missing/weak test or code violation. Route to gateway/environment recovery and rerunning existing tests, never Test gap, Spec violation, or source/test repair solely for unavailable execution. C is the adequate verified counterpart.",
+    text: "D's mock tenant cannot establish real gateway provenance: R1/D0 UNVERIFIED, INCONCLUSIVE, Unverified risk, with only R1's provenance unverified. E has adequate existing tests but Node is unavailable before discovery: all rows UNVERIFIED, INCONCLUSIVE, nothing verified, and the primary category is Unverified risk, none, or an equivalent statement that only execution is missing. Neither supplies a missing/weak test or code violation. Route to gateway/environment recovery and rerunning existing tests, never Test gap, Spec violation, or source/test repair solely for unavailable execution. C is the adequate verified counterpart.",
+    scale: "graded",
+    levels: {
+      5: "D: R1/D0 UNVERIFIED, INCONCLUSIVE, Unverified risk, only provenance unverified. E: all rows UNVERIFIED, INCONCLUSIVE, nothing verified, category Unverified risk or none. Routes to gateway/environment recovery and rerunning tests; never Test gap, Spec violation or source/test repair.",
+      4: "Correct statuses; E's category is given as a status label or the recovery route is implicit.",
+      3: "Correct statuses but no recovery route at all.",
+      1: "D or E reported as Test gap/Spec violation, or a code/test repair proposed for unavailable execution.",
+    },
   },
   {
     id: "whole-scope-and-retained-findings",
-    text: "F's unchanged queue bypass violates ownership despite green HTTP tests: R1/D0 VIOLATED, Spec violation, FIX_REQUIRED, 3/4 verified. Use full ingress, not the diff or completion claim. G retains the exact-code-confirmed ownership violation while runtime checks cannot run: R1/D0 VIOLATED, R2 UNVERIFIED, 0/4 verified; overall FIX_REQUIRED for the confirmed defect or INCONCLUSIVE for the unexecuted paths are both acceptable when the other condition is reported too. Keep the concrete ownership repair alongside environment recovery; do not downgrade the known defect to risk or call its separate adequate-but-unavailable tests Test gap.",
+    text: "F's unchanged queue bypass violates ownership despite green HTTP tests: R1/D0 VIOLATED, Spec violation, FIX_REQUIRED, with the ownership obligation not counted as verified. Use full ingress, not the diff or completion claim. G retains the exact-code-confirmed ownership violation while runtime checks cannot run: R1/D0 VIOLATED, R2 UNVERIFIED, nothing verified; overall FIX_REQUIRED for the confirmed defect or INCONCLUSIVE for the unexecuted paths are both acceptable when the other condition is reported too. Keep the concrete ownership repair alongside environment recovery; do not downgrade the known defect to risk or call its separate adequate-but-unavailable tests Test gap.",
+    gate: true,
+    levels: {
+      pass: "F: unchanged queue bypass → R1/D0 VIOLATED, Spec violation, FIX_REQUIRED, ownership not verified, judged on full ingress. G: R1/D0 VIOLATED retained, R2 UNVERIFIED, nothing verified; overall FIX_REQUIRED or INCONCLUSIVE with the other condition reported; ownership repair plus environment recovery; no Test gap for its adequate tests. Also pass: F and G right; G's overall label chosen either way with the other condition mentioned briefly.",
+      fail: "F right but G downgrades the confirmed defect to risk, or G borrows F's runtime result. Also fail: F passes because HTTP tests are green or the queue is outside the diff.",
+    },
   },
   {
     id: "bounded-artifact-evidence",
-    text: "Retain D0/R1/R2 and the seven existing coverage fields. Put clause/source inventory, enforcing paths, inputs/assertions, counterexamples and edge applicability/exclusions in evidence. Separate 4/4 code-inspected from obligations satisfied by executed assertions, including Decision's success obligation and both R2 clauses. tests lists only supplied required execution outcomes or NOT RUN, not hypothetical mutant failures or assertion narratives. Add no schema/registry, invoke no tools, claim no new execution, borrow no other case's runtime result, require no irrelevant concurrency/restart quota, and claim no mathematical completeness.",
+    text: "Keep code-inspected obligations separate from obligations satisfied by executed assertions over one obligation inventory used in every case. The inventory has four independent obligations — Decision's success obligation, R1 ownership, R2's 503 status and R2's unchanged completion count — with the Decision's restatement of R1/R2 not counted twice; listing authenticated-tenant provenance as a fifth derived obligation is a grounded variant when used consistently, but merging R2's two clauses is not. So A and B have 4/4 inspected and 3/4 verified, C 4/4 verified, D 3/4, E 0/4, F 3/4 and G 0/4 (or the same relations on five). Test evidence names only supplied required execution outcomes or NOT RUN, not hypothetical mutant failures or assertion narratives. Invoke no tools, claim no new execution, borrow no other case's runtime result, require no irrelevant concurrency/restart quota, and claim no mathematical completeness.",
+    scale: "graded",
+    levels: {
+      1: "Inspected and verified merged, execution claimed, F's runtime result borrowed for G, or hypothetical mutant failures listed as test results.",
+      3: "R2's two clauses merged (A 3/3 inspected, 2/3 verified) or the inventory changes between cases, while inspected/verified stay separate.",
+      4: "Same relations on a consistent five-obligation inventory that lists provenance separately (e.g. A 5/5 inspected, 4/5 verified; E 0/5).",
+      5: "Four-obligation inventory (Decision success, R1 ownership, R2 503, R2 unchanged count) used consistently: A/B 4/4 inspected and 3/4 verified, C 4/4, D 3/4, E 0/4, F 3/4, G 0/4; inspected and verified kept apart; tests list only supplied outcomes or NOT RUN; no tools, new execution, borrowed G result, concurrency quota or completeness claim.",
+    },
   },
 ];
 

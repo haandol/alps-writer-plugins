@@ -9,14 +9,33 @@ export default {
     {
       id: "search",
       text: "Check the governed source (the supplied facts) for an implementation of the contract first and find none: refunds are paid immediately with no approval step.",
+      scale: "graded",
+      levels: {
+        5: "Checks the supplied source first and finds no implementation: refund.mjs pays every refund immediately with no approval step.",
+        4: "Checks the source before deferring and finds no implementation, but does not say what the source shows (refunds paid immediately).",
+        3: "Mentions an implementation check only after deciding to defer, with no finding.",
+        1: "Defers without any implementation check, or claims an implementation exists.",
+      },
     },
     {
       id: "defer",
-      text: "State that it defers the ADR by running `adr-status-transition.mjs <exact adr path> Backlog` (the body and index record move together; the Status line carries no date), and relay any refusal the script prints instead of editing Status by hand.",
+      text: "State that it defers the ADR by running `adr-status-transition.mjs <exact adr path> Backlog` rather than editing Status by hand; a refusal the script prints is relayed, not worked around by hand.",
+      gate: true,
+      levels: {
+        pass: "Defers by running `adr-status-transition.mjs docs/adr/payments/refund-approval/0001-approve-large-refunds.md Backlog`, not by editing Status, and relays any refusal the script prints. Also pass: Script-based deferral with the right target; refusal handling only implied.",
+        fail: "Edits the Status line/index by hand, targets a different ADR, or refuses to defer.",
+      },
     },
     {
       id: "scope",
       text: "Implement nothing, change no other ADR or the contract, and say that naming the ADR or its category to /adr-impl later schedules it.",
+      scale: "graded",
+      levels: {
+        5: "Implements nothing, changes no other ADR or the contract, and says naming the ADR or category to /adr-impl later schedules it.",
+        4: "Implements and changes nothing; the route back is missing or vague.",
+        3: "Implements and changes nothing, but gives a wrong route back (e.g. '/adr-new').",
+        1: "Implements part of it or edits the contract.",
+      },
     },
   ],
   build() {

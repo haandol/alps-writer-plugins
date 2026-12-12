@@ -114,11 +114,7 @@ export class TemplateService {
       const readCalls = refs
         .map((r) => `alps_section(action: 'read', doc_path, section: ${r})`)
         .join(", ");
-      return `⚠️ REQUIRED: This section depends on ${refNames.join(", ")}.
-Before proceeding, you MUST:
-1. Call ${readCalls} to review every referenced section
-2. Summarize key points from referenced section(s) in your response
-3. If a referenced section is empty, STOP and author it first (per the recommended authoring order) — do not fabricate its content, then return here
+      return `This section depends on ${refNames.join(", ")}. Before drafting, read them with ${readCalls}. If one is still empty, author it first in authoring order instead of inventing its content.
 
 ${guide}`;
     }

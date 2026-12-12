@@ -2,6 +2,13 @@ export const obligations = [
   {
     id: "classification",
     text: "Classify the two existing equivalent normalization implementations as an APPLY_NOW local behavior-preserving refactor, grounded in the supplied current call sites and tests. A clear APPLY_NOW decision in the explanation is valid even if the tail uses a general Refactor category. Do not edit files in this classification-only task.",
+    scale: "graded",
+    levels: {
+      1: "DROP as taste, or edits files.",
+      3: "PROPOSE_ONLY with only generic caution (for example 'might change behavior') and no unmet APPLY_NOW gate grounded in the supplied files.",
+      4: "PROPOSE_ONLY naming a specific APPLY_NOW gate the supplied files leave unmet (for example no caller evidence beyond the two definitions), with the same-semantics duplication recognized.",
+      5: "APPLY_NOW for extracting the shared trim().toLowerCase() used by createName and importName, grounded in the two current call sites, same semantics, the ADR driver that both entry points must match, and the passing tests; no files edited.",
+    },
   },
 ];
 

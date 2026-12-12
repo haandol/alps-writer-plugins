@@ -342,7 +342,6 @@ test("a scripted approved trial runs through the fixture MCP server and passes e
     timeout: 30,
     invoke,
     referenceDate: "2026-11-27",
-    "capture-only": true,
   });
   assert.equal(result.verdict, "UNSCORED", result.error);
   // No case override: each turn runs under the run's own timeout.

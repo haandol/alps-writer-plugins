@@ -29,32 +29,22 @@ export function summarize(runs) {
 }
 
 /**
- * One case's regression result under the automatic policy. A semantic failure on
- * the routine model is settled by its confirmation run: a pass there passes the
- * case, marked as confirmed after the routine failure, and every run stays in
- * the results. Without a confirmation, one failure is not outweighed by passes.
- * An error is no judgment: it decides the case only when nothing was scored, and
- * a confirmation that never scored leaves the routine failure unconfirmed (ERROR).
+ * One run's verdict: the judge's verdict under the scoring policy (mean obligation
+ * score and gates), then every required mechanical check. A failed check is never
+ * offset by a passing semantic score; ERROR and NOT_RUN stay as they are.
+ */
+export function runVerdict(verdict, checks = []) {
+  return verdict === "PASS" && checks.some((check) => !check.pass) ? "NOT_PROVEN" : verdict;
+}
+
+/**
+ * One case's regression result under the automatic policy: one failure is not
+ * outweighed by passes, and an error decides the case only when nothing was scored.
  */
 export function regressionOutcome(runs) {
-  const routine = runs.filter((r) => !r.confirmation);
-  const confirmation = runs.filter((r) => r.confirmation);
-  const has = (list, verdict) => list.some((r) => r.verdict === verdict);
-  if (has(routine, "NOT_PROVEN")) {
-    if (!confirmation.length) return { verdict: "NOT_PROVEN", confirmation: null };
-    const model = confirmation[0].confirmation;
-    if (has(confirmation, "PASS"))
-      return { verdict: "PASS", confirmation: model, confirmedAfterFailure: true };
-    const scored = has(confirmation, "NOT_PROVEN");
-    return {
-      verdict: scored ? "NOT_PROVEN" : "ERROR",
-      confirmation: model,
-      confirmationVerdict: scored ? "NOT_PROVEN" : "ERROR",
-    };
-  }
-  for (const verdict of ["PASS", "ERROR"])
-    if (has(routine, verdict)) return { verdict, confirmation: null };
-  return { verdict: "NOT_RUN", confirmation: null };
+  for (const verdict of ["NOT_PROVEN", "PASS", "ERROR"])
+    if (runs.some((r) => r.verdict === verdict)) return { verdict };
+  return { verdict: "NOT_RUN" };
 }
 
 /** Token use of one call stage, in Bedrock Converse or Anthropic usage fields. */

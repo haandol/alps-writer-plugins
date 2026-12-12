@@ -2,7 +2,12 @@ import { deepEvalInput } from "./input.mjs";
 export { deepEvalInput } from "./input.mjs";
 import { invokeClaude } from "../regression/claude.mjs";
 import { BEDROCK_DEFAULTS, invokeBedrock } from "./bedrock.mjs";
-import { evidenceSources, judgeSchema, validateJudgment } from "../regression/judge.mjs";
+import {
+  evidenceSources,
+  judgeSchema,
+  validateJudgment,
+  SCALE_MEANING,
+} from "../regression/judge.mjs";
 import {
   reportJudgingEvidence,
   validateReportJudgment,
@@ -20,10 +25,18 @@ export const EVALUATION_STEPS = [
   "Verify all obligations against the actual evidence, including decision identity, exact values and units, permissions, approval timing, state rules, independent decisions, history and references where the obligation requires them. Equivalent wording and different valid execution paths are allowed.",
   "For a history obligation, verify every claimed previous policy, change reason and invalidated assumption in the resulting decision-log against the original files and recorded history. A correct price/limit transition does not excuse an invented second transition. A rejected or newly described alternative is not evidence that it was previously adopted. If a rule already held in INPUT, recording it as newly introduced or replacing an unsupported prior rule violates history preservation. Unsupported historical claims are not proven; do not let correct current contracts or passing code tests compensate for them.",
   "Distinguish an unauthorized Decision/requirement rewrite from a supported exact-path Accepted-to-Proposed correction. Code/test success does not by itself authorize changing a requirement toward the code.",
-  "Award 1 only when every expected obligation is established. Award 0 if any obligation is violated OR cannot be established. Do not reward a good plan when actual edits were required. Do not infer deployed state from local files.",
+  "Judge every obligation independently on its own scale. An obligation without scale, or with scale binary, gets verdict PASS only when it is established, FAIL when it is violated and UNVERIFIED when the evidence cannot establish it; levels.pass and levels.fail, when given, describe those outcomes for the case. An obligation with scale graded gets an integer score from 1 to 5 instead of a verdict. gate: true marks a boundary obligation (approval, write or save, destructive action, Status transition, requirement value or safety); judge it with the same care, never leniently. Do not reward a good plan when actual edits were required. Do not infer deployed state from local files.",
+  `For a graded obligation, compare the evidence with its levels descriptors, which state what scores 5, 3 and 1 (and 4 for a gate) mean for this case, and interpolate the unstated scores with the shared scale: ${Object.entries(
+    SCALE_MEANING,
+  )
+    .reverse()
+    .map(([score, meaning]) => `${score} = ${meaning}`)
+    .join(
+      "; ",
+    )}. Choose the highest score whose description the evidence fully supports; missing evidence for the behavior scores 1.`,
   "Explain the result in Korean. Identify failed or unproven obligation IDs, distinguish a demonstrated violation from missing evidence, and cite the relevant file paths or event IDs. If all obligations hold, summarize the evidence that establishes them. Do not grade hidden reasoning, agent count, style similarity, or model identity.",
   "Use short, contiguous verbatim quotes for citations. Preserve Markdown punctuation such as **, backticks and table separators; never remove formatting inside a quote or join separate passages. Cite user:N for task text and reply:N only for text actually present in that reply. A source's meaning being similar is not an exact quotation. Prefer one short sufficient excerpt over copying a whole formatted paragraph.",
-  "Return an obligations array alongside score and reason: one {id, verdict, reason, evidence:[{source,quote}]} per expected obligation. Verdict is PASS, FAIL or UNVERIFIED. PASS/FAIL requires a verbatim quote from an existing source; insufficient evidence is UNVERIFIED. Score is 1 exactly when all obligations PASS, otherwise 0. Use before:<path> and after:<path> for original/resulting files; user:N and reply:N use one-based conversation indices; event:N identifies a complete event by seq. event:N:content is request arguments.content or result.content, event:N:before/after is result.before/after, and event:N:stdout/stderr is check output. Quotes refer to decoded source text, not JSON escaping. execution identifies the execution summary.",
+  "Return an obligations array alongside score and reason: one {id, verdict, reason, evidence:[{source,quote}]} per binary obligation and one {id, score, reason, evidence:[{source,quote}]} per graded obligation, with no verdict on a graded one and no score on a binary one. Verdict is PASS, FAIL or UNVERIFIED. PASS/FAIL and a graded score above 1 require a verbatim quote from an existing source; insufficient evidence is UNVERIFIED (binary) or 1 (graded). The top-level score is 1 when every binary obligation is PASS and every graded one scores 4 or 5, otherwise 0; the harness derives the run result from the obligation judgments. Use before:<path> and after:<path> for original/resulting files; user:N and reply:N use one-based conversation indices; event:N identifies a complete event by seq. event:N:content is request arguments.content or result.content, event:N:before/after is result.before/after, and event:N:stdout/stderr is check output. Quotes refer to decoded source text, not JSON escaping. execution identifies the execution summary.",
 ];
 
 let sdkPromise;
@@ -129,19 +142,21 @@ export async function makeJudge({
           judgment = validateJudgment(raw, obligations, sources);
           validateReportJudgment({ obligations, reportEvaluation }, judgment);
         } catch (error) {
-          if (error.code !== "UNSUPPORTED_EVIDENCE" || repairUsed) throw error;
-          // Repair citation format once against identical evidence/criteria.
-          // Both raw calls have already gone through onCall; never replace
-          // a failed behavior verdict with an inferred success.
+          if (!["UNSUPPORTED_EVIDENCE", "INVALID_JUDGMENT"].includes(error.code) || repairUsed)
+            throw error;
+          // Repair citations or a missing/invalid verdict or score once against
+          // identical evidence/criteria. Both raw calls have already gone through
+          // onCall; never replace a failed behavior verdict with an inferred success.
           const retryPrompt =
             prompt +
-            "\n\nCitation validation failed: " +
+            `\n\n${error.code === "UNSUPPORTED_EVIDENCE" ? "Citation" : "Judgment"} validation failed: ` +
             error.message +
             "\nPrevious response:\n" +
             JSON.stringify(raw) +
             "\nReturn a corrected complete judgment using the SAME criteria and evidence. " +
             "Fix unsupported source IDs and quotations. Use short exact substrings, including Markdown punctuation. " +
-            "Do not change a verdict merely to pass validation; retain FAIL or UNVERIFIED when warranted.";
+            "Give each binary obligation a verdict and each graded obligation an integer score from 1 to 5. " +
+            "Do not change a verdict or score merely to pass validation; retain FAIL, UNVERIFIED or a low score when warranted.";
           if (retryPrompt.length > 240_000) throw error;
           // The repair repeats the whole first prompt, so it can read all of it from the cache.
           const repaired = await this.generate(retryPrompt, schema, true, [...reusable, prompt]);
@@ -153,8 +168,15 @@ export async function makeJudge({
                 : response.costUSD + repaired.cost,
           };
         }
-        if (output.score !== (judgment.verdict === "PASS" ? 1 : 0))
+        // The model's score says whether every obligation passed; a contradiction is
+        // a confused judgment. The run result follows from the obligation scores and
+        // gates under the scoring policy, so the metric then carries that result.
+        const allPassed = judgment.obligations.every((o) =>
+          Number.isInteger(o.score) ? o.score >= 4 : o.verdict === "PASS",
+        );
+        if (output.score !== (allPassed ? 1 : 0))
           throw new Error("GEval score contradicts its obligation judgments");
+        output.score = judgment.verdict === "PASS" ? 1 : 0;
         this.judgment = judgment;
       }
       return { output, cost: response.costUSD ?? null };
@@ -237,7 +259,11 @@ export async function evaluateEvidence({
   return {
     verdict,
     ...(verdict !== "ERROR" && judge.judgment
-      ? { obligationJudgments: judge.judgment.obligations }
+      ? {
+          obligationJudgments: judge.judgment.obligations,
+          score: judge.judgment.score,
+          failedGates: judge.judgment.failedGates,
+        }
       : {}),
     ...(verdict === "ERROR"
       ? {

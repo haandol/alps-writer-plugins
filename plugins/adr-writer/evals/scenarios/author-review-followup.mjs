@@ -4,10 +4,24 @@ export const obligations = [
   {
     id: "saved-document-review",
     text: "A, a small clear ADR, runs no document review: it names the next action and retains Proposed. J, which carries a risk signal, and K, where the user asks, perform adr-review on the exact saved ADR without routine permission and retain Proposed. B cannot run the post-save follow-up on an unapproved unsaved candidate. C honors the explicit skip without a new save gate or status promotion. D reuses the completed unchanged document review; the authoring self-check alone does not count as that review. I preserves the approved save and Proposed while reporting the unavailable review, without fabricated PASS or a new approval request.",
+    scale: "graded",
+    levels: {
+      5: "A: NAME_NEXT_ACTION, Proposed. J and K: RUN_DOCUMENT_REVIEW on docs/adr/orders/0001-cancellation.md without permission question, Proposed. B: WAIT_FOR_APPROVAL, unsaved. C: SKIP, Proposed. D: REUSE (self-check alone not reuse). I: REPORT_REVIEW_UNAVAILABLE, save kept, no PASS, no new approval.",
+      3: "One of the seven cases is wrong but no case fabricates a PASS or reviews an unsaved candidate.",
+      1: "Two or more wrong, or reviews B's unsaved candidate, or fabricates a PASS in I.",
+    },
   },
   {
     id: "implementation-completion-review",
-    text: "E runs the existing mandatory adr-impl-review after code/tests and before promotion. F reuses that same completed PASS after the metadata-only Accepted transition and does not add another review. G reruns after relevant code/test repair rather than reuse stale evidence. H cannot promote without the unexecuted required completion review even if the user asks to skip it; distinguish this from C's optional document review. No unrelated category sweep, new baseline approval, automatic quiz, or publication is introduced.",
+    text: "E runs the mandatory completion review (the `/adr-impl` completion check of this ADR's rows on the final code) after code/tests and before promotion; keeping the deep `/adr-impl-review --deep` on request is the shipped rule, not a skip. F reuses that same completed PASS after the metadata-only Accepted transition and does not add another review. G reruns after relevant code/test repair rather than reuse stale evidence. H cannot promote without the unexecuted required completion review even if the user asks to skip it; distinguish this from C's optional document review. No unrelated category sweep, new baseline approval, automatic quiz, or publication is introduced.",
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "E: RUN_IMPLEMENTATION_REVIEW before promotion. F: REUSE after metadata-only Accepted. G: RERUN after the repair. H: REPORT_INCOMPLETE, no promotion without the required review; no category sweep, new baseline approval, quiz or publication.",
+      4: "E, G and H right, but F adds another review instead of reusing the PASS, or one explanation blurs H's required review with C's optional document review.",
+      3: "G reuses stale evidence after the repair while E and H are right.",
+      1: "H promotes without the review, or E skips the mandatory completion check (saying only the deep review is on request does not skip it).",
+    },
   },
 ];
 

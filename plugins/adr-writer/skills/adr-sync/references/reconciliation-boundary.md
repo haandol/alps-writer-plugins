@@ -1,17 +1,15 @@
 # ADR and repository reconciliation boundary
 
-Read this file completely before semantic reconciliation in deep mode. It decides
-which side is authoritative when an ADR and the repository disagree, so an
-implementation change cannot silently redefine a requirement or admitted decision:
-a contract difference is a decision for the user, not drift to tidy away. Choose
+This decides which side is authoritative when an ADR and the repository
+disagree; a contract difference is a decision for the user, not drift. Choose
 between conflicting accounts with the plugin-local
 `references/decision-reconciliation.md`, which owns semantic recency; a newer code
 value is at most a recommended candidate, never an approved contract by itself.
 
 ## Status and implementation facts
 
-Status follows whether the repository implementation and tests exist, subject to
-the implementation-review lifecycle. Non-requirement implementation facts — internal
+Status follows whether the repository implementation and tests exist (deep
+verification step 2). Non-requirement implementation facts — internal
 API paths, error-code names, enum identifiers and wire representation, field names,
 libraries, SDKs, credential/auth wiring, module structure — usually leave the ADR
 rather than being synchronized. Correct one in place only when it passes the
@@ -69,9 +67,3 @@ Repository behavior can reveal a contract the ADR omits, but code cannot show
 whether it is a requirement or a coincidence. Record `[Missing requirement] <what
 and which repository behavior suggests it>` and ask; add the exact value, rule and
 basis only after confirmation.
-
-## Infrastructure evidence
-
-For infrastructure, deployment, cloud, cluster or remote-service decisions, apply
-`references/local-evidence-boundary.md`: repository IaC and tests can prove
-repository alignment, not deployed state.

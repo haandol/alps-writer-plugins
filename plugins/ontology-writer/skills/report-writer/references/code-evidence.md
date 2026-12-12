@@ -47,18 +47,12 @@ Use `label` to identify the file or behavior; explain the baseline, significance
 and related checks in the owning node's paragraphs. Evidence `kind` is `excerpt`
 (the default) or `diff`; diff excerpts include the file and hunk headers.
 
-The shared renderer uses bundled diff2html to generate the HTML before delivery.
-Use its single-column view with old/new line numbers for reading and printing;
-do not substitute a raw patch viewer or fetch a runtime library from a CDN.
-The HTML view distinguishes additions, deletions and hunk headers, preserving
-the `+`/`-` markers so color is not the only cue. Wide lines scroll inside the
-code region on screen and wrap for print. Markdown uses a `diff` fence. Plain
-excerpts keep their existing rendering. Keep the complete native findings and
-code-evidence schema as supporting artifacts when adapting a specialized review.
-Mark key hunks needed for the printed explanation as `expanded: true`; optional
-raw source does not need to become a printed appendix. Check page breaks, line
-number alignment, long paths and code wrapping in the supported output, and
-distinguish static print styles from an actual rendered print check.
+The shared renderer draws diffs with bundled diff2html (never a CDN library);
+Markdown uses a `diff` fence. Keep the complete native findings and code-evidence
+schema as supporting artifacts when adapting a specialized review. Mark key hunks
+needed for the printed explanation as `expanded: true`; optional raw source does
+not need to become a printed appendix. Distinguish static print styles from an
+actual rendered print check.
 
 ## Diff data example
 

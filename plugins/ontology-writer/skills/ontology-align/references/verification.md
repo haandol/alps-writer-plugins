@@ -36,10 +36,6 @@ and a criterion only a live environment could show stays unverified.
   evidence. A realizing feature replaced by a double, an undeclared double, a
   skipped in-scope step or its result fabricated as data leaves the criterion
   unverified, and so does evidence that executes no realizing feature at all.
-  At the test boundary, distinguish the feature handling the business event
-  from its external provider. For example, run the actual payment feature; an
-  external card provider may supply declared test input. Declaring a stub for
-  the payment feature itself still leaves its contract and hand-off unverified.
 - An outside-system step may be replaced by giving its result as input; record
   the input.
 - For each hand-off with a current counterpart, execute one criterion passing

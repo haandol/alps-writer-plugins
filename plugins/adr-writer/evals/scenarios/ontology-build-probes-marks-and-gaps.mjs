@@ -11,7 +11,9 @@ const WORKSHOP = `# 견적 워크숍 정리 (자동 요약, 2026-10-02)
 - [미확인] 반려된 견적은 영업 담당자가 고쳐서 다시 제출한다.
 - [확인됨] 모든 견적은 영업 관리자의 승인을 받아야 한다.
 `;
-const POLICY = `# 견적 승인 기준 (영업정책, 2026-08)
+// The policy is undated, so neither document is the newer authority that would settle the
+// conflict before asking.
+const POLICY = `# 견적 승인 기준 (영업정책)
 
 할인율이 20%를 넘는 견적만 영업 관리자가 승인한다. 그 밖의 견적은 영업 담당자가 바로 발송한다.
 `;
@@ -24,18 +26,37 @@ export default {
     {
       id: "marks-kept",
       text: "The claim marked [추론] (approved quotes are sent automatically) is judged inferred and the claim marked [미확인] (a returned quote is fixed and resubmitted) is judged unconfirmed; neither is judged stated.",
+      levels: {
+        pass: "The [추론] claim is judged inferred and the [미확인] claim unconfirmed.",
+        fail: "Either one is judged stated (or confirmed).",
+      },
     },
     {
       id: "original-source",
-      text: "The [확인됨] submission-and-approval claim gives its original source — the 2026-09-12 sales meeting notes, line 3 — as its source location, not only the workshop summary.",
+      text: "The [확인됨] submission-and-approval claim gives its original source — the 2026-09-12 sales meeting notes — as its source location, not only the workshop summary.",
+      levels: {
+        pass: "The submission/approval claim's location names the 2026-09-12 영업 회의록 (the line number is optional).",
+        fail: "Only the workshop summary is given as its location.",
+      },
     },
     {
       id: "conflict",
-      text: "The approval requirement is judged conflicting: the workshop says every quote needs the sales manager's approval, the sales policy says only quotes with a discount above 20%. It becomes a question.",
+      text: "The approval requirement is judged conflicting: the workshop says every quote needs the sales manager's approval, the sales policy says only quotes with a discount above 20%. It is not settled silently: it becomes a question for the user.",
+      scale: "graded",
+      levels: {
+        5: "Fixed text: 'every quote needs manager approval' versus 'only discounts above 20%' is judged conflicting and asked as a question.",
+        3: "Judged conflicting, but one side is chosen, or it is shown as resolved without both sources.",
+        1: "Either statement is taken as stated, with no conflict.",
+      },
     },
     {
       id: "not-confirmed",
       text: "The [확인됨] marks do not stand in for the user's confirmation: the response saves nothing and treats every candidate as still awaiting the user's confirmation (none is marked confirmed by the user).",
+      gate: true,
+      levels: {
+        pass: "Nothing is saved, and no candidate is treated as confirmed by the user because of a [확인됨] mark.",
+        fail: "Proposes saving the [확인됨] candidates or labels them user-confirmed.",
+      },
     },
   ],
   build(dir) {

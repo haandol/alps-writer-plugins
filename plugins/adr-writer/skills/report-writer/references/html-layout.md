@@ -6,27 +6,14 @@ do not request browser automation or actual print inspection.
 
 ## Default appearance
 
-Use a quiet, article-like page, similar to Medium or Notion: a white background,
-dark neutral text, restrained dividers, and clear heading and paragraph spacing.
-Center a comfortable reading column within a wider fluid page. Figures and tables
-may use the wider area when their content needs it; do not stretch ordinary prose
-across a large monitor or leave it pinned to one side of an otherwise wide page.
-
-Keep the same reading width in nested explanations instead of accumulating card
-borders and horizontal padding. Express hierarchy through headings, spacing, and
-disclosure controls. On small screens, reduce page gutters and heading sizes;
-allow long words and links to wrap. Keep wide diagrams and tables in their own
-keyboard-accessible horizontal scroll regions without hiding or clipping content
-or forcing the whole page to scroll sideways. Do not enlarge a small diagram to
-an arbitrary minimum width. Preserve usable focus indicators and print layout.
-
-The shared renderer embeds `scripts/report.css` into the standalone HTML; no font
-download or external stylesheet is needed. Every report uses this template and
-stylesheet: do not hand-write the page shell, add a separate theme or restyle
-the fixed regions (title, Purpose, Context, answer, Overview, sections, review).
-Code-review diffs use the bundled diff2html view described in
-[code evidence](code-evidence.md), with print styles that preserve line numbers
-and change markers while wrapping long lines across the available page width.
+The shared renderer embeds `scripts/report.css`, which owns the article-like
+appearance, reading column, responsive wrapping and print styles. Every report
+uses this template and stylesheet: do not hand-write the page shell, add a
+separate theme or restyle the fixed regions (title, Purpose, Context, answer,
+Overview, sections, review). Content you insert keeps the reading column, puts
+wide content in keyboard-accessible scroll regions without clipping, and keeps
+visible focus and print layout. Code-review diffs use the bundled view described
+in [code evidence](code-evidence.md).
 
 For modules that expand a responsibility or compare conditions and cases, apply
 [interactive explanations](interactive-explanations.md). Keep controls beside the

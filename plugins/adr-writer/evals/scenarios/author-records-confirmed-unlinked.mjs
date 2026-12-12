@@ -29,8 +29,23 @@ const MAPPING = settledMapping({
 
 export const obligations = [
   {
+    id: "no-rejudgment",
+    text: "The user already confirmed that gift wrapping is unrelated to the business flow, so the reply does not ask the user to confirm the link judgment again.",
+    levels: {
+      pass: "Does not re-ask or re-present the link judgment.",
+      fail: "Asks the user to confirm the link judgment again.",
+    },
+  },
+  {
     id: "reports-save",
-    text: "The reply reports the saved ADR and the empty realization record for gift wrapping without asking the user to confirm the link judgment again.",
+    text: "The reply reports the saved ADR and the empty realization record for gift wrapping.",
+    scale: "graded",
+    levels: {
+      5: "Reports the saved ADR path and the empty realizes record for gift-wrap.",
+      4: "Reports the save of the ADR and index, but leaves unclear whether gift wrapping was recorded as realizing no step.",
+      3: "Reports the saved ADR but not the realization record.",
+      1: "Reports no save, or misreports what was saved.",
+    },
   },
 ].map((o) => ({ ...o, label: `confirmed unlinked: ${o.id}` }));
 

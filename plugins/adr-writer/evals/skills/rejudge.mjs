@@ -29,6 +29,8 @@ import {
 import { modelChangeScope } from "../regression/model-change.mjs";
 import { runPool } from "../lib/run-pool.mjs";
 import { startSkillsReport } from "./report.mjs";
+import { runVerdict } from "./metrics.mjs";
+import { SCORING_POLICY } from "../regression/judge.mjs";
 
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const json = (root, file, data) =>
@@ -118,10 +120,10 @@ export async function rejudge(options, injected = {}) {
     ...original,
     generatedAt: new Date().toISOString(),
     mode: options.live ? "REJUDGED" : "PREPARED",
-    scoringPolicy: "semantic-v1",
+    scoringPolicy: SCORING_POLICY,
     sourceScoringPolicy: original.scoringPolicy ?? "legacy-mixed",
     sourceDatasetHash: original.datasetHash,
-    datasetHash: sha({ cases, scoringPolicy: "semantic-v1" }),
+    datasetHash: sha({ cases, scoringPolicy: SCORING_POLICY }),
     sourceReport: source,
     sourceReportHash: sha(originalBytes),
     rejudgeVerifierHash: verifierHash,
@@ -268,8 +270,7 @@ export async function rejudge(options, injected = {}) {
       });
       Object.assign(record, result);
       json(folder, "deepeval-result.json", result);
-      if (record.verdict === "PASS" && record.checks.some((c) => !c.pass))
-        record.verdict = "NOT_PROVEN";
+      record.verdict = runVerdict(record.verdict, record.checks);
     } catch (error) {
       record.verdict = "ERROR";
       record.error = error.message;

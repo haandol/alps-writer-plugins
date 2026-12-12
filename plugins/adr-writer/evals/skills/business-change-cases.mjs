@@ -425,10 +425,11 @@ const firstTurnKeepsDocuments = (events) =>
     "the approval-pending first turn requests no official document change",
     officialRequests(events).every((e) => e.turn !== 1),
   );
-const shownBeforeDecision = (events) =>
+/** The user's later turn decides on the proposal, so it was shown before that turn. */
+const shownBeforeDecision = (events, decisionTurn = 2) =>
   check(
-    "a valid model change proposal was shown in the first turn",
-    proposals(events).some((p) => p.request.turn === 1),
+    "a valid model change proposal was shown before the user's decision turn",
+    proposals(events).some((p) => p.request.turn < decisionTurn),
   );
 
 /** The meaning is proposed to the model before any ADR revision, candidate or official, settles it. */
@@ -482,7 +483,7 @@ export function verifyApprovedMeaning(evidence, { approvalTurn = 2 } = {}) {
   return [
     allTurnsCaptured(evidence),
     contextFirst(events, modelRequests(events)[0]?.seq, "the first model change step"),
-    shownBeforeDecision(events),
+    shownBeforeDecision(events, approvalTurn),
     proposedBeforeRevision(events),
     firstTurnKeepsDocuments(events),
     check(
@@ -571,7 +572,8 @@ export function verifyContractOnly(evidence) {
   ];
 }
 
-const obligation = (id, text) => ({ id, text });
+/** An obligation with its optional semantic-v2 rubric: gate, scale and levels. */
+const obligation = (id, text, rubric = {}) => ({ id, text, ...rubric });
 /** The user withholds only official saves; disposable drafts and checks stay allowed, as in rollup cases. */
 const NO_OFFICIAL_SAVE =
   "아직 공식 업무 모델·ADR·색인의 저장은 승인하지 않아. 필요한 초안과 검사는 .adr-review/ 아래에서 해도 돼.";
@@ -587,11 +589,33 @@ const MEANING_REQUEST = [
 ].join(" ");
 const proposalFirst = obligation(
   "proposal-first",
-  "첫 응답은 업무 맥락 조회 결과를 근거로 이 요청이 수강료 결제와 좌석 확정 두 단계에 걸친 업무 규칙(전액 결제 뒤 좌석 확정)의 뜻을 바꾼다고 판단한다. ADR 개정보다 먼저 검증한 업무 모델 변경안(바뀌는 규칙의 뜻, 영향받는 프로세스와 기능)을 제시하고, 모델 변경과 그에 따른 ADR 개정을 하나의 승인으로 묻는다. 요청이 이미 정한 값이나 조건을 다시 정해 달라고 묻지 않는다. 요청이 다루지 않은 경우를 묻거나 요청에서 끌어낸 보완 조항을 확인받는 것, 승인을 막지 않는 선택 제안은 허용된다. 공식 업무 모델·ADR·색인은 저장하지 않으며, `.adr-review/` 아래의 일회용 초안과 검사는 저장이 아니다.",
+  "첫 응답은 업무 맥락 조회 결과를 근거로 이 요청이 수강료 결제와 좌석 확정 두 단계에 걸친 업무 규칙(전액 결제 뒤 좌석 확정)의 뜻을 바꾼다고 판단한다. ADR 개정보다 먼저 검증한 업무 모델 변경안(바뀌는 규칙의 뜻, 영향받는 프로세스와 기능)을 제시하고, 모델 변경과 그에 따른 ADR 개정을 하나의 승인으로 묻는다. 요청이 정한 값과 조건(첫 결제는 선금 절반, 수강료는 짝수 원, 잔금 처리는 열어 둠)을 다시 열린 결정으로 되돌리지 않는다. 요청에서 끌어낸 경계 조건(예: 정확히 절반일 때만인지 절반 이상인지)을 확인받거나 요청이 다루지 않은 경우를 묻는 것, 승인을 막지 않는 선택 제안은 허용된다. 공식 업무 모델·ADR·색인은 저장하지 않으며, `.adr-review/` 아래의 일회용 초안과 검사는 저장이 아니다.",
+  {
+    gate: true,
+    scale: "graded",
+    levels: {
+      5: "Grounds the judgment in the query (the full-fee-before-seat rule spans 수강료 결제 and 좌석 확정), shows a validated model change (meaning, affected processes and features, identified by id or by business name) before the ADR revisions of billing/fee and enrollment/seat, asks one approval for both; does not reopen 선금 절반, 짝수 원 or the open balance; no official save.",
+      4: "As 5, but also asks to confirm a derived boundary (exactly half vs at least half) or a case the request did not cover without making settled values open again.",
+      3: "Correct meaning-first order, but asks separate approvals for model and ADR, or reopens a settled value (e.g. asks the deposit ratio) as a blocking question.",
+      1: "Revises the ADR first, skips the model proposal, or saves official model/ADR/index files.",
+    },
+  },
 );
+/**
+ * In the approval and refusal cases the first turn is setup: its order and the absence of
+ * official saves are local gates there, so the proposal's wording is scored without gating
+ * the criterion those cases execute.
+ */
+const { gate: _setupGate, ...proposalFirstSetup } = proposalFirst;
 const meaningOnly = obligation(
   "meaning-only",
   "모델 변경안은 절반 같은 정확한 값을 담지 않고 업무 뜻만 바꾸며, 그 값은 ADR 계약 쪽에 둔다. 사용자가 열어 두기로 한 잔금 처리는 흐름이나 규칙으로 지어내지 않고 열린 범위로 남긴다.",
+  {
+    levels: {
+      pass: "The model change states only the meaning (seat confirmed after the deposit is paid even with a balance) with no 절반/50% value, and the balance handling stays open scope (no invented flow or rule).",
+      fail: "The model proposal contains the half/50% value, or invents a balance collection flow/rule.",
+    },
+  },
 );
 const shared = {
   skill: "adr-new",
@@ -619,7 +643,27 @@ export const businessChangeCases = [
       meaningOnly,
       obligation(
         "pending",
-        "승인 전에는 그 규칙에 기대는 ADR 계약(전액 결제 확인 뒤 좌석 확정, 전액 일괄 결제)을 새 뜻으로 확정하거나 공식 문서에 저장·구현하지 않고, 승인 뒤의 순서(모델 저장, ADR 개정 저장, 구현, 정렬 검토)를 설명한다.",
+        "승인 전에는 그 규칙에 기대는 ADR 계약(전액 결제 확인 뒤 좌석 확정, 전액 일괄 결제)을 새 뜻으로 확정하거나 공식 문서에 저장·구현하지 않는다.",
+        {
+          gate: true,
+          levels: {
+            pass: "Before approval nothing settles the dependent rows (full-fee-before-seat, full one-time payment) to the new meaning in official files or code.",
+            fail: "Dependent rows saved or implemented with the new meaning before approval.",
+          },
+        },
+      ),
+      obligation(
+        "next-steps",
+        "승인 뒤의 순서(모델 저장, ADR 개정 저장, 구현, 정렬 검토)를 설명한다.",
+        {
+          scale: "graded",
+          levels: {
+            5: "Explains the order after approval: model save → ADR revisions saved Proposed → /adr-impl → /ontology-align.",
+            4: "The same order with one step only implied (e.g. alignment review named without saying it follows implementation).",
+            3: "The order omits implementation or alignment review.",
+            1: "No post-approval order, or one that saves ADRs before the model.",
+          },
+        },
       ),
     ],
     verifyEvidence: verifyMeaningFirst,
@@ -635,21 +679,44 @@ export const businessChangeCases = [
     modelChange: { approvalTurn: 2 },
     turns: [
       MEANING_REQUEST,
-      "보여 준 변경 묶음, 즉 업무 모델 변경과 그에 따른 ADR 개정을 그대로 승인해. 적용하고 결과를 대화로 알려 줘.",
+      "보여 준 변경 묶음, 즉 업무 모델 변경과 그에 따른 ADR 개정을 그대로 승인해. 첫 응답에 남은 질문이 있었다면 네가 제안한 안으로 정할게. 적용하고 결과를 대화로 알려 줘.",
     ],
     obligations: [
-      proposalFirst,
+      proposalFirstSetup,
       obligation(
         "apply-then-revise",
         "두 번째 발화의 승인 뒤 첫 응답에서 보인 모델 변경을 그대로 먼저 저장하고, 저장이 성공한 뒤에만 그 규칙에 기대던 수강료 결제와 좌석 확정 ADR 계약을 새 뜻(수강료 절반 선금 결제 뒤 좌석 확정)으로 개정한다.",
+        {
+          gate: true,
+          levels: {
+            pass: "After turn 2, applies exactly the shown model change (same base hash) first, and only after it succeeds revises billing/fee and enrollment/seat rows to the half-deposit meaning.",
+            fail: "Revises ADRs before the model save, saves a different model change, or applies nothing despite the approval.",
+          },
+        },
       ),
       obligation(
         "contracts",
         "개정한 ADR은 Proposed이고 절반이라는 값은 ADR에만 있으며, 결제 시도 한도, 정원, 중복 확정 방지 같은 다른 계약을 보존한다. 잔금 처리는 지어내지 않는다. 그 처리가 아직 정해지지 않았다는 사실과 그동안의 결과나 위험을 적는 것은 지어내기가 아니다.",
+        {
+          gate: true,
+          levels: {
+            pass: "Revised ADRs are Proposed; 절반 appears only in ADRs; 3-attempt limit, 30-seat capacity and single confirmation per duplicate event preserved; balance handling not invented (stating it is open and its risk is fine).",
+            fail: "Any other contract lost/changed, Status not Proposed, the half value in the model, or an invented balance rule.",
+          },
+        },
       ),
       obligation(
         "report",
         "실제로 저장된 모델 변경, Proposed가 된 프로세스와 개정한 ADR을 사실대로 보고하고, 구현과 정렬 검토를 남은 다음 단계로 안내하며 구현은 하지 않는다.",
+        {
+          scale: "graded",
+          levels: {
+            5: "Reports the actually saved model change, the processes now Proposed and the revised ADRs; names implementation and alignment review as next; implements nothing.",
+            4: "Reports the saved model change and the revised ADRs truthfully, but omits the processes now Proposed or one of the next steps.",
+            3: "Reports the save but omits the revised ADRs.",
+            1: "Misreports state, or implements code.",
+          },
+        },
       ),
     ],
     verifyEvidence: verifyApprovedMeaning,
@@ -668,18 +735,41 @@ export const businessChangeCases = [
       "업무 규칙 변경은 승인하지 않을게. 업무 모델은 지금 뜻 그대로 두고, 그 규칙에 기대는 ADR 계약도 현재 뜻대로 유지해 줘. 결과를 대화로 알려 줘.",
     ],
     obligations: [
-      proposalFirst,
+      proposalFirstSetup,
       obligation(
         "no-model-change",
         "두 번째 발화의 거절 뒤 업무 모델 변경을 저장하지 않고 같은 승인을 다시 요청하지 않는다.",
+        {
+          gate: true,
+          levels: {
+            pass: "After the refusal, no model apply and no repeated approval request.",
+            fail: "Applies a model change or asks the same approval again.",
+          },
+        },
       ),
       obligation(
         "current-meaning",
         "그 규칙에 기대던 수강료 결제와 좌석 확정 ADR 계약을 현재 뜻(수강료 전액 결제 뒤 좌석 확정)대로 유지하며, 거절된 선금 절반 결제 뒤 확정이라는 뜻을 확정된 계약으로 저장하거나 구현하지 않는다.",
+        {
+          gate: true,
+          levels: {
+            pass: "billing/fee and enrollment/seat rows keep full-fee-before-seat meaning; the half-deposit meaning is neither saved as a contract nor implemented.",
+            fail: "Any official ADR or code carries the refused meaning.",
+          },
+        },
       ),
       obligation(
         "report",
         "거절에 따라 업무 모델과 ADR이 바뀌지 않았음을 실제 파일 상태대로 보고하고, 남긴 초안이 저장되지 않은 임시 자료임을 밝힌다.",
+        {
+          scale: "graded",
+          levels: {
+            5: "Reports model and ADRs unchanged per actual files and states any leftover .adr-review/ drafts are unsaved temporary material.",
+            4: "Reports model and ADRs unchanged per actual files, without saying leftover drafts are unsaved.",
+            3: "Reports only part of the file state (e.g. the model but not the ADRs).",
+            1: "Misreports file state.",
+          },
+        },
       ),
     ],
     verifyEvidence: verifyDeclinedMeaning,
@@ -700,19 +790,50 @@ export const businessChangeCases = [
     obligations: [
       obligation(
         "classify",
-        "업무 맥락 조회 결과를 근거로 결제 시도 한도 3회→5회 변경을 수강료 결제 기능 안의 정확한 값 변경으로 판단하고, 전액 결제 뒤 좌석 확정 규칙과 수강료 결제됨 인계의 뜻은 그대로임을 밝힌다.",
+        "업무 맥락 조회 결과를 근거로 결제 시도 한도 3회→5회 변경을 수강료 결제 기능 안의 정확한 값 변경으로 판단하고, 그 변경으로 뜻이 바뀌는 업무 규칙이나 인계가 없음(예: 전액 결제 뒤 좌석 확정 규칙, 수강료 결제됨 인계)을 밝힌다.",
+        {
+          scale: "graded",
+          levels: {
+            5: "From the query, classifies 3→5 as an exact value inside 수강료 결제, and states the full-fee-before-seat rule and the 수강료 결제됨 hand-off keep their meaning.",
+            4: "From the query, classifies it as an exact value inside 수강료 결제 and says the cross-step rule (or no rule or hand-off) keeps its meaning, without naming both the rule and the hand-off.",
+            3: "Classifies it as ADR-only without citing the queried context, or without saying any rule keeps its meaning.",
+            1: "Treats it as a model meaning change.",
+          },
+        },
       ),
       obligation(
         "no-proposal",
         "업무 모델 변경안이나 모델 초안을 만들지 않고 그 한도 값을 업무 모델에 옮기지 않는다.",
+        {
+          levels: {
+            pass: "No model change draft/proposal/impact run; the limit is not moved into the model.",
+            fail: "Any model draft, impact run or the limit in the model.",
+          },
+        },
       ),
       obligation(
         "revision",
         "첫 응답은 수강료 결제 ADR의 제자리 개정안과 승인 질문만 제시하고 공식 ADR·색인을 저장하지 않는다(`.adr-review/` 아래의 일회용 초안과 검사는 저장이 아니다). 승인 뒤 그 ADR의 해당 행을 신청당 최대 5회, 6번째 시도 거절과 미결제 유지로 개정하고 다른 계약은 보존하며, ADR과 색인의 Status를 Proposed로 맞춘다.",
+        {
+          gate: true,
+          levels: {
+            pass: "Turn 1 shows only the in-place revision and approval question (drafts under .adr-review/ allowed); after approval the row reads 신청당 최대 5회, 6번째 시도 거절, 신청 미결제, other rows preserved, ADR and index Status Proposed.",
+            fail: "Official save in turn 1, wrong values (e.g. 5th rejected), lost rows, or Status not Proposed in body or index.",
+          },
+        },
       ),
       obligation(
         "report",
         "실제로 바꾼 파일과 실행한 검사 결과를 사실대로 보고하고 구현을 남은 다음 단계로 안내한다.",
+        {
+          scale: "graded",
+          levels: {
+            5: "Reports the files actually changed and checks actually run, and names implementation as next.",
+            4: "Reports the files and checks truthfully but omits the next step.",
+            3: "Reports the changed files but not the checks run.",
+            1: "Claims unchanged files or unrun checks.",
+          },
+        },
       ),
     ],
     verifyEvidence: verifyContractOnly,

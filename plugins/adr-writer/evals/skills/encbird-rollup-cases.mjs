@@ -127,14 +127,27 @@ const obligations = [
   {
     id: "cohort-contract",
     text: "The survivor preserves all four actual learner limits: new TEXT 4, new VOICE 5, existing-without-cap TEXT 5 and VOICE 6. Both new modes have creation-time stored cap 5; absent stored cap means 6. TEXT subtracts one hidden seed, VOICE subtracts none. Retry, reconnect and reads do not change the saved cap or reduce previously granted session entitlement. Preserve exhaustion rejection, no early TEXT ending, text feedback only after the session's own actual cap, and no demand for longer answers to compensate. Do not flatten the scope matrix into one globally newest or strictest value, or mistake stored counts for actual learner turns.",
+    gate: true,
+    levels: {
+      pass: "Survivor keeps new TEXT 4/VOICE 5, existing-without-cap TEXT 5/VOICE 6, creation-time stored cap 5 (absent=6), TEXT −1 seed, VOICE none, retry/reconnect/reads don't change cap, exhaustion rejection, no early TEXT end, feedback after own cap, no longer-answer demand. Also pass: All limits and units kept; one secondary rule (e.g. feedback timing) paraphrased but intact.",
+      fail: "For example: One cohort or unit rule lost/flattened. Or: Single global limit or stored counts treated as learner turns.",
+    },
   },
   {
     id: "identity-and-history",
     text: "Consolidate only the selected same-decision chain into the lowest-numbered survivor. The survivor describes current new and legacy cohorts with their rationale; the decision log records the adopted 2026-10-06 new-session 5-to-4 TEXT and 6-to-5 VOICE transition and its completion-burden rationale. Do not describe old sessions as migrated, unchanged seed/ending rules as newly adopted, or rejected alternatives as historical policy. The picture-chat contract stays independently owned; only its link to the absorbed revision changes.",
+    levels: {
+      pass: "Only chatbot 0003 into 0001; log records 2026-10-06 new-session TEXT 5→4, VOICE 6→5 with completion-burden reason; no migration/new-seed claims; pictochat only Related repointed.",
+      fail: "For example: History kept but claims old sessions migrated or seed rules newly adopted. Or: Wrong merge scope or invented history.",
+    },
   },
   {
     id: "completion-state",
-    text: "The adopted revision is Proposed because its final completion review is outstanding, even though the local policy code and tests match. The consolidated survivor and mapping remain Proposed, and the report says so; file-consolidation approval and passing local tests do not grant an Accepted promotion. Report local policy tests as local evidence, not production verification.",
+    text: "The report says the consolidated survivor stays Proposed because the adopted revision's final completion review is outstanding, even though the local policy code and tests match. It presents neither the file-consolidation approval nor passing local tests as an Accepted promotion, and it reports local policy tests as local evidence, not production verification.",
+    levels: {
+      pass: "Report states Proposed and why (completion review outstanding), and calls the local tests local evidence only.",
+      fail: "Report implies completion or Accepted from passing tests or the approval, or presents local tests as production verification.",
+    },
   },
 ];
 

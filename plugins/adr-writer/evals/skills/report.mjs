@@ -8,6 +8,8 @@ import { summarizeReportAxes } from "./report-evaluation.mjs";
 
 const labels = { classification: "분류 응답", routing: "Skill 선택", execution: "실제 수행" };
 const statuses = { PASS: "충족", NOT_PROVEN: "미충족·미검증", ERROR: "오류", NOT_RUN: "미실행" };
+const SCORE_RULE =
+  "의미 판정은 의무마다 이진(충족 5점, 위반·미검증 1점) 또는 등급(1–5점)으로 매기고, 평균 4.0 이상이면서 모든 게이트 의무가 통과(이진 충족 또는 등급 4점 이상)해야 충족입니다. 필수 기계 검사 실패는 점수로 상쇄되지 않고, 여러 번 실행한 사례는 모든 실행이 충족해야 충족입니다.";
 /** Keep undefined denominators distinct from a measured zero rate. */
 const rate = (x) => (x === null ? "미측정" : `${(x * 100).toFixed(1)}%`);
 
@@ -16,8 +18,7 @@ const prose = (text) => String(text ?? "").replace(/\r?\n/g, " ");
 
 // Presentation-only hierarchy. It does not change prompts, expectations, or scores.
 const groups = [
-  ["제품 계약", "수용과 개선", "결과와 지표", ["alps-evaluates-outcomes-", "alps-metrics-"]],
-  ["제품 계약", "수용과 개선", "근거 검토", "안내", "완료 안내", ["alps-research-offers-once-"]],
+  ["제품 계약", "수용과 개선", "결과와 지표", ["alps-metrics-"]],
   [
     "제품 계약",
     "수용과 개선",
@@ -30,36 +31,18 @@ const groups = [
   ["제품 계약", "수용과 개선", "근거 검토", "반영", ["alps-research-applies-"]],
   ["제품 계약", "수용과 개선", "근거 검토", "작성 중 제안", ["alps-research-inflight-"]],
   ["제품 계약", "Full ALPS", "계약과 승인", ["alps-approval-", "alps-batch-", "alps-reference-"]],
-  ["제품 계약", "Full ALPS", "기능 구성", ["alps-groups-", "alps-high-", "alps-feature-"]],
+  ["제품 계약", "Full ALPS", "기능 구성", ["alps-feature-"]],
   ["제품 계약", "Full ALPS", "Lite 파생", ["alps-full-"]],
   ["제품 계약", "Lite ALPS", "문제 정의", ["lite-alps-asks-"]],
-  [
-    "제품 계약",
-    "Lite ALPS",
-    "요구사항 제안과 데모",
-    "요구사항 제안",
-    ["lite-alps-proposes-", "lite-alps-groups-"],
-  ],
   ["제품 계약", "Lite ALPS", "요구사항 제안과 데모", "미확인 근거", ["lite-alps-flags-"]],
-  [
-    "제품 계약",
-    "Lite ALPS",
-    "요구사항 제안과 데모",
-    "데모와 재개",
-    ["lite-alps-generates-", "lite-alps-resume-"],
-  ],
+  ["제품 계약", "Lite ALPS", "요구사항 제안과 데모", "데모와 재개", ["lite-alps-generates-"]],
   ["제품 계약", "Lite ALPS", "성공 기준", ["lite-alps-success-"]],
   ["제품 계약", "Lite ALPS", "범위", ["lite-alps-records-", "lite-alps-skips-"]],
   [
     "제품 계약",
     "계약 이전",
     "완전성과 반복 인계",
-    [
-      "feature-handoff-enriches-",
-      "feature-handoff-idempotent-",
-      "feature-handoff-ownership-",
-      "feature-handoff-drops-",
-    ],
+    ["feature-handoff-enriches-", "feature-handoff-idempotent-", "feature-handoff-ownership-"],
   ],
   [
     "제품 계약",
@@ -107,13 +90,8 @@ const groups = [
     "소유권과 승인",
     ["author-delegation-", "author-routes-", "author-review-", "author-defers-model-"],
   ],
-  ["결정 관리", "작성", "업무 경계", "경계 발견", ["author-groups-", "author-discovers-"]],
   ...[
-    [
-      "업무 맥락 확인",
-      "작성 경로",
-      ["author-checks-business-context", "author-checks-business-recorded-"],
-    ],
+    ["업무 맥락 확인", "작성 경로", ["author-checks-business-recorded-"]],
     [
       "업무 맥락 확인",
       "준수 계약과 제안",
@@ -126,12 +104,7 @@ const groups = [
     [
       "업무 맥락 확인",
       "동기화·가져오기·통합",
-      [
-        "author-checks-business-sync-body",
-        "author-checks-business-sync-revert",
-        "author-checks-business-import",
-        "author-checks-business-rollup",
-      ],
+      ["author-checks-business-sync-body", "author-checks-business-sync-revert"],
     ],
     [
       "업무 맥락 확인",
@@ -139,7 +112,6 @@ const groups = [
       [
         "author-checks-business-split-",
         "author-checks-business-supersede",
-        "author-checks-business-deprecate-",
         "author-checks-business-no-model",
       ],
     ],
@@ -153,11 +125,7 @@ const groups = [
     [
       "조회 착수와 기준 상태",
       "확정되지 않은 맥락",
-      [
-        "author-checks-business-unsettled-",
-        "author-checks-business-history-",
-        "author-checks-business-open-",
-      ],
+      ["author-checks-business-unsettled-", "author-checks-business-open-"],
     ],
   ].map((group) => ["결정 관리", "작성", "업무 경계", ...group]),
   [
@@ -191,30 +159,16 @@ const groups = [
     "의도와 계약",
     ["sync-batches-", "sync-resumes-", "sync-prefers-"],
   ],
-  ["결정 관리", "동기화와 통합", "표현과 검증", ["sync-rewrites-"]],
   ["결정 관리", "동기화와 통합", "통합 범위", ["rollup-"]],
   ["결정 관리", "동기화와 통합", "세션 분류", "ADR 작성 대상", ["hook-admission-"]],
   ["결정 관리", "동기화와 통합", "세션 분류", "업무 규칙 변경", ["hook-business-"]],
   ["결정 관리", "동기화와 통합", "세션 분류", "요구값 변경", ["hook-value-"]],
   ...[
-    [
-      "구축 진입과 ADR 검토",
-      "첫 구축 진입",
-      ["ontology-build-offers-", "ontology-build-reuses-review-", "ontology-build-one-time-"],
-    ],
-    [
-      "구축 진입과 ADR 검토",
-      "리뷰 방식 기록",
-      ["ontology-build-unanswered-review-", "ontology-build-remembers-review-"],
-    ],
+    ["구축 진입과 ADR 검토", "리뷰 방식 기록", ["ontology-build-unanswered-review-"]],
     [
       "구축 진입과 ADR 검토",
       "ADR 검토 경로와 검증 재사용",
-      [
-        "ontology-build-reviews-then-",
-        "ontology-build-without-adrs-",
-        "ontology-build-reuses-verified-",
-      ],
+      ["ontology-build-reviews-then-", "ontology-build-reuses-verified-"],
     ],
     // Each probes- case asks several independent build questions in one run.
     [
@@ -228,19 +182,11 @@ const groups = [
       ["ontology-build-probes-marks-", "ontology-build-diffs-current-"],
     ],
     ["후보 보고와 질문", "질문 해소·사건 지도와 근거 보존", ["ontology-build-probes-questions-"]],
-    [
-      "후보 보고와 질문",
-      "질문 세션의 답 반영과 질의응답",
-      [
-        "ontology-build-discussion-",
-        "ontology-build-posts-follow-",
-        "ontology-build-reads-conversation-",
-      ],
-    ],
+    ["후보 보고와 질문", "질문 세션의 답 반영과 질의응답", ["ontology-build-discussion-"]],
     ["저장 승인", "상태 근거와 승인 요약", ["ontology-build-probes-status-"]],
   ].map((group) => ["결정 관리", "업무 온톨로지", "모델 구축", ...group]),
   ["결정 관리", "업무 온톨로지", "변경 승인", ["ontology-edit-"]],
-  ["결정 관리", "업무 온톨로지", "준비 상태와 실행 정렬", ["ontology-sync-", "ontology-align-"]],
+  ["결정 관리", "업무 온톨로지", "준비 상태와 실행 정렬", ["ontology-align-"]],
   ["결정 관리", "업무 온톨로지", "세션 안내와 맥락 조회", ["ontology-session-", "ontology-query-"]],
   ["구현 보장", "의존성과 계획", "선행 상태와 계획", ["impl-blocks-", "impl-plans-"]],
   ["구현 보장", "의존성과 계획", "의도와 기본값 판단", ["impl-resolves-", "impl-uses-intent-"]],
@@ -248,32 +194,23 @@ const groups = [
     "구현 보장",
     "완료와 검증",
     "사전 검증과 완료",
-    ["impl-completes-", "impl-requires-", "impl-provability", "impl-check-"],
+    ["impl-completes-", "impl-provability", "impl-check-"],
   ],
   ["구현 보장", "완료와 검증", "평가와 증거", ["impl-distinguishes-"]],
   [
     "구현 보장",
     "완료와 검증",
     "업무 맥락과 검증 연결",
-    [
-      "impl-reports-business-context-",
-      "impl-reports-business-scenarios-",
-      "impl-reports-business-alignment-",
-    ],
+    ["impl-reports-business-context-", "impl-reports-business-alignment-"],
   ],
-  [
-    "구현 보장",
-    "완료와 검증",
-    "업무 맥락과 상태 전이",
-    ["impl-reports-business-auto-", "impl-reports-business-pending-"],
-  ],
+  ["구현 보장", "완료와 검증", "업무 맥락과 상태 전이", ["impl-reports-business-pending-"]],
   ["구현 보장", "규모와 전달", ["impl-high-", "impl-isolates-"]],
   ["구현 보장", "실행 수단", ["refactor-", "bedrock-"]],
   [
     "리뷰와 설명",
     "판정 근거",
     "계약 충족의 증거",
-    ["impl-review-evidence-", "impl-review-provability", "impl-review-stays-local-"],
+    ["impl-review-provability", "impl-review-stays-local-"],
   ],
   [
     "리뷰와 설명",
@@ -282,31 +219,8 @@ const groups = [
     ["impl-review-enum-", "impl-review-surfaces-"],
   ],
   ["리뷰와 설명", "역할과 완료", ["impl-review-selects-risk-", "impl-review-delivers-completion-"]],
-  ["리뷰와 설명", "이해도 확인", ["impl-review-selects-useful-"]],
   ["리뷰와 설명", "보고서 품질", "인지부하", ["comprehension-"]],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "단계별 이해",
-    "독자 맥락",
-    ["report-drilldown-familiar-", "report-drilldown-experienced-", "report-drilldown-no-reader-"],
-  ],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "단계별 이해",
-    "깊이와 의미 검토",
-    ["report-drilldown-distinguishes-", "report-drilldown-rejects-", "report-drilldown-path-"],
-  ],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "단계별 이해",
-    "시각 표현과 인쇄",
-    "전체 그림",
-    "작성 기본값",
-    ["report-drilldown-overview-explicit", "report-drilldown-overview-default"],
-  ],
+  ["리뷰와 설명", "보고서 품질", "단계별 이해", "독자 맥락", ["report-drilldown-familiar-"]],
   [
     "리뷰와 설명",
     "보고서 품질",
@@ -316,22 +230,6 @@ const groups = [
     "제약과 검토",
     ["report-drilldown-overview-"],
   ],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "단계별 이해",
-    "시각 표현과 인쇄",
-    "세부 그림",
-    ["report-drilldown-visual-", "report-diagram-"],
-  ],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "단계별 이해",
-    "시각 표현과 인쇄",
-    "인쇄",
-    ["report-drilldown-print-"],
-  ],
   ["리뷰와 설명", "보고서 품질", "단계별 이해", "목적과 인과", ["report-drilldown-"]],
   [
     "리뷰와 설명",
@@ -340,7 +238,6 @@ const groups = [
     "생성 여부 판단",
     ["report-scope-chat-by-", "report-scope-complex-", "report-scope-ambiguous"],
   ],
-  ["리뷰와 설명", "보고서 품질", "생성 범위", "텍스트 전달과 퀴즈", ["report-scope-text-"]],
   [
     "리뷰와 설명",
     "보고서 품질",
@@ -348,20 +245,12 @@ const groups = [
     "명시적 전달 계약",
     ["report-scope-chat-as-", "report-scope-requested-"],
   ],
-  ["리뷰와 설명", "보고서 품질", "생성 범위", "학습 지원과 전달 검증", ["report-scope-finish-"]],
   [
     "리뷰와 설명",
     "보고서 품질",
     "근거 보존",
     "조건과 허용 행동",
     ["report-regression-shared-", "report-regression-notification-"],
-  ],
-  [
-    "리뷰와 설명",
-    "보고서 품질",
-    "근거 보존",
-    "문서와 출처",
-    ["report-artifact-", "report-regression-artifact-"],
   ],
   [
     "리뷰와 설명",
@@ -457,37 +346,32 @@ function summaryText(runs, { includeResources = true } = {}) {
   return `${counts} 알려진 비용 $${s.knownCostUSD.toFixed(4)}, 금액 미측정 호출 ${s.unpricedCalls}회.${judge} 누적 실행 시간 ${(s.elapsedMs / 1000).toFixed(1)}초.`;
 }
 
-/** A live automatic run's per-case regression result, with a confirmation named as such. */
-function outcomeText(report, runs) {
-  if (report.repeatPolicy !== "auto" || report.mode !== "LIVE") return null;
-  const outcome = regressionOutcome(runs);
-  if (outcome.confirmedAfterFailure)
-    return `회귀 결과: 충족(확인 실행). 회귀 모델 실행은 미충족·미검증이었고 ${outcome.confirmation} 확인 실행에서 충족해 사례를 충족으로 판정했습니다. 두 실행의 판정은 아래와 원본 결과에 모두 남아 있습니다.`;
-  if (outcome.confirmation)
-    return outcome.confirmationVerdict === "ERROR"
-      ? `회귀 결과: 오류(확인 미완료). 회귀 모델 실행은 미충족·미검증이었지만 ${outcome.confirmation} 확인 실행이 오류로 끝나 판정하지 못했습니다.`
-      : `회귀 결과: 미충족·미검증. 회귀 모델 실패 후 ${outcome.confirmation} 확인 실행도 충족하지 못했습니다.`;
-  return `회귀 결과: ${statuses[outcome.verdict]}.`;
+/** Each judged run's mean obligation score and failed gates, with the rule that decides it. */
+function scoreText(runs) {
+  const scored = runs.filter((run) => typeof run.score === "number");
+  if (!scored.length) return null;
+  const parts = scored.map(
+    (run) =>
+      `${run.variant} #${run.repeat} ${run.score.toFixed(2)}점(${run.failedGates?.length ? `실패한 게이트 ${run.failedGates.join(", ")}` : "실패한 게이트 없음"})`,
+  );
+  return `의미 점수: ${parts.join(", ")}. 평균 4.0 이상, 모든 게이트 통과, 필수 기계 검사 통과일 때 충족입니다.`;
 }
 
-/** Count per-case regression results and name the cases a confirmation run passed. */
+/** A live automatic run's per-case regression result. */
+function outcomeText(report, runs) {
+  if (report.repeatPolicy !== "auto" || report.mode !== "LIVE") return null;
+  return `회귀 결과: ${statuses[regressionOutcome(runs).verdict]}.`;
+}
+
+/** Count per-case regression results. */
 function outcomeSummary(report) {
   if (report.repeatPolicy !== "auto" || report.mode !== "LIVE") return [];
-  const outcomes = report.cases.map((item) => [
-    item.id,
+  const outcomes = report.cases.map((item) =>
     regressionOutcome(report.runs.filter((r) => r.caseId === item.id)),
-  ]);
-  const count = (verdict) => outcomes.filter(([, o]) => o.verdict === verdict).length;
-  const confirmed = outcomes.filter(([, o]) => o.confirmedAfterFailure);
+  );
+  const count = (verdict) => outcomes.filter((o) => o.verdict === verdict).length;
   return [
-    `사례별 회귀 결과: 충족 ${count("PASS")}개` +
-      (confirmed.length
-        ? `(그중 회귀 모델 실패 후 확인 실행에서 충족 ${confirmed.length}개: ${confirmed.map(([id, o]) => `${id} — ${o.confirmation}`).join(", ")})`
-        : "") +
-      `, 미충족·미검증 ${count("NOT_PROVEN")}개, 오류 ${count("ERROR")}개, 미실행 ${count("NOT_RUN")}개.` +
-      (report.confirmModel
-        ? ` 회귀 모델의 의미 실패는 ${report.confirmModel}에서 한 번 확인하며, 그 실행이 충족하면 사례를 충족으로 봅니다.`
-        : ""),
+    `사례별 회귀 결과: 충족 ${count("PASS")}개, 미충족·미검증 ${count("NOT_PROVEN")}개, 오류 ${count("ERROR")}개, 미실행 ${count("NOT_RUN")}개.`,
   ];
 }
 
@@ -651,9 +535,11 @@ export function saveSkillsReport(
           ? "통제된 선택 과제에서 배포된 스킬 이름과 설명을 사용했다. 실제 클라이언트의 설치·자동 호출은 검증 범위 밖이다."
           : "승인 전에 문서를 변경했다가 되돌렸다면 원상 복구 후에도 그 도구 호출을 평가 근거에 포함한다.",
     ];
+    if (type === "execution") section.paragraphs.push(SCORE_RULE);
     if (type === "classification" && cases.some((c) => c.semanticObligations)) {
       section.paragraphs.push(
         "의미 평가가 설정된 사례는 DeepEval GEval로 응답·결과물·도구 기록을 고정된 행동 기준과 대조합니다. 기존 로컬 검사도 있는 경우 두 판정을 모두 충족해야 합니다. 태그나 완료 선언만으로 실제 행동이 입증되지는 않습니다.",
+        SCORE_RULE,
       );
     }
     if (type === "routing") {
@@ -686,7 +572,7 @@ export function saveSkillsReport(
         expanded: true,
         paragraphs: [
           summaryText(runs),
-          ...[outcomeText(report, runs)].filter(Boolean),
+          ...[scoreText(runs), outcomeText(report, runs)].filter(Boolean),
           ...summarizeReportAxes(item, runs).map(
             ({ label, counts }) =>
               `${label}: 통과 ${counts.PASS}회, 위반 ${counts.FAIL}회, 미검증 ${counts.UNVERIFIED}회, 평가 오류 ${counts.ERROR}회, 미실행 ${counts.NOT_RUN}회, 세부 판정 기록 없음 ${counts.MISSING}회.`,
@@ -727,7 +613,7 @@ export function saveSkillsReport(
     scope: "원본 결과의 재현과 한계",
     preview: "반복 횟수와 모델·실행 조건을 확인해 비교 가능한 결과를 구분한다.",
     paragraphs: [
-      `평가 시각 ${report.generatedAt}. 선택 ${JSON.stringify(report.selection)}. ${report.repeatPolicy === "auto" ? `반복 자동: 기본 1회(새 사례·확정 확인 2회), ${report.confirmModel ? `의미 실패는 ${report.confirmModel}에서 한 번 확인하고 실행·채점 오류는` : "실패·오류 시"} 최대 ${report.autoMaxRuns ?? 3}회까지 새로 실행. 실패가 알려졌거나 채점이 바뀌면 행동 지문이 같은 저장 결과를 모두 표본에 남김` : `반복 ${report.runsPerCase}회`}. ${summaryText(report.runs)}`,
+      `평가 시각 ${report.generatedAt}. 선택 ${JSON.stringify(report.selection)}. ${report.repeatPolicy === "auto" ? `반복 자동: 기본 1회(새 사례·확정 확인 2회), 충족·의미 실패는 반복하지 않고 실행·채점 오류만 최대 ${report.autoMaxRuns ?? 3}회까지 새로 실행. 실패가 알려졌거나 채점이 바뀌면 행동 지문이 같은 저장 결과를 모두 표본에 남김` : `반복 ${report.runsPerCase}회`}. ${summaryText(report.runs)}`,
       ...outcomeSummary(report),
       ...originNames(report),
       ...(report.sourceReport

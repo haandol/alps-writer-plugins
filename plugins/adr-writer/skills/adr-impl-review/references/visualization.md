@@ -44,17 +44,11 @@ box-drawing art.
    cannot hide a missing detailed flow.
 2. Check view, participants, labels, boundaries, branches and before/after
    consistency against the evidence; the validator checks structure, not truth.
-3. Materialize and validate: IDs, ownership, references, type, `Notice:` and the
-   bundled Mermaid grammar — syntax, not appearance.
-4. Generate the HTML and check its markup, styles and evidence references under
-   [the common delivery owner](../../report-writer/references/format-and-layout.md).
-   Only when browser, interaction, viewport or print QA is explicitly requested,
-   load [requested browser QA](requested-browser-qa.md). Opening is not visual
-   verification, and skipped optional browser checks do not block delivery.
-5. The HTML reports success only after SVG creation; a failure keeps the source
-   and a visible error. A source fallback or pending figure is not a rendered
-   figure. Keep valid syntax rather than fitting a local subset, and explain a
-   notation the engine or format cannot render.
-
-The parser and engine are bundled, so diagrams need no installation or network,
-and authored scripts and callbacks are inert.
+3. Materialize, validate and render through the [delivery spine](artifact-contract.md)
+   and [the common delivery owner](../../report-writer/references/format-and-layout.md):
+   validation checks IDs, ownership, references, type, `Notice:` and Mermaid
+   syntax, not truth or appearance, and a source fallback or pending figure is
+   not a rendered figure. Keep valid syntax rather than fitting a local subset,
+   and explain a notation the engine or format cannot render. Browser,
+   interaction, viewport or print QA runs only on explicit request
+   ([requested browser QA](requested-browser-qa.md)) and never blocks delivery.

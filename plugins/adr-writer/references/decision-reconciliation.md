@@ -64,8 +64,5 @@ replaced, retired or unresolved; an unresolved residual obligation keeps its
 source. The latest content does not authorize merging unrelated features,
 deleting files, renaming paths or overwriting concurrent edits.
 
-Recheck affected sources before applying a prepared candidate: preserve changes
-made while questions were pending, rebase the candidate and revalidate, and
-reconfirm only a new material conflict, changed contract or expanded approval
-scope. Comparison notes, source excerpts and answer routing are disposable review
-evidence, never an approval registry or another contract authority.
+Apply prepared candidates as `decision-questions.md` "Apply answers and continue"
+directs; comparison notes and source excerpts stay disposable evidence.

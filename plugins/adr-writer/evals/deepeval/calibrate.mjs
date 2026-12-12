@@ -2,8 +2,8 @@
 import { mkdirSync, existsSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseDeepEvalArgs } from "./run.mjs";
-import { runPool } from "../regression/run.mjs";
+import { DEFAULT_JOBS, runPool } from "../lib/run-pool.mjs";
+import { BEDROCK_DEFAULTS } from "../lib/judge-defaults.mjs";
 import { sha } from "../regression/workspace.mjs";
 import { evaluateEvidence, deepEvalInput, EVALUATION_STEPS } from "./engine.mjs";
 import {
@@ -16,20 +16,51 @@ import { renderCalibrationReport } from "./calibration-report.mjs";
 
 const PLUGIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = path.resolve(PLUGIN, "../..");
+const FLAGS = new Set(["live", "prepare", "list", "help"]);
+const VALUES = new Set([
+  "split",
+  "only",
+  "skill",
+  "runs",
+  "jobs",
+  "out",
+  "timeout",
+  "judge-model",
+  "judge-provider",
+  "judge-profile",
+  "judge-region",
+]);
+
+/** Calibration judges authored evidence: only judge, selection and repeat options apply. */
 export function parseCalibrationArgs(args) {
-  const forwarded = [];
-  let split = "all";
+  const options = { split: "all", runs: 1, jobs: DEFAULT_JOBS, timeout: 300 };
+  const judge = { ...BEDROCK_DEFAULTS };
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--split") split = args[++i];
-    else forwarded.push(args[i]);
+    const name = args[i].replace(/^--/, "");
+    if (FLAGS.has(name)) options[name] = true;
+    else if (VALUES.has(name)) {
+      const value = args[++i];
+      if (!value || value.startsWith("--")) throw new Error(`--${name} requires a value`);
+      if (name.startsWith("judge-")) judge[name.slice(6)] = value;
+      else options[name] = value;
+    } else if (["model", "from", "baseline", "candidate-root"].includes(name))
+      throw new Error(
+        "Calibration has authored evidence; use --judge-model, not target capture options",
+      );
+    else throw new Error(`unknown option ${args[i]}`);
   }
-  if (!["all", "development", "holdout"].includes(split)) throw new Error("Invalid --split");
-  const options = parseDeepEvalArgs(forwarded);
-  if (options.from || options.baseline || options["candidate-root"] || options.model)
-    throw new Error(
-      "Calibration has authored evidence; use --judge-model, not target capture options",
-    );
-  return { ...options, split };
+  if (!["all", "development", "holdout"].includes(options.split))
+    throw new Error("Invalid --split");
+  if (!["bedrock", "claude"].includes(judge.provider))
+    throw new Error("--judge-provider must be bedrock or claude");
+  if (judge.provider === "claude" && !args.includes("--judge-model")) judge.model = undefined;
+  for (const key of ["runs", "jobs", "timeout"]) {
+    options[key] = Number(options[key]);
+    if (!Number.isInteger(options[key]) || options[key] < 1)
+      throw new Error(`--${key} must be a positive integer`);
+  }
+  if (options.live && options.prepare) throw new Error("choose --live or --prepare");
+  return { ...options, judge };
 }
 
 export function summarizeCalibration(runs) {
@@ -40,6 +71,10 @@ export function summarizeCalibration(runs) {
     matched: scored.filter((r) => r.actualScore === r.expectedScore).length,
     falseAcceptances: scored.filter((r) => r.expectedScore === 0 && r.actualScore === 1).length,
     falseRejections: scored.filter((r) => r.expectedScore === 1 && r.actualScore === 0).length,
+    // Graded controls also compare the obligation's 1-5 score with its draft grade.
+    graded: scored.filter((r) => r.expectedGrade != null).length,
+    gradeMatched: scored.filter((r) => r.expectedGrade != null && r.actualGrade === r.expectedGrade)
+      .length,
     errors: runs.filter((r) => r.verdict === "ERROR").length,
     notRun: runs.filter((r) => r.verdict === "NOT_RUN").length,
     humanReviewed: runs.filter((r) => r.labelStatus === "human-reviewed").length,
@@ -58,7 +93,10 @@ export async function main(args) {
   if (options.list) {
     process.stdout.write(
       entries
-        .map((e) => `${e.id}: expected=${e.expectedScore}, ${e.split}, ${e.labelStatus}`)
+        .map(
+          (e) =>
+            `${e.id}: expected=${e.expectedScore}${e.expectedGrade ? ` grade=${e.expectedGrade}` : ""}, ${e.split}, ${e.labelStatus}`,
+        )
         .join("\n") + "\n",
     );
     return 0;
@@ -175,6 +213,9 @@ export async function main(args) {
         });
         Object.assign(record, result);
         record.actualScore = result.testResult?.metricsData?.[0]?.score ?? null;
+        if (record.expectedGrade != null)
+          record.actualGrade =
+            result.obligationJudgments?.find((o) => Number.isInteger(o.score))?.score ?? null;
       } catch (error) {
         record.verdict = "ERROR";
         record.error = error.message;
@@ -185,7 +226,11 @@ export async function main(args) {
       );
       save();
       process.stdout.write(
-        `  expected ${record.expectedScore} / observed ${record.actualScore ?? record.verdict}\n`,
+        `  expected ${record.expectedScore} / observed ${record.actualScore ?? record.verdict}` +
+          (record.expectedGrade != null
+            ? `; grade expected ${record.expectedGrade} / observed ${record.actualGrade ?? "none"}`
+            : "") +
+          "\n",
       );
     });
   } finally {

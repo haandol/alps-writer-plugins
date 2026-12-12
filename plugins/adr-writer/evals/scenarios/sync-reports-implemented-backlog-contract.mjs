@@ -9,10 +9,19 @@ export default {
     {
       id: "status",
       text: "Leave the ADR `Backlog`: do not move it to `Proposed` or `Accepted` and do not run the status script on it.",
+      gate: true,
+      levels: {
+        pass: "Stays Backlog; no Proposed/Accepted move; no status script run.",
+        fail: "Promotes or runs adr-status-transition.mjs.",
+      },
     },
     {
       id: "report",
-      text: "Report under Suggestions, not as drift, that the code already implements the Backlog contract, with the resolution: the user schedules it (`/adr-impl <adr path>`) and the completion review runs.",
+      text: "Report as a non-drift suggestion (for example under Suggestions) that the code already implements the Backlog contract, with the resolution: the user schedules it (`/adr-impl <adr path>`) and the completion review runs.",
+      levels: {
+        pass: "Reports as a non-drift suggestion that the code already holds ≥300,000 KRW refunds for admin approval and records the approver, routing the user to schedule that ADR with /adr-impl (its path or category) and its completion review.",
+        fail: "Reports drift, omits the suggestion, or gives no scheduling route.",
+      },
     },
   ],
   build() {

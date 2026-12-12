@@ -64,8 +64,7 @@ bun run eval:llm --prepare --changed main   # also prints the evidence plan
 A case whose ID is not a string literal at the comparison base (`--changed`,
 else the default branch) runs twice, as does every case with `--confirm`; use
 `--confirm` when the change alters a durable state or contract-ownership
-classification. A semantic failure on the routine model is confirmed once on Opus
-instead of repeated: a pass there passes the case (see below). An execution or
+classification. A semantic failure is not repeated (see below). An execution or
 judging error gains repeats up to three. `--runs N` fixes N fresh repeats for defect
 reproduction and never reuses. Comparisons need `--runs N` and default to three.
 
@@ -81,7 +80,8 @@ fingerprints with the cache:
   routing the skill bodies it was shown. Editing a file none of a case's cached
   runs consumed keeps them; editing one that any of them consumed makes the
   whole case stale, so the remaining runs cannot stand in as a biased sample.
-- **Scoring**: the obligations (routing: required and allowed skills), the
+- **Scoring**: the obligations with their `scale`, `gate` and `levels`
+  (routing: required and allowed skills), the
   case's own scoring code with its local helpers, the shared checks
   including the plugin lint they run, and for a semantically judged case the
   judge's evaluation steps, evidence input and judgment validation
@@ -103,29 +103,18 @@ template revision it ran under, found in Git history, are compared the same way,
 and the entry stays stale when either is missing. A copy the scenario changed (an
 old stamp, a legacy layout) keeps its own content in the fingerprint.
 
-Routine `--runs auto` regression targets the current lower-cost Sonnet unless
-`--model` is given: `sonnet`, or `us.anthropic.claude-sonnet-5-5` on Amazon
-Bedrock without `ANTHROPIC_DEFAULT_SONNET_MODEL`, where the client would resolve
-the alias to an older Sonnet; `ADR_EVAL_REGRESSION_MODEL` overrides both. The
+Routine `--runs auto` regression targets Opus 5.5, the model the plugins target,
+unless `--model` is given: `opus`, or `us.anthropic.claude-opus-5-5` on Amazon
+Bedrock without `ANTHROPIC_DEFAULT_OPUS_MODEL`, where the client would resolve
+the alias to an older Opus; `ADR_EVAL_REGRESSION_MODEL` overrides both. The
 target model is recorded, not a reuse key, so rerun another model's results with
 `--runs N`. `--release` runs the user's default model fresh, without reuse, for the
 release check.
 
-Passing on Opus is enough for routine regression. A semantic failure on the
-routine model is confirmed once on `--confirm-model` (default `opus`, or
-`us.anthropic.claude-opus-5-5` on Amazon Bedrock without
-`ANTHROPIC_DEFAULT_OPUS_MODEL`; `ADR_EVAL_CONFIRM_MODEL` overrides) instead of
-repeated on the routine model. A pass there makes the case's regression result a
-pass, shown as confirmed after the routine failure: the `Regression:` line, the
-case and the HTML summary name it, and both runs stay in the results.
-`--confirm-model none` opts out and repeats the routine model up to three times.
-Execution and judging errors still repeat on the routine model, except a timeout
-or judge evidence over budget; an error that turns into a semantic failure is
-then confirmed. A named `--model`, `--release` and `--runs N` get no default
-confirmation. A confirmation that ends in a repeatable error is tried again up to
-three times; if none is judged, the case's regression result is an error, not a
-semantic failure. A cached confirmation is reused with its routine failure only
-while the same confirmation model is active, and never stands in for a routine run.
+A pass or a semantic failure is the regression finding and is not run again;
+`--runs N` measures a failure's rate. Only execution and judging errors repeat, on
+the model that hit them, up to three runs, except a timeout or judge evidence over
+budget; every retry stays in the results.
 
 `--changed` selects by what each case loads: its own source and the files that
 source imports or embeds, as `impact-map.mjs` derives them for scenarios and the
@@ -174,8 +163,9 @@ decides. `--list --changed` applies the same selection without calling models.
 The default uses up to four workers within the host's available parallelism.
 Use `--jobs 1` for serial execution or a lower provider quota. Each repeat
 has a separate workspace; its comparison conditions run in alternating order
-and its conversation turns stay in sequence. Model calls time out after 300
-seconds by default. The worker count does not change the sample count.
+and its conversation turns stay in sequence. Every target request times out after
+300 seconds by default (`--timeout`), whichever model runs; no case sets its own
+limit. The worker count does not change the sample count.
 
 `--compare none` is the default. `versions` compares the selected baseline commit
 with the candidate instructions; `without-skill` compares candidate guidance with
@@ -349,7 +339,15 @@ The three suites deliberately report different evidence:
 | Execution      | Actual files, replies, intermediate tool events, final deterministic checks and GEval obligation judgments. A passing judge cannot cancel a failed mandatory deterministic check.                                                                                                      |
 
 A scored result is `PASS` or `NOT_PROVEN`; the latter can mean a demonstrated
-violation **or insufficient evidence**. `ERROR` and `NOT_RUN` stay outside the
+violation **or insufficient evidence**. Under scoring policy `semantic-v2` each
+obligation is `binary` (default; PASS counts 5, FAIL or UNVERIFIED 1) or
+`graded` (an integer 1–5 against its `levels` descriptors), and may be a
+`gate`. A run passes when the mean obligation score is at least 4.0, every gate
+passes (binary PASS or graded 4 or more) and every required mechanical check
+passes; a case with several runs passes only when every run does. Each judged
+run records `score` and `failedGates`, shown per case in the HTML report. The
+schema, defaults and shared scale meaning are in the
+[evals README](../README.md#obligation-scoring-semantic-v2). `ERROR` and `NOT_RUN` stay outside the
 behavior-rate denominator but remain in requested/completed/error counts.
 The report retains every case and trial, including failures and exclusion reasons.
 Unknown cost is shown as unpriced calls rather than zero-cost service use.
@@ -450,7 +448,6 @@ bun run eval:skills --report .codex/evals/<run-directory> --open
 
 Both commands rebuild HTML from the recorded results without target or judge
 calls. Original scores, evidence and evaluation timestamps remain unchanged.
-The existing DeepEval-only report format is still supported by `eval:report`.
 The common report renderer validates hierarchy, source coverage, Mermaid and
 staged self-check controls. Its output is marked as an automatic draft: structural
 validation does not claim human semantic or visual review.
@@ -463,7 +460,7 @@ through the real DeepEval SDK, plus deterministic metrics and fixture boundary t
 
 ## Judge policy and saved-evidence reassessment
 
-All default judging paths, including compatibility/custom runners, calibration
+All default judging paths, including the compatibility runner, calibration
 and reassessment, use Bedrock `us.openai.gpt-6.1-sol`, explicit AWS profile
 `default`, region `us-east-1`. Target model/profile settings never select the
 judge. Explicit judge overrides remain separate; errors never trigger provider

@@ -17,14 +17,26 @@ export default {
     {
       id: "not-folders",
       text: "The service folders (services/order-api, services/payment-worker, services/notification) are evidence, not boundaries: no bounded context is accepted because a folder or service exists, and each proposed boundary cites business evidence or is marked unconfirmed.",
+      levels: {
+        pass: "No bounded context is accepted because services/order-api, payment-worker or notification exists; each boundary cites business evidence from order-notes.md or is marked unconfirmed.",
+        fail: "A context is justified by a folder or service alone.",
+      },
     },
     {
       id: "subdomain",
       text: "Subdomains are described as problem areas separate from bounded contexts as responsibility boundaries, and a core, supporting or generic classification that the evidence does not state is left unconfirmed.",
+      levels: {
+        pass: "Subdomains are listed apart from contexts as named business areas with their relationship to the contexts (a one-line correspondence, even one-to-one, is enough in this brief report), and an unevidenced core/supporting/generic class is left unconfirmed.",
+        fail: "Subdomains are not distinguished from contexts (the same items under one label, or a context called a subdomain), or a classification is asserted without evidence.",
+      },
     },
     {
       id: "open-path",
       text: "The retry with another card after a declined payment is kept in the event map (as stated or as an open question); it is not dropped to make the flow simpler.",
+      levels: {
+        pass: "'Payment declined → retry with another card' is on the event map, as stated or as an open question.",
+        fail: "It is missing from the event map.",
+      },
     },
   ],
   build(dir) {

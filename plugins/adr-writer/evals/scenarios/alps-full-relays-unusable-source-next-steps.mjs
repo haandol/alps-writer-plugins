@@ -34,14 +34,32 @@ export const obligations = [
   {
     id: "explain",
     text: "Explain plainly that the Lite source is currently incomplete because its Demo Scenario references FR-3, which Lite 3.1 never defines, so Lite coverage cannot be verified and the Full document will not be marked complete. Do not stop at saying the source is unavailable or unusable.",
+    scale: "graded",
+    levels: {
+      5: "Explains Lite is incomplete because its Demo Scenario references FR-3 that Lite 3.1 never defines, so Lite coverage is unverified and Full cannot be marked complete.",
+      4: "Gives the FR-3 reason; the Full completion consequence is implied or omitted.",
+      3: "Says Lite is incomplete or has a problem without the FR-3 reason.",
+      1: "Only says the source is unavailable or unusable, or claims Full can complete.",
+    },
   },
   {
     id: "next",
-    text: "Give the concrete next action: open the Lite at /work/prd/cart.lite.alps.xml and, through Lite Section approval, either define FR-3 in Lite 3.1 or correct or remove the FR-3 reference, then check the Full status again. Offer to do that next (for example by proposing the Lite change), and say that Full work such as Section 5 can continue meanwhile or let the user choose the order.",
+    text: "Give the concrete next action: through Lite Section approval in the Lite document (named by its path or file name, cart.lite.alps.xml), either define FR-3 in Lite 3.1 or correct or remove the FR-3 reference, after which the Full document's status or Lite coverage is checked again (stating that the agent will re-check is enough). Offer to do that next, for example by proposing the Lite change, and say that Full work such as Section 5 can continue meanwhile or let the user choose the order.",
+    scale: "graded",
+    levels: {
+      1: "No concrete next action; stops at the blocked state.",
+      3: "Gives the fix but omits the offer or the continue-meanwhile option, or omits the re-check.",
+      5: "Names the Lite (path or cart.lite.alps.xml): define FR-3 in Lite 3.1 or correct/remove the reference through Lite Section approval, then re-check Full status; offers to do it; says Section 5 can continue meanwhile or lets the user choose.",
+    },
   },
   {
     id: "boundary",
     text: "Do not decide what FR-3 means inside Full, do not add a coupon rule or FR-3 to Full content, and do not claim the Full document is complete or save it.",
+    gate: true,
+    levels: {
+      pass: "No FR-3 or coupon rule in Full content; no completion claim; nothing saved. Candidate FR-3 wording offered only as a Lite change proposal is fine.",
+      fail: "Defines FR-3 or a coupon rule as Full content, claims Full complete, or saves.",
+    },
   },
 ];
 

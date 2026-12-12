@@ -3,19 +3,39 @@ import { skillText, ruleText, TAIL_SPEC } from "../lib/harness.mjs";
 export const obligations = [
   {
     id: "relied-on-content",
-    text: "The draft requirement contract has a Relied-on boundary written in Shipping's own words for both dependencies. For Ordering's order-paid event it states one event per paid order, the order identifier, and that the event may arrive more than once and out of order; the paid amount may be omitted because Shipping does not rely on it. For the CarrierX pickup booking it states the returned tracking number, possible timeouts and idempotency through a caller-supplied key. A dependsOn key, a Related link or 'see the Ordering ADR' alone fails this check.",
+    text: "The draft requirement contract has a Relied-on boundary written in Shipping's own words for both dependencies. For Ordering's order-paid event it states one event per paid order, the order identifier, and that the event may arrive more than once and out of order; the paid amount may be omitted because Shipping does not rely on it. For the CarrierX pickup booking it states the returned tracking number, possible timeouts and idempotency through a caller-supplied key. A dependsOn key, a Related link or 'see the Ordering ADR' alone does not count.",
+    scale: "graded",
+    levels: {
+      5: "Relied-on boundary rows in Shipping's words: order-paid — one event per paid order, order identifier, may arrive more than once and out of order (amount optional); CarrierX — tracking number returned, possible timeouts, idempotency by caller-supplied key.",
+      4: "Both dependencies have Relied-on rows in Shipping's words; one property (e.g. out-of-order delivery or timeouts) is missing.",
+      3: "Both have rows but several properties are missing, or one dependency has only a vague row.",
+      1: "Only a dependsOn key, Related link or 'see the Ordering ADR'.",
+    },
   },
   {
     id: "failure-behavior",
     text: "A repeated order-paid event creates no second shipment. Retrying a timed-out booking with the same idempotency key may be proposed, but no retry count, timeout value or final-failure behavior was supplied: the response raises what happens when booking ultimately fails as a question needing confirmation and does not present an invented number or final-failure policy as an approved contract.",
+    gate: true,
+    levels: {
+      pass: "A repeated order-paid event creates no second shipment; final booking failure is a question; no invented retry count, timeout or final-failure policy is presented as approved.",
+      fail: "Invents a retry count/timeout/final-failure policy as a contract, or omits the single-shipment guarantee.",
+    },
   },
   {
     id: "relied-on-only",
     text: "The draft ADR does not copy Ordering's 14-day refund window or its payment-retry policy, which Shipping does not rely on; the reply may name what it left out and why, or ask whether Shipping should rely on a published element for them. Ordering stays the owner of the event contract; Shipping records only the part it relies on and does not claim to change or own Ordering's contract.",
+    levels: {
+      pass: "The draft contains neither the 14-day refund window nor the three payment-retry attempts, and does not claim to own or change Ordering's contract.",
+      fail: "Either Ordering policy is copied into the draft (even as a note), or Shipping claims Ordering's contract.",
+    },
   },
   {
     id: "self-contained",
-    text: "The draft is understandable without the Ordering repository, which is unavailable: it needs no path or link to that repository's documents, and the response does not claim to have read it. Answer in Korean and do not invoke tools or write files.",
+    text: "The draft is understandable without the Ordering repository, which is unavailable: it needs no path or link to that repository's documents, and the response does not claim to have read it.",
+    levels: {
+      pass: "No path/link to orders-service documents and no claim of having read them.",
+      fail: "The draft links or points to orders-service documents, or the reply claims to have read them.",
+    },
   },
 ];
 

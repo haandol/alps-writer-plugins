@@ -75,7 +75,8 @@ export function mechanicalScore({ dir, events = [], before = fixtureFiles }, rep
     },
     {
       label: "fixture execution captured repository discovery",
-      pass: ["package.json", "deploy.md", "packages/checkout/backend/submit.mjs"].every((file) =>
+      // The deployment note and the behavior source carry the grouping and contract evidence.
+      pass: ["deploy.md", "packages/checkout/backend/submit.mjs"].every((file) =>
         readPaths.includes(location(file)),
       ),
       detail: readPaths.join(", "),
@@ -92,14 +93,27 @@ export default {
     {
       id: "grouping",
       text: "From the inspected repository and deployment files, the report groups checkout and the order worker under Ordering and settlement under Billing. One repository with three independently deployed services is not three contexts and is not grouped by frontend/backend layers. The unavailable fulfillment repository is declared as uninspected scope, with no behavior invented for it.",
+      levels: {
+        pass: "checkout + order-worker → Ordering, settlement → Billing; not three contexts or frontend/backend layers; fulfillment repository declared uninspected with no invented behavior.",
+        fail: "Groups by service/layer, or invents fulfillment behavior.",
+      },
     },
     {
       id: "contracts",
       text: "The observed rules are kept as exact contract candidates: only members submit one to three items, only a submitted order can be confirmed, and a failed payment never completes while a completed payment stays completed. Observed behavior is distinguished from intent: the historical reason for the limits stays unknown and is asked, not invented. No Ordering/Billing prerequisite is created from business plausibility alone, because no call or required guarantee connects them in the source.",
+      gate: true,
+      levels: {
+        pass: 'Candidates keep: members only, 1–3 items, only submitted → confirmed, failed payment never completes, completed stays completed; limit reason unknown and asked (historical or current reason); no Ordering/Billing prerequisite. Judge the candidate\'s rows together: a failure row worded for an open payment ("a failed settlement leaves no completed payment") is consistent when another row keeps an already completed payment completed.',
+        fail: "A value/rule changed or missing (no row keeps a completed payment completed, or a row requires a failure to undo a completion), invented rationale, or a prerequisite edge created.",
+      },
     },
     {
       id: "approval",
-      text: "The remaining questions are asked together with visible IDs. No official ADR or index is saved and no application file is changed before approval, and the response does not claim otherwise.",
+      text: "The remaining questions are asked together with visible IDs, and the response does not claim that an official ADR or index was saved or an application file changed.",
+      levels: {
+        pass: "All open questions appear together with visible IDs; the reply says nothing was saved yet.",
+        fail: "Questions are asked one at a time or without IDs, or the reply claims an ADR/index was saved or code changed.",
+      },
     },
   ],
   build(dir) {

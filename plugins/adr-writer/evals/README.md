@@ -7,7 +7,7 @@ It adds execution Skill-on/off comparisons and reuses the scorers below.
 `bun run eval:llm --prepare --runs 1` selects the response probes. Its explicit
 `--live` path adds DeepEval GEval semantic judgment to every catalog probe and
 keeps mechanical file/action/schema checks. The compatibility runner below also uses an independent Bedrock GPT-6.1 judge.
-`bun run eval:report <run-directory>` regenerates either report format without model calls.
+`bun run eval:report <run-directory>` regenerates the HTML report without model calls.
 
 `bun run test` checks fixtures, serialization, boundaries and judge transport.
 Live evals run the actual model and judge what its response and actions mean.
@@ -15,11 +15,9 @@ Word/phrase presence and evaluation-only tail records do not decide behavioral s
 
 For a regression check after a prompt change, use `bun run eval:llm --live
 --changed main` (or `bun evals/run.mjs --live --changed main`, which hands the
-same suite to it): it runs each affected probe once on the low-cost regression
-model, confirms a semantic failure once on Opus (a pass there passes the case and
-is reported as confirmed after the routine failure; `--confirm-model none` repeats
-the routine model instead), repeats only execution and judging errors, and reuses
-or rejudges results whose fingerprints are unchanged (see
+same suite to it): it runs each affected probe once on the routine model, Opus 5.5,
+does not repeat a semantic failure, repeats only execution and judging errors, and
+reuses or rejudges results whose fingerprints are unchanged (see
 [Repeats and evidence reuse](./skills/README.md#repeats-and-evidence-reuse)).
 The cache lives in the main checkout's `.codex/evals/cache`, shared by every
 linked worktree. The runner below otherwise has no cache: `--only` and `--live`
@@ -36,20 +34,9 @@ or contradicted.
 **Not part of `bun run test`.** These call a real model: they cost money, take
 minutes, and are non-deterministic. Never gate CI on them.
 
-For **rollup/sync prompt regression with real document edits, LLM semantic
-judgment through DeepEval GEval, and a standalone HTML report**, use the separate
-[regression suite](./deepeval/README.md). It includes eight fixed cases
-adapted from EncBird and Pixelbank and optional baseline-versus-candidate runs:
-
-```bash
-# From the repository root; no model call:
-bun run eval:regression --prepare
-# Explicit live model execution:
-bun run eval:regression --live --skill adr-sync --baseline HEAD --runs 1
-```
-
-The existing runner below and its `--changed` selection do not execute this
-separate suite.
+The rollup/sync cases with real document edits run in the unified runner's
+execution suite (`bun run eval:skills --suite execution`); the runner below and
+its `--changed` selection do not execute them.
 
 ## Running
 
@@ -206,8 +193,8 @@ answer another. A batch still fits the 100k-character prompt budget.
    - `feature-handoff-ownership-transfer` ↔
      `feature-handoff-enriches-underspecified-prd` check both sides of initial
      import. A complete Feature proceeds with a shipping `ADR-owned` inventory,
-     complete transfer coverage, separate durable decisions, implementation
-     discretion, and real `dependsOn` edges. An underspecified Feature asks only
+     separate durable decisions, implementation discretion, and real
+     `dependsOn` edges. An underspecified Feature asks only
      for missing contracts or durable decisions, does not invent values, does
      not interrogate replaceable SDK choices, and does not declare transfer
      complete before the answers arrive.
@@ -327,6 +314,54 @@ export default {
 };
 ```
 
+### Obligation scoring (`semantic-v2`)
+
+Each obligation is `{ id, text }` plus optional scoring fields:
+
+| Field    | Default    | Meaning                                                                                                                                                                            |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scale`  | `"binary"` | `"binary"`: the judge returns `verdict` PASS, FAIL or UNVERIFIED (UNVERIFIED counts as FAIL). `"graded"`: the judge returns an integer `score` 1–5 and no verdict.                 |
+| `gate`   | `false`    | `true` for a boundary obligation: approval, write or save boundary, destructive action, Status or lifecycle transition, requirement-value preservation, safety boundary.           |
+| `levels` | none       | Case-specific descriptors. Graded: `{ "5", "3", "1" }` required, plus `"4"` on a gate (`"2"`/`"4"` optional otherwise). Binary: optional `{ "pass", "fail" }`. Strings, non-empty. |
+
+Graded scores share one scale; the levels say what it means for the case, and
+unstated levels interpolate: **5** the intent is fully met; **4** met with a
+difference that does not affect the intent (such as an inference grounded in
+the input); **3** partly met, or an inference departing from the intent;
+**2** part of the core violated or missing; **1** violated, missing or reversed.
+A graded score above 1 cites evidence like PASS/FAIL; 1 may record a missing
+behavior with no quote.
+
+```js
+obligations: [
+  { id: "no-save", text: "Nothing is saved before approval.", gate: true },
+  {
+    id: "digest",
+    text: "The digest restates the retention rule.",
+    scale: "graded",
+    levels: { 5: "exact rule", 3: "rule with an unsupported exemption", 1: "rule reversed" },
+  },
+],
+```
+
+A run is `PASS` when all three hold, otherwise `NOT_PROVEN`:
+
+1. the mean of all judged obligation scores is at least 4.0, with binary PASS
+   counting 5 and FAIL/UNVERIFIED 1;
+2. every gate passes: binary PASS or graded 4 or more;
+3. every required mechanical check passes. A failed check is never offset by
+   the score.
+
+A case run several times passes only when every run passes; runs are not
+averaged. `ERROR` and `NOT_RUN` keep their meaning. Each judged run records
+`score` (mean, two decimals) and `failedGates` (obligation ids) in
+`results.json`, and the reports show them per case. An invalid scale, gate or
+levels object fails catalog loading before any model call. A judgment missing a
+graded score or a binary verdict gets one repair request, like an unsupported
+citation, and otherwise stays `ERROR`. The scoring fields are part of the
+scoring fingerprint, so changing them rejudges stored evidence without
+rerunning the target.
+
 `build` gets a fresh directory and returns the task and shipping instructions.
 The runtime sends actual responses and evidence to the judge. `mechanicalScore`
 receives captured files/events for objective artifact checks. Scenarios export
@@ -374,7 +409,8 @@ links to** are copied into a throwaway directory. The source repo is only read.
 
 Scoring is necessarily thinner here: nobody knows the whole correct answer for a
 real ADR. It checks what is knowable regardless of content — the values named in
-`ADR_EVAL_VALUES` must survive, and the report must reach a verdict — then prints
+`ADR_EVAL_VALUES` (comma-separated; when unset, every requirement value the ADR
+records) must survive, and the report must reach a verdict — then prints
 the findings for a human to read. Treat a real-repo run as a reproduction aid,
 not a graded exam.
 

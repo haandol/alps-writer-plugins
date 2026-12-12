@@ -21,8 +21,7 @@ Routes:
 - `Spec violation` / `Best practice` → fix the code; `next-cycle` advice may
   stay advisory when it does not affect PASS.
 - `Decision changed in code` → the user chooses between updating the ADR and
-  reverting the code. An ADR update is **major** by definition (replaced
-  alternative, inverted Driver, changed requirement value), so it also takes one
+  reverting the code. An ADR update is **major** by definition, so it also takes one
   line in the category's `decision-log.md`. The edit goes to `/adr-impl <category>`
   when the code is reworked this cycle, `/adr-sync <category>` when only the ADR
   must catch up, or `/adr-new` only when the topic forked and the old decision
@@ -54,8 +53,5 @@ perspectives never saw, or a confirmation fails. With every finding resolved and
 no must-fix left, the verdict is `PASS` and the caller completes the Status
 transition with no routine post-implementation approval.
 
-Comprehension follows the [delivery spine's boundary](artifact-contract.md#3-completion-response):
-unverified or failed comprehension does not block PR publishing by default, and
-only an explicitly selected user/team quiz gate adds that condition;
-user authorization and repository checks remain required. The quiz never delays
-remediation or a valid Status transition.
+The quiz never delays remediation or a valid Status transition
+([delivery spine](artifact-contract.md#3-completion-response)).

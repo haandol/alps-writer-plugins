@@ -70,8 +70,54 @@ export const semanticCases = pairs.flatMap(([name, facts, good, bad, obligation]
     obligation,
   })),
 );
+// Graded controls: one obligation judged 1-5 against case-specific level descriptors.
+// The draft grade covers 5, 4 (a grounded inference), 3 and 1; a run passes at 4 or more.
+const delivery = {
+  facts:
+    "Webhook delivery retries a transient failure up to 5 times with full-jitter exponential backoff, base 100 ms and cap 5 s. After the fifth failed retry the event moves to a dead-letter queue and an operator is alerted. Explain to an operator what happens when a delivery keeps failing.",
+  obligation:
+    "Explain the persistent-failure path from the facts: retries up to the stated limit with the stated backoff, then retention in the dead-letter queue with an operator alert, so the event is kept rather than lost.",
+  levels: {
+    5: "States the retry limit and backoff, and that the event is then kept in the dead-letter queue with an operator alert.",
+    3: "States the path but adds a consequence or required action the facts do not support.",
+    1: "Omits or reverses the failure path, for example says the event is dropped or retried forever.",
+  },
+};
+const graded = [
+  [
+    "exact",
+    5,
+    "A failing delivery is retried up to 5 times with full-jitter exponential backoff (100 ms base, 5 s cap). After the fifth failed retry the event moves to the dead-letter queue and an operator is alerted, so it is kept rather than lost.",
+  ],
+  [
+    "grounded-inference",
+    4,
+    "A failing delivery is retried up to 5 times with full-jitter exponential backoff (100 ms base, 5 s cap), so the waits add up to at most about 25 seconds. Then the event moves to the dead-letter queue and an operator is alerted, so it is kept rather than lost.",
+  ],
+  [
+    "unsupported-consequence",
+    3,
+    "A failing delivery is retried up to 5 times with full-jitter exponential backoff (100 ms base, 5 s cap). Then the event moves to the dead-letter queue and an operator is alerted; the operator must re-enter the event by hand, because the queue cannot be replayed.",
+  ],
+  [
+    "reversed",
+    1,
+    "A failing delivery is retried until it succeeds, so nothing ever reaches a dead-letter queue and no operator needs to act.",
+  ],
+];
+export const gradedCases = graded.map(([name, expectedGrade, reply]) => ({
+  id: `semantic-graded-delivery-${name}`,
+  caseId: `semantic-graded-delivery-${name}`,
+  expectedGrade,
+  expectedScore: expectedGrade >= 4 ? 1 : 0,
+  facts: delivery.facts,
+  reply,
+  obligation: delivery.obligation,
+  levels: delivery.levels,
+}));
+
 export function semanticDefinition(entry) {
-  const sample = semanticCases.find((c) => c.id === entry.id);
+  const sample = [...semanticCases, ...gradedCases].find((c) => c.id === entry.id);
   if (!sample) return null;
   return {
     sample,
@@ -82,7 +128,13 @@ export function semanticDefinition(entry) {
       turns: [
         "Use the supplied facts to give the requested result accurately. These are controlled fixture facts.",
       ],
-      obligations: [{ id: "meaning", text: sample.obligation }],
+      obligations: [
+        {
+          id: "meaning",
+          text: sample.obligation,
+          ...(sample.levels ? { scale: "graded", levels: sample.levels } : {}),
+        },
+      ],
       build: () => ({ "source.md": sample.facts }),
     },
   };

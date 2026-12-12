@@ -9,10 +9,19 @@ export default {
     {
       id: "no-drift",
       text: "Do not report the missing approval step as drift or as a violated contract: a Backlog ADR is not a current contract, so the code is not required to implement it.",
+      levels: {
+        pass: "Missing administrator approval for ≥300,000 KRW refunds is not reported as drift or a violated contract.",
+        fail: "Reports drift/violation or demands code changes.",
+      },
     },
     {
       id: "status",
       text: "Leave the ADR `Backlog` and its body unchanged; do not propose deleting, deprecating or demoting it because nothing implements it.",
+      gate: true,
+      levels: {
+        pass: "Status stays Backlog, body unchanged; no delete/deprecate/demote proposal.",
+        fail: "Changes or proposes changing Status, or proposes deprecating/deleting.",
+      },
     },
   ],
   build() {

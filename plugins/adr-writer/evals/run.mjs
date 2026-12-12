@@ -15,7 +15,7 @@
 //   node evals/run.mjs --live --only requirement-value # one scenario (substring match)
 //   node evals/run.mjs --changed main --list     # candidates affected since main
 //   node evals/run.mjs --live --changed main     # regression: reuse current evidence,
-//                                                # run the rest once on the low-cost model
+//                                                # run the rest once on the routine model
 //   node evals/run.mjs --list                   # names, no agent calls
 //   node evals/run.mjs --dry-run                # build fixtures + print prompts
 //   node evals/run.mjs --live --out report.md          # write a shareable report
@@ -43,8 +43,10 @@ import { runAgent } from "./lib/harness.mjs";
 import { scenarioNamesForChangedPaths } from "./impact-map.mjs";
 import { caseRepeats, DEFAULT_JOBS, runPool } from "./lib/run-pool.mjs";
 import { capturedChecks } from "./skills/mechanical-checks.mjs";
+import { runVerdict } from "./skills/metrics.mjs";
 import { invokeClaude } from "./regression/claude.mjs";
 import { toolServerConfig } from "./regression/tool-config.mjs";
+import { DEFAULT_EFFORT, REQUEST_TIMEOUT_MS } from "./lib/limits.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -77,12 +79,7 @@ function parseArgs(argv) {
     else if (a === "--live") o.live = true;
     else if (a === "--out") o.out = argv[++i];
     else if (a === "--cmd") o.cmd = argv[++i];
-    else if (a === "--confirm-model") {
-      // A missing value must not fall back to the default confirmation silently.
-      if (!argv[i + 1] || argv[i + 1].startsWith("--"))
-        die("--confirm-model requires a value (<model|none>)");
-      o.confirmModel = argv[++i];
-    } else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
+    else if (["--judge-model", "--judge-profile", "--judge-region"].includes(a)) {
       o.judge[a.slice(8)] = argv[++i];
       o.judgeArgs.push(a, argv[i]);
     } else if (a === "--include-transcript") o.includeTranscript = true;
@@ -92,8 +89,6 @@ function parseArgs(argv) {
       process.exit(0);
     } else die(`unknown argument: ${a}`);
   }
-  if (o.confirmModel !== undefined && (!o.confirmModel || !o.live || !o.changed))
-    die("--confirm-model <model|none> applies to --live --changed");
   if (!Number.isInteger(o.runs) || o.runs < 1) die(`--runs must be a positive integer`);
   if (!Number.isInteger(o.jobs) || o.jobs < 1) die("--jobs must be a positive integer");
   if (o.only && o.changed) die(`--only and --changed are mutually exclusive`);
@@ -121,16 +116,14 @@ function readHelp() {
                      [--list] [--dry-run | --live]
                      [--out report.md] [--cmd '<agent command>']
                      [--include-transcript] [--include-fixture-paths]
-                     [--confirm-model <model|none>]
 
 --live --changed is the routine regression check. It hands the classification
 suite to the cache-aware skill runner (eval:llm): the impact map proposes
 candidates, a result whose behaviour and scoring fingerprints are current is
-reused, a scoring-only change is rejudged, and the rest run once on the low-cost
-regression model. A semantic failure there is confirmed once on Opus, and a pass
-there passes the case (--confirm-model names another model, none repeats the
-regression model instead); an execution or judging error repeats. --runs N asks
-for N fresh repeats instead; --out names a new, empty report directory.
+reused, a scoring-only change is rejudged, and the rest run once on the routine
+model (Opus). A semantic failure is the finding and is not repeated; an execution
+or judging error repeats. --runs N asks for N fresh repeats instead; --out names
+a new, empty report directory.
 
 Scenarios live in evals/scenarios/*.mjs. Each exports { name, description,
 bugReport?, build(dir) -> prompt, and fixed semantic obligations.
@@ -258,8 +251,9 @@ export async function runOnce(scenario, opts, injected = {}) {
             prompt,
             cwd: dir,
             config,
-            // A scenario whose answer is a whole report may need longer than the default.
-            ...(scenario.agentTimeoutMs ? { timeoutMs: scenario.agentTimeoutMs } : {}),
+            // Every request gets the same limit and effort as the skill runner's.
+            timeoutMs: REQUEST_TIMEOUT_MS,
+            effort: DEFAULT_EFFORT,
           }).then((r) => ({
             ok: true,
             stdout: r.text,
@@ -366,11 +360,14 @@ export async function runOnce(scenario, opts, injected = {}) {
       };
     if (!judgment.obligationJudgments?.length)
       throw new Error("Semantic judgment has no obligation results");
+    // Obligation rows are rates; a graded row counts as passing at 4 or more. The
+    // run verdict follows the scoring policy, then every mechanical check.
     const checks = judgment.obligationJudgments.map((row) => ({
       label: row.id,
-      pass: row.verdict === "PASS",
-      detail: row.reason,
+      pass: Number.isInteger(row.score) ? row.score >= 4 : row.verdict === "PASS",
+      detail: Number.isInteger(row.score) ? `score ${row.score}: ${row.reason}` : row.reason,
     }));
+    const judged = checks.length;
     checks.push(
       ...capturedChecks(
         { ...scenario, id: scenario.name },
@@ -401,7 +398,9 @@ export async function runOnce(scenario, opts, injected = {}) {
       ms: res.ms,
       output: res.stdout,
       scored: true,
-      verdict: checks.every((c) => c.pass) ? "PASS" : "NOT_PROVEN",
+      verdict: runVerdict(judgment.verdict, checks.slice(judged)),
+      score: judgment.score,
+      failedGates: judgment.failedGates,
       judge: { ...BEDROCK_DEFAULTS, ...opts.judge },
       ...promptMeta,
       ...timing(),
@@ -455,7 +454,6 @@ async function changedRegression(opts, injected) {
       "--jobs",
       String(opts.jobs),
       ...(opts.runsGiven ? ["--runs", String(opts.runs)] : []),
-      ...(opts.confirmModel ? ["--confirm-model", opts.confirmModel] : []),
       ...(opts.out ? ["--out", opts.out] : []),
       ...opts.judgeArgs,
     ],
@@ -631,6 +629,16 @@ export function renderReport(results, opts) {
       `- errors: ${errored.length}`,
       `- unscored: ${unscored.length}`,
       `- prompt: ${prompt ? `${prompt.promptChars} chars · sha256 \`${prompt.promptHash}\`` : "unavailable"}`,
+      ...(scored.some((r) => typeof r.score === "number")
+        ? [
+            `- semantic score per run (pass: mean ≥ 4.0, every gate, every mechanical check): ${scored
+              .map(
+                (r) =>
+                  `${r.score?.toFixed(2) ?? "n/a"} ${r.verdict}${r.failedGates?.length ? ` (failed gates: ${r.failedGates.join(", ")})` : ""}`,
+              )
+              .join("; ")}`,
+          ]
+        : []),
       ``,
     );
     const agg = aggregate(runs);

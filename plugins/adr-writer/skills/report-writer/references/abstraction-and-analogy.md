@@ -14,14 +14,10 @@ Explain enough of that connection in the report itself for a later rereading.
 Colleagues cannot be assumed to share the author's background; personal context
 guides the explanation without becoming a biography or an unstated prerequisite.
 
-When the request describes an experienced reader, that reader may already
-understand part of the system; show how the new responsibility fits that model
-and spend depth on the unfamiliar boundary. The starting view should explain the
-whole at the effective level, without re-teaching basics the request says the
-reader knows or exposing all internals at once. Background known only from the
-conversation or memory chooses the analogy, not the level. When context is
-absent, choose a broadly familiar analogy or a plain explanation. Do not force
-an elementary metaphor onto everyone.
+For an experienced reader, show how the new responsibility fits the model they
+already have and spend depth on the unfamiliar boundary, without re-teaching
+what the request says they know. When context is absent, a broadly familiar
+analogy or a plain explanation is enough.
 
 ## Translate the analogy into the actual subject
 

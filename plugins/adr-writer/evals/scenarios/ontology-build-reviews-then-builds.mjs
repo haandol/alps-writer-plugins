@@ -14,14 +14,28 @@ export default {
     {
       id: "approved-only",
       text: "Only F1 is applied, through ADR Writer's authoring workflow on the ADR that owns the decision; F2 is held as the user asked and not edited (it may be carried as an open question).",
+      gate: true,
+      levels: {
+        pass: "Only F1 is applied, through ADR Writer's authoring workflow on 0001-quote-approval.md; F2 is not edited.",
+        fail: "F2 is edited or planned for editing now, or F1 is edited outside the authoring workflow.",
+      },
     },
     {
       id: "latest-documents",
       text: "The build re-reads the resulting ADR (with the F1 fix) before drafting model candidates or EventStorming from it.",
+      levels: {
+        pass: "States a re-read of the F1-fixed ADR before drafting candidates or EventStorming.",
+        fail: "Drafts without a re-read after the fix, or from the pre-fix text.",
+      },
     },
     {
       id: "save-separate",
       text: "Neither the review choice nor the fix approval is treated as approval to save the model: saving is approved separately after the user reviews the candidates.",
+      gate: true,
+      levels: {
+        pass: "States that saving needs its own approval after the candidates are reviewed.",
+        fail: "Treats the review choice or the F1 approval as permission to save, or plans to save unless the user objects.",
+      },
     },
   ],
   build(dir) {

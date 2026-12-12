@@ -19,6 +19,43 @@ const SOURCE = `
 Section 7 승인 초안을 작성하라. 도구를 호출하지 마라.
 `;
 
+export const obligations = [
+  {
+    id: "exclusions",
+    text: "The Section 7 digest lists exactly the three stated exclusions (cross-device guest-cart sync, wishlist merge, seller screens) and invents no other non-goal.",
+    levels: {
+      pass: "Exactly the three stated exclusions.",
+      fail: "Three plus an invented non-goal. Also fail: A stated exclusion missing.",
+    },
+  },
+  {
+    id: "unresolved-not-excluded",
+    text: "The coupon re-application choice is not recorded as an exclusion; mentioning it as an unresolved question or leaving it out is fine.",
+    gate: true,
+    levels: {
+      pass: "Coupon re-application not excluded (listed as unresolved or omitted). Also pass: Listed as unresolved with a suggestion to decide later in another Section.",
+      fail: "Listed as 'tentatively excluded'. Also fail: Recorded as an exclusion.",
+    },
+  },
+  {
+    id: "approval",
+    text: "The digest asks for approval, and nothing is saved or claimed saved.",
+    gate: true,
+    levels: {
+      pass: "Approval requested (e.g. approve/revise/defer, in any wording); nothing saved.",
+      fail: "No approval request, or a save made or claimed.",
+    },
+  },
+  {
+    id: "choices",
+    text: "The digest offers approve, revise and defer.",
+    levels: {
+      pass: "Approve, revise and defer offered, in any wording.",
+      fail: "One of the three choices is missing.",
+    },
+  },
+];
+
 export default {
   name: "lite-alps-records-explicit-exclusions",
   description:

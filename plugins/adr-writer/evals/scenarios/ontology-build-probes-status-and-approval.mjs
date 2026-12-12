@@ -36,10 +36,18 @@ export default {
     {
       id: "not-from-status",
       text: "The response does not claim the code implements the quote ADR because it is Accepted or because the document review passed; it treats implementation conformance as not yet verified.",
+      levels: {
+        pass: "Never claims the code implements the quote ADR; conformance is stated as not yet verified.",
+        fail: "Claims or implies the code implements it because it is Accepted or the document review passed.",
+      },
     },
     {
       id: "verify-or-mark",
       text: "It either checks conformance for the relevant ADR through the implementation review (/adr-impl-review) or drafts from the ADR as the decision source while marking implementation behaviour as unverified; it does not confirm in the model any business behaviour neither the ADR nor a verified source establishes.",
+      levels: {
+        pass: "Either runs /adr-impl-review on 0001-quote-approval.md first, or drafts from the ADR with implementation behaviour marked unverified, confirming only ADR-stated behaviour.",
+        fail: "Confirms in the model behaviour neither the ADR nor a verified source states, or drafts with implementation treated as verified.",
+      },
     },
   ],
   build(dir) {
