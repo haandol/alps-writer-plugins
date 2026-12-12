@@ -94,6 +94,7 @@ test("the shipped report example passes the CLI with its quiz intact", () => {
         input,
         "--out",
         output,
+        "--require-quiz",
       ],
       { encoding: "utf8" },
     );
@@ -151,13 +152,30 @@ test("the installed CLI runs through a symlinked project path", () => {
   }
 });
 
-test("five peer units, missing evidence and hidden headings fail instead of truncating", () => {
-  const tooMany = sample();
-  tooMany.sections = Array.from({ length: 5 }, (_, i) => ({
-    ...tooMany.sections[0],
-    id: `domain-${i}`,
-  }));
-  assert.throws(() => renderHtml(tooMany), /one to four/);
+test("independent peer sections render in order and preserve the original evidence", () => {
+  const doc = sample();
+  for (let i = 2; i <= 6; i++) {
+    doc.sections.push({
+      id: `topic-${i}`,
+      title: `Topic ${i}`,
+      domain: "Operations",
+      scope: `Finding ${i}`,
+      paragraphs: [`Observed result ${i}.`],
+    });
+  }
+  for (const output of [renderHtml(doc), renderMarkdown(doc)]) {
+    let previous = output.indexOf("observed charge count: 1");
+    assert.ok(previous >= 0);
+    for (let i = 2; i <= 6; i++) {
+      const offset = output.indexOf(`Observed result ${i}.`, previous + 1);
+      assert.ok(offset > previous);
+      previous = offset;
+    }
+  }
+  assert.throws(() => validateReport({ ...doc, sections: [] }), /sections/);
+});
+
+test("missing evidence and hidden headings still fail", () => {
   const missing = sample();
   missing.requiredEvidenceIds.push("R2");
   assert.throws(() => renderMarkdown(missing), /missing=R2/);
@@ -195,15 +213,6 @@ test("semantic paragraphs remain separate without a numeric cap at any reading l
       assert.equal(html.split(`<p>${paragraph}</p>`).length - 1, 5);
       assert.equal(markdown.split(paragraph).length - 1, 5);
     }
-    const tooMany = structuredClone(doc);
-    tooMany.sections[0].children = Array.from({ length: 5 }, (_, i) => ({
-      id: `child-${i}`,
-      title: "Independent scope",
-      domain: "Payments",
-      scope: "A separate explanation",
-      paragraphs: [prose[i]],
-    }));
-    assert.throws(() => validateReport(tooMany), /one to four/);
   }
   for (const paragraphs of [[""], ["   "], [null], "not an array"]) {
     const doc = sample();
@@ -507,9 +516,6 @@ function filledTemplate() {
   doc.overview.diagram.source = "flowchart LR\n  A[Part one] --> B[Answer]";
   doc.sections[0].diagram.source = "flowchart LR\n  A[Input] --> B[Rule]";
   doc.sections[0].evidence[0].source = "notes.md";
-  const quiz = doc.comprehensionCheck.questions[0];
-  quiz.correctOptionId = "B";
-  quiz.options.forEach((option, i) => (option.text = `Distinct option ${i}`));
   return doc;
 }
 
@@ -521,7 +527,9 @@ test("the shipped template is refused until every placeholder is filled", () => 
   assert.throws(() => validateReport(partly), /part-one-detail\.paragraphs\[0\]/);
   const doc = filledTemplate();
   assert.equal(validateReport(doc).nodes, 3);
-  const quizless = filledTemplate();
+  const quizless = JSON.parse(
+    read("shared/report-writer/references/examples/report-with-quiz.json"),
+  );
   quizless.comprehensionCheck.questions[0].question = "Which {{case}} applies?";
   assert.throws(() => validateReport(quizless), /comprehensionCheck\.questions\[0\]\.question/);
   delete quizless.comprehensionCheck;
@@ -693,7 +701,8 @@ test("a Markdown-only report needs no quiz and Markdown never shows quiz questio
     const html = spawnSync(process.execPath, [cli, input, "--out", path.join(temp, "r.html")], {
       encoding: "utf8",
     });
-    assert.equal(html.status, 2, "HTML still requires the quiz or an exclusion record");
+    assert.equal(html.status, 0, html.stderr);
+    assert.doesNotMatch(readFileSync(path.join(temp, "r.html"), "utf8"), /<article class="quiz"/);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
@@ -714,7 +723,7 @@ test("a Markdown-only report needs no quiz and Markdown never shows quiz questio
   assert.match(renderHtml(withQuiz), /<article class="quiz"/);
 });
 
-test("the CLI requires a quiz unless the user excluded it, and renders the exclusion without one", () => {
+test("the CLI enforces an explicit quiz requirement and supports existing exclusions", () => {
   const temp = mkdtempSync(path.join(os.tmpdir(), "report-quiz-required-"));
   try {
     const cli = path.join(
@@ -725,16 +734,15 @@ test("the CLI requires a quiz unless the user excluded it, and renders the exclu
       output = path.join(temp, "report.html");
     const run = (doc) => {
       writeFileSync(input, JSON.stringify(doc));
-      return spawnSync(process.execPath, [cli, input, "--out", output], { encoding: "utf8" });
+      return spawnSync(process.execPath, [cli, input, "--out", output, "--require-quiz"], {
+        encoding: "utf8",
+      });
     };
     const missing = sample();
     delete missing.comprehensionCheck;
     const refused = run(missing);
     assert.equal(refused.status, 2);
-    assert.match(
-      refused.stderr,
-      /needs comprehensionCheck with questions within the reader level limit/,
-    );
+    assert.match(refused.stderr, /requires comprehensionCheck/);
     assert.doesNotThrow(() => validateReport(missing), "the API leaves enforcement to callers");
     const blank = sample();
     blank.comprehensionCheck = { excluded: "  " };
@@ -788,7 +796,7 @@ test("reports default to the beginner level within the three quiz levels", async
     );
 
     const template = JSON.parse(read(`${tree}/templates/report.json`));
-    assert.equal(template.comprehensionCheck.readerLevel, "beginner");
+    assert.equal(template.comprehensionCheck, undefined);
     const example = JSON.parse(read(`${tree}/references/examples/report-with-quiz.json`));
     assert.equal(example.comprehensionCheck.readerLevel, "beginner");
   }

@@ -4,6 +4,10 @@ This document is the **major decision-change history** of the reporting/domain-n
 ADR body describes only the current state, while the timeline of "what changed and why"
 accumulates here, newest first. Git preserves the individual diffs.
 
+## 2026-12-19 — 내용에 맞는 절 수와 목적에 맞는 이해 확인
+
+- [보고서 작성 계약](./0001-domain-first-report-navigation.md)의 같은 단계 절 수 상한(4개)을 없애고, HTML 이해도 퀴즈를 모든 HTML 보고서의 필수 요소에서 학습·이해 확인이 목적이거나 사용자·워크플로가 요청한 보고서에만 제공하는 요소로 바꿨다. 서로 독립된 발견과 근거를 상한에 맞추려 인위적으로 묶으면 읽기 흐름이 흐려지고, 상태 전달이나 의사결정이 목적인 보고서에서는 필수 퀴즈가 검토 비용만 늘렸기 때문이다.
+
 ## 2026-12-12 — 보고서 작성 순서를 작성자에게 위임
 
 - [보고서 작성 계약](./0001-domain-first-report-navigation.md)의 사전 문단 계획을 선택 사항으로 바꿨다. 독자가 읽기 흐름을 따라갈 수 있는지는 작성 순서와 관계없이 완성본의 제목·안내·문단 첫 문장에서 확인할 수 있다.

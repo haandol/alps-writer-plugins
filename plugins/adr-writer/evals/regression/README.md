@@ -98,6 +98,6 @@ fixture·기대 동작은 버전 관리하고, 실행 원문·평가 결과는 G
 
 For a final human-facing report, apply `../../skills/report-writer/SKILL.md`.
 Keep generated evidence and the original HTML as audit sources; organize the
-final explanation by domain with at most four peer units, complete evidence
+final explanation by domain with complete evidence
 links, and inspected Mermaid diagrams. State the actual semantic and visual
 review scope. A successful render alone does not complete that review.

@@ -9,12 +9,12 @@ Read only the report title, section titles, previews and each paragraph's first
 sentence, in order. Can the reader follow the core message and see what each
 section contributes?
 
-- The Overview identifies the parts (at most four) and explains how they
-  produce the core answer. When the topic lies in modeled bounded contexts,
+- The Overview identifies the parts and explains how they produce the core
+  answer. When the topic lies in modeled bounded contexts,
   [reuse the business ontology](diagrams.md#reuse-the-business-ontology).
 - Each section answers a question about a part or relationship from the
   Overview; its children explain a rule, behavior or exception the evidence
-  supports.
+  supports. Independent findings stay peer sections rather than artificial groups.
 
 Revise the passage where a reader would lose the thread. Keep exact conditions
 and values with the explanation that needs them.

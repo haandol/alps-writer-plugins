@@ -59,10 +59,12 @@ remove unused optional blocks, replace every `{{...}}` placeholder and render
 new or recomposed reports with `scripts/render-report.mjs --new-report` as
 described in [the document contract](references/report-document.md).
 
-An HTML report requires `comprehensionCheck` with the effective `readerLevel`
-([comprehension support](references/comprehension.md)); only the user's explicit
-exclusion for this report replaces it with `{ "excluded": "<the user's request>" }`.
-Markdown (`--format markdown`) and plain text carry no quiz. Never start a
+Include a quiz in HTML only when the reader is learning or checking
+understanding, or when the user or the selected workflow requests it; then add
+`comprehensionCheck` with the effective `readerLevel`
+([comprehension support](references/comprehension.md)) and render with
+`--require-quiz`. An ordinary report omits that field, and an explicit exclusion
+wins. Markdown (`--format markdown`) and plain text carry no quiz. Never start a
 conversational quiz without an explicit request.
 
 Use HTML interaction proactively where exploring a responsibility, condition or

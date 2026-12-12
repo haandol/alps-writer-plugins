@@ -135,7 +135,7 @@ explicitly required by a specialized workflow the user selected; do not infer th
 requirement from a task label. The owning workflow still controls inspection,
 verdicts, severity and edit permissions. The packaged skill directory
 can also be installed independently with `bunx skills add`. See the [ADR Writer README](../../plugins/adr-writer/README.md) for the source path. Native review schemas remain complete audit input, while final
-reports use domain-scoped hierarchy, at most four child explanation branches, readable paragraph
+reports use domain-scoped hierarchy, readable paragraph
 breaks, evidence-grounded diagrams, worked calculations, and whole-output review.
 The renderer validates structure and source coverage; semantic review remains a
 separate, explicitly reported step.
@@ -167,7 +167,7 @@ Subsequent headings and organization follow the
 report's subject and reader questions; preserve mandatory content without a fixed outline.
 Collapsed branches explain
 what opening them will clarify. Sources and quizzes support their owning
-explanation without consuming its four-child allowance; both output formats
+explanation; both output formats
 place child explanations before the parent's source evidence, and HTML also places
 them before the parent's quiz. Review
 what the reader learns with details closed and after opening one branch.
@@ -199,9 +199,10 @@ keyboard access and a static/print reading path. Interaction does not imply new
 service execution or measured learning. The shared interaction reference owns
 composition and verification guidance.
 
-Include a core-content quiz in every HTML report; a report delivered only as Markdown
-or plain text has none. If the user explicitly excludes it from an HTML report,
-record the request in `comprehensionCheck.excluded`. Otherwise include at least
+Include a core-content quiz in HTML for learning and comprehension, or when requested by
+the user or the selected workflow. For other reports omit `comprehensionCheck`.
+Markdown and plain text have no quiz. Existing exclusion records remain valid.
+When including a quiz, provide at least
 one medium-difficulty question, with four choices and one correct answer per
 question. The whole-report cap is 10 for `beginner`, 6 for `intermediate` and 5
 for `expert`. Use the least advanced level for a report spanning different levels.
@@ -211,8 +212,7 @@ audience or level ([explanation design](../../shared/report-writer/references/ex
 covers question selection and the user's choice to start a conversational quiz.
 The renderer validates and displays staged self-check and
 print-safe answer hiding. Implementation review retains its native audit schema
-and PR-readiness rules. Paragraph count is unrestricted; the four-child limit
-applies to independent explanation branches. Default delivery uses semantic and
+and PR-readiness rules. Authors choose the number of peer sections by their subject. Default delivery uses semantic and
 static artifact checks; browser interaction and actual print inspection run on
 request and their actual coverage is reported.
 
