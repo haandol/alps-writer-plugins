@@ -13,7 +13,7 @@ does around that check.
      bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs <implemented category key>
      ```
 
-     Fix any `error` before continuing.
+     Fix any `error` and verify the repair before continuing.
 
    - Apply the completion check to the target on the refactored final code; rows in scope are this cycle's approved semantic diff, or every row for a new ADR, and an unchanged `Accepted` ADR under behavior-preserving work has none. In a batch, check each implemented ADR's own rows.
    - Repair within the approved contract without per-repair approval and note each repair for the wrap-up. Ask the user only in the cases the check's loop names, or when a repair would be destructive or exceed the approved scope.
@@ -33,7 +33,7 @@ does around that check.
    - A custom index stays selected: the script honors `ALPS_ADR_MAPPING`, or pass `--index FILE` (`--adr-dir DIR` selects `DIR/.mapping.json`). Explicit selection overrides the environment; relative paths use `--root` or the current repository.
    - A target that entered as `Accepted` with an unchanged decision and requirement contract keeps its dated `Accepted` Status; skip the script.
    - In a category implemented together, transition only the `Proposed` targets, each after its own completion check passes.
-   - Run `adr-structure-lint` again after any transition or unchanged-`Accepted` completion to verify the dated Status format and body/index lockstep.
+   - Reuse the latest passing structure check for the same target, options and unchanged inputs. After a Status transition, repair or other change to lint inputs, run `adr-structure-lint` on the final tree to verify the dated Status and body/index agreement.
    - For a batch handed over by Ontology Writer, return the last implemented ADR to the existing handoff with the full approved process scope; the ontology owner checks every affected process, including those outside this category. Keep per-process outcomes distinct.
    - When `docs/ontology/` holds Turtle documents and this category realizes steps of a `Proposed` process whose realizing features now all have an `Accepted` ADR and none `Proposed`, run ontology-writer's `/ontology-align <process>` as part of the same cascade; it needs no new approval. Without ontology-writer, report that the process waits for that alignment review.
    - Report completion as the check's Done step describes, plus fixes applied, deferred advisory items, and the `Accepted` transition or the unchanged `Accepted` Status. Name the branch, the worktree path, this run's commits and the next step that brings them to the shared branch (a pull request or merge, on the user's request). With no unresolved decision or material risk left, no further approval is needed.

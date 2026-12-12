@@ -65,7 +65,9 @@ The `adr-reviewer` role owns R1-R20 and its result format; apply it per ADR rath
 
 Give each ADR's review: the ADR path, its category's `.mapping.json` entry, its harness slice, the project's review checklist and cited rule sections (resolved once per sweep; changed or locally pinned rules win), and any user-supplied intent/requirement excerpts with their source and qualifications. When none are supplied, say so; intent coverage is then limited to the ADR's own record, and needs no product-code search or separate intent document. Ground the judgment in those inputs only; cross-ADR patterns belong to step 4. Note a context-isolation limitation only when it materially weakens confidence.
 
-One reviewer context may judge up to five independent ADRs so the role and rules load once; give an ADR its own context when it is large or its review needs another ADR's content. Agent count and parallelism are not part of the report. Tell the user the execution grouping for a large scope.
+Independent ADRs can share a context to reuse the role and rules. Choose a
+batch size that fits the documents and keeps each verdict grounded in its own
+sources. Separate reviews when sharing context would compromise that judgment.
 
 For a long review, use [a task-local checkpoint](references/checkpoints.md). Reuse a completed document only within this unfinished task while the ADR, relied-on contracts, supplied intent, local rules and lint findings still match (batch the commit comparison with `scripts/review-changes.mjs`), and keep the prior verdict and evidence visible.
 

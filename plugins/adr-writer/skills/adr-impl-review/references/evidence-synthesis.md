@@ -1,6 +1,6 @@
 # Implementation review evidence synthesis
 
-Section 4 of the [parent workflow](../SKILL.md), for both modes: turn the
+Section 4 of the [deep review workflow](./deep-review.md), for both modes: turn the
 collected evidence into verified findings, normalized coverage and choices, and
 one verdict. Verify findings by these rules rather than merging perspectives by
 vote. For outcome claims, apply `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md`;

@@ -1,6 +1,6 @@
 # Full implementation review
 
-Sections 2–3 of the [parent workflow](../SKILL.md) for `full` mode. They write
+Sections 2–3 of the [deep review workflow](./deep-review.md) for `full` mode. They write
 `review-baseline.md`, `necessity-review.md` and `sufficiency-review.md` to the
 artifact directory: one contract baseline, then two independently grounded
 conclusions for synthesis.

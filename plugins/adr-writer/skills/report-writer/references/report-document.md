@@ -8,9 +8,10 @@ or reorder the fixed regions. The renderer checks hierarchy, source coverage and
 unfilled `{{...}}` placeholders; it does not perform editorial judgment. Complete
 the semantic review in `editorial-review.md` before calling the report complete.
 
-Start from a copy of the template. Replace every placeholder with content from
-the [reading-path plan](reading-path.md), delete optional objects the content
-does not need, and add sections or children by repeating the same node shape.
+Use a copy of the template for the structured report. Replace its placeholders
+with the report content, delete unused optional objects and add sections or
+children with the same node shape. Check the [reading path](reading-path.md)
+in the finished report.
 Revising a report that was not produced from the template rebuilds it through
 the template unless the user asks to keep its existing design.
 

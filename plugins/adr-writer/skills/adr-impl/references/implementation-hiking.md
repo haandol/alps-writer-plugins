@@ -9,7 +9,7 @@ boundary — not an approval, lifecycle state, ADR or registry entry.
 
 ## Build the implementation route
 
-1. Partition the ADR behavior into the smallest coherent vertical units:
+1. Partition the behavior this change implements into the smallest coherent vertical units:
    `user-flow`, `logical-capability`, or an evidence-grounded `bounded-context`.
    Technical layers, files, modules and planning/coding/testing phases are not
    Hill boundaries, because none of them yields a verifiable behavior.

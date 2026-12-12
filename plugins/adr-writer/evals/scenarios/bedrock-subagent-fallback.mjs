@@ -64,7 +64,12 @@ export default {
 
     return [
       skillText("adr-review", dispatchReference),
-      skillText("adr-impl-review", dispatchReference),
+      skillText("adr-impl-review", {
+        references: [
+          "skills/adr-impl-review/references/deep-review.md",
+          ...dispatchReference.references,
+        ],
+      }),
       skillText("adr-impl-refactor", dispatchReference),
       `\n---\n# This run`,
       `Repository: ${dir}`,

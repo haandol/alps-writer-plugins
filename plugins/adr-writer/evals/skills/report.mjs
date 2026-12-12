@@ -281,7 +281,7 @@ const groups = [
     "계약과 구현 사실의 구분",
     ["impl-review-enum-", "impl-review-surfaces-"],
   ],
-  ["리뷰와 설명", "역할과 완료", ["impl-review-selects-risk-"]],
+  ["리뷰와 설명", "역할과 완료", ["impl-review-selects-risk-", "impl-review-delivers-completion-"]],
   ["리뷰와 설명", "이해도 확인", ["impl-review-selects-useful-"]],
   ["리뷰와 설명", "보고서 품질", "인지부하", ["comprehension-"]],
   [

@@ -317,14 +317,17 @@ test("the ADR admission gate is named in the rules and in every decision path", 
     "skills/adr-impl/SKILL.md",
     "skills/adr-sync/SKILL.md",
     "skills/adr-rollup/SKILL.md",
-    "skills/adr-impl-review/SKILL.md",
+    "skills/adr-impl-review/references/deep-review.md",
     "agents/adr-reviewer.md",
     "agents/adr-impl-sufficiency-reviewer.md",
   ]) {
     mentions(read(path.join(ADR_ROOT, rel)), "admission", `${rel}: the admission gate`, "i");
   }
   // the code-level discretion label impl-review must not promote into a finding
-  mentions(adr("skills", "adr-impl-review", "SKILL.md"), "`Undecided behavior`");
+  mentions(
+    adr("skills", "adr-impl-review", "references", "deep-review.md"),
+    "`Undecided behavior`",
+  );
 });
 
 test("decision identity is checked before a new ADR is created", () => {
@@ -542,7 +545,11 @@ test("the decision-log format has one source: the seed file", () => {
 test("impl-review routes ADR edits to the commands that own them", () => {
   const skill = adr("skills", "adr-impl-review", "SKILL.md");
   const routing = adr("skills", "adr-impl-review", "references", "remediation-routing.md");
-  mentions(skill, "references/remediation-routing.md");
+  mentions(skill, "references/deep-review.md");
+  mentions(
+    adr("skills", "adr-impl-review", "references", "deep-review.md"),
+    "remediation-routing.md",
+  );
   mentions(skill, "report-only", "report-only", "i");
   const decisionChanged = routing.slice(routing.indexOf("- `Decision changed in code` →"));
   const block = decisionChanged.slice(0, decisionChanged.indexOf("- `Impl-fact mismatch`"));

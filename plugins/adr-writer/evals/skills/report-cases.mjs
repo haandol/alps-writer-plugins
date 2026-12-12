@@ -10,6 +10,7 @@ const COMMON_REFERENCES = ["explanation-design", "editorial-review", "format-and
 /** Stable prompt order, so dropping a module never reorders the ones a case keeps. */
 const REFERENCE_ORDER = [
   "explanation-design",
+  "reading-path",
   "editorial-review",
   "writing-style",
   "abstraction-and-analogy",

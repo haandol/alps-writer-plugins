@@ -246,7 +246,7 @@ its checkpoint is missing, regenerate the plan and review from those sources.
 Changed or unverified inputs return to review, and the current scope is checked
 together for contradictions. See [document checkpoints](skills/adr-review/references/checkpoints.md).
 
-Implementation and its final review connect every obligation to enforcing paths,
+Implementation and its completion check connect each in-scope obligation to enforcing paths,
 actual test assertions and execution results. Coverage distinguishes code
 inspection from verified behavior, accounts for all clauses in a compound row,
 and includes relevant edges and interactions. A green suite or line-coverage
@@ -279,7 +279,7 @@ bun <plugin>/scripts/adr-structure-lint.mjs [category]   # deterministic structu
 bash <plugin>/scripts/adr-invariants.sh                   # reverse-reference oracle only
 ```
 
-`adr-structure-lint` handles the deterministic half of the reviewer's R-rules. By default `/adr-impl-review` runs the completion check (`references/completion-check.md`) that `/adr-impl` uses as its gate. A deep review (`--deep`) derives complete implementation scope from the ADR, keeps the diff as separate change context, builds Context, selects visual questions and records each Hill’s diagram assignment or local omission, assigns every contract row exactly once across vertical Container/Hills, and records Component implementation plus focused Code evidence before synthesizing the verdict. Standard mode uses a decision ledger and sufficiency perspective; full mode adds separately grounded necessity and sufficiency perspectives. Both modes render the same validated Evidence Package and open it once in the host's default browser.
+`adr-structure-lint` handles the deterministic half of the reviewer's R-rules. By default `/adr-impl-review` runs the completion check (`references/completion-check.md`) that `/adr-impl` uses as its gate. A request for HTML or a quiz presents that check’s results at the same scope. A deep review (`--deep`) derives complete implementation scope from the ADR, keeps the diff as separate change context, builds Context, selects visual questions and records each Hill’s diagram assignment or local omission, assigns every contract row exactly once across vertical Container/Hills, and records Component implementation plus focused Code evidence before synthesizing the verdict. Standard mode uses a decision ledger and sufficiency perspective; full mode adds separately grounded necessity and sufficiency perspectives. Both modes render the same validated Evidence Package and open it once in the host's default browser.
 
 Independent reviews and checks can use the same observed test output while
 deriving their own conclusions. With capacity available, run them concurrently

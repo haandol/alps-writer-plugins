@@ -4,6 +4,7 @@ import { readdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { semanticPrompt } from "../evals/skills/response-contract.mjs";
 
 export const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -62,7 +63,7 @@ export function needsEnv(scenario) {
 }
 
 /**
- * A built scenario prompt carries the SHIPPED instruction text and the scorer's tail. If a
+ * A built scenario prompt carries the SHIPPED instruction text. If a
  * scenario ever paraphrased the rules instead, the eval would measure the paraphrase.
  */
 export function assertShippedPrompt(scenario, prompt) {
@@ -114,7 +115,6 @@ export function assertShippedPrompt(scenario, prompt) {
       /abstraction ladder|requirement gate|admission gate|Regeneration|decision ledger/i,
     );
   }
-  // Raw legacy scenario fixtures keep the transport trailer; semantic runs strip it before inference.
-  assert.match(prompt, /EVAL-VERDICT/);
-  assert.match(prompt, /EVAL-FINDINGS/);
+  // Older fixtures can include the transport trailer. Targets never need to repeat it.
+  assert.ok(!semanticPrompt(prompt).includes("## Machine-readable tail (required)"), scenario.name);
 }

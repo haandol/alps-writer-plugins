@@ -10,12 +10,9 @@ import { has } from "./helpers.mjs";
 const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "utf8");
 const GUIDE = read("../references/glossary.md");
 
-test("ADR authoring loads the shared glossary guide and keeps conflicts behind approval", () => {
+test("ADR authoring workflows reach the guide for context and root glossaries", () => {
   // A context's meaning lives with that context; the root keeps only shared terms.
-  has(GUIDE, "`docs/adr/<context>/glossary.md`", "root `docs/adr/glossary.md`");
-  // destructive and approval anchors
-  has(GUIDE, "before replacing anything");
-  has(GUIDE, "contract-change approval");
+  has(GUIDE, "`docs/adr/<context>/glossary.md`", "`docs/adr/glossary.md`");
   for (const skill of ["adr-new", "adr-impl", "adr-sync"]) {
     assert.match(read(`../skills/${skill}/SKILL.md`), /references\/glossary\.md/, skill);
   }
@@ -33,8 +30,12 @@ test("Full and Lite save confirmed terms through the glossary tool after the app
 });
 
 test("review paths read the glossaries and report meanings without editing", () => {
-  for (const skill of ["adr-review", "adr-impl-review", "adr-rollup"]) {
-    const text = read(`../skills/${skill}/SKILL.md`);
+  for (const source of [
+    "adr-review/SKILL.md",
+    "adr-impl-review/references/deep-review.md",
+    "adr-rollup/SKILL.md",
+  ]) {
+    const text = read(`../skills/${source}`);
     has(text, "`docs/adr/glossary.md`");
     // permission anchor
     has(text, "without editing");

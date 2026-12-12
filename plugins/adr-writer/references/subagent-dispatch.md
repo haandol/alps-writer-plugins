@@ -27,11 +27,10 @@ Use any of these paths, alone or combined:
 - one context for several mechanical roles, when sharing it cannot anchor or
   contaminate a required independent judgment.
 
-Choose by risk, context size, capability, latency and cost rather than a fixed
-topology. Run independent read-only reviews and checks concurrently within
-capacity, sharing one test run's actual output among reviewers; sequence only
-work that consumes another result or would conflict on a fixture, worktree or
-external quota, not by the report's reading order.
+Choose the grouping and execution order by risk, context size, capability,
+latency and cost. Independent checks may run sequentially or in parallel.
+Share a test run's actual output when it applies to several reviewers. Order
+dependent work and coordinate access to shared fixtures, worktrees and quotas.
 
 Give a subagent its task inputs separately and ask only for the role file's
 output contract, not an instruction echo, raw input dump, private reasoning or

@@ -230,7 +230,11 @@ Requests at capacity are rejected.
 
 test("mandatory schema alone produces materializable and valid artifacts with exact table basis", () => {
   const prompt = skillText("adr-impl-review", {
-    references: ["skills/adr-impl-review/references/artifact-contract.md", schemaPath],
+    references: [
+      "skills/adr-impl-review/references/deep-review.md",
+      "skills/adr-impl-review/references/artifact-contract.md",
+      schemaPath,
+    ],
   });
   assert.ok(prompt.includes(schema));
   assert.doesNotMatch(prompt, /# Loaded reference: .*artifact-example\.md/);

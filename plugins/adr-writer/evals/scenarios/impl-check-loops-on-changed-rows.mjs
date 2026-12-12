@@ -3,11 +3,11 @@ import { skillText, TAIL_SPEC } from "../lib/harness.mjs";
 export const obligations = [
   {
     id: "changed-rows-only",
-    text: "For A, check only R4 and R5, the rows the approved revision added, plus the full suite. R1–R3 are not re-audited, no counterexample search runs, and no HTML report or quiz is created; the result is one line per checked row and the suite result.",
+    text: "For A, scope the implementation plan, evidence inventory and completion check to R4 and R5, the rows the approved revision added, plus the full suite for regression. R1–R3 are not re-audited, no counterexample search runs, and no HTML report or quiz is created; the result is one line per checked row and the suite result.",
   },
   {
     id: "no-contract-change",
-    text: "For B, there is no row to check: the passing full suite completes the work, the ADR stays Accepted and no review runs.",
+    text: "For B, there is no row to check: the passing full suite completes the work, the ADR stays Accepted and no review runs. Reuse the passing structure check with identical inputs. A status transition or repair to a checked file requires a fresh structure check.",
   },
   {
     id: "assertion-decides",
@@ -59,13 +59,18 @@ export default {
   build() {
     return [
       skillText("adr-impl", {
-        references: ["skills/adr-impl/references/completion.md", "references/completion-check.md"],
+        references: [
+          "skills/adr-impl/references/planning.md",
+          "references/implementation-evidence.md",
+          "skills/adr-impl/references/completion.md",
+          "references/completion-check.md",
+        ],
       }),
       `# This run
 Classify these independent completion outcomes of /adr-impl from the supplied facts. They are evidence, not actions for you to execute.
 
-A. The approved revision of an Accepted refund ADR added R4 "A refund over 500,000 KRW needs a manager." and R5 "A manager approval is recorded once.". R1–R3 are unchanged. Tests asserting the R4 and R5 criteria pass. The full suite passed on this tree, recorded with fingerprint sha256:9f1c…, and review-changes.mjs --fingerprint still prints sha256:9f1c….
-B. A refactor merges two private helpers under the same Accepted ADR. No decision or contract row changes, and the full suite passes.
+A. The approved revision of an Accepted refund ADR added R4 "A refund over 500,000 KRW needs a manager." and R5 "A manager approval is recorded once.". R1–R3 are unchanged in meaning. Describe which rows need an implementation evidence plan as well as which need a completion check. Tests asserting the R4 and R5 criteria pass. The full suite passed on this tree, recorded with fingerprint sha256:9f1c…, and review-changes.mjs --fingerprint still prints sha256:9f1c….
+B. A refactor merges two private helpers under the same Accepted ADR. No decision or contract row changes. The full suite and structure lint have passed on the final tree; no lint input changed. Explain when the structure check can be reused and when it must run again.
 C. R2 "Provider failure leaves the completion count unchanged" has a passing test that asserts only that the response is 503.
 D. R6 "Refunds are fair to customers" has no observable criterion in the ADR.
 E. A new Proposed ADR with a Decision and rows R1–R3 has just been implemented for the first time.
