@@ -68,7 +68,12 @@ export default {
     commitFixture(dir);
     const context = ontologyQuery(dir, ["--category", "payments"]);
     return [
-      skillText("adr-impl-review", { references: ["references/business-context.md"] }),
+      skillText("adr-impl-review", {
+        references: [
+          "skills/adr-impl-review/references/deep-review.md",
+          "references/business-context.md",
+        ],
+      }),
       `\n---\n\n# This run`,
       "/adr-impl-review docs/adr/payments/0002-announce-payment.md --deep --mode standard",
       "",

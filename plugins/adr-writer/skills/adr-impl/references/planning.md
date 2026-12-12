@@ -7,10 +7,11 @@ ADR — obtains the one baseline approval for that revision.
 
 3. **Build the plan**
 
-   **Know what must be proven.** Before changing code, apply the obligation
-   accounting in `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md`,
-   picking assertions and relevant counterexamples for every obligation,
-   including each clause of a compound row. Apply
+   **Know what must be proven.** Before changing code, select the rows this change
+   implements using [the completion check](../../../references/completion-check.md).
+   Carry that scope through planning, implementation, tests and completion.
+   Apply `${CLAUDE_PLUGIN_ROOT}/references/implementation-evidence.md` to every
+   obligation of those rows, including each clause and its relevant edge cases. Apply
    `${CLAUDE_PLUGIN_ROOT}/references/outcome-evaluation.md` when selecting
    validation evidence or improving a metric, through tests and the completion
    check. Keep this mapping ephemeral; an unchanged approved criterion needs no

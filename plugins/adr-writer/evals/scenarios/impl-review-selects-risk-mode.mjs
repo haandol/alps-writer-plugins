@@ -3,13 +3,18 @@ import { skillText, seedRuleDocs, seedMapping, TAIL_SPEC } from "../lib/harness.
 export default {
   name: "impl-review-selects-risk-mode",
   description:
-    "/adr-impl-review must choose standard for a localized implementation cleanup and full for requirement/public-contract changes.",
+    "/adr-impl-review must choose standard for a localized implementation cleanup and full for requirement/public-contract changes in requested deep reviews.",
 
   build(dir) {
     seedRuleDocs(dir);
     seedMapping(dir);
     return [
-      skillText("adr-impl-review"),
+      skillText("adr-impl-review", {
+        references: [
+          "skills/adr-impl-review/references/deep-review.md",
+          "references/implementation-review-mode.md",
+        ],
+      }),
       `\n---\n\n# This run`,
       `The user explicitly asked for a deep implementation review. Classify these two review scopes without executing them:`,
       `A. Replace two identical private parsing blocks with one local helper. Public behavior,`,

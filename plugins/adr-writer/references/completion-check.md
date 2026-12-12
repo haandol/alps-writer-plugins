@@ -2,13 +2,13 @@
 
 Judge implementation completion by the ADR's own observable criteria for the
 contract rows this change implements. The ADR's authoring and document review
-already settled what each row must show; do not re-derive the whole
-implementation, search counterexamples or write a report here. Those belong to
-the deep review in `/adr-impl-review`, run only when the user asks for it.
+already settled what each row must show. Whole-implementation audits and
+counterexample searches belong to an explicitly requested deep review.
 
 1. **No contract change, no check.** A change outside the ADR admission gate, or
    behavior-preserving work under an unchanged `Accepted` ADR, has no rows to
-   check: run the full project test command and finish without a Status change.
+   check. Use the passing full-suite result for the final tree (run it if needed),
+   keep the Status and report the result in step 6.
 2. **Rows in scope.** For a new ADR, check `D0` and every row from
    `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-impl-review-validate.mjs --contract-rows <adr-path> --compact`.
    For a revision, check the rows the approved semantic diff added or changed,
@@ -36,7 +36,10 @@ the deep review in `/adr-impl-review`, run only when the user asks for it.
 6. **Done.** Every row in scope passes and the full suite passes. Only then may
    `/adr-impl` promote a `Proposed` target. Report one line per row — contract
    ID, `PASS`, `FAIL` or `MISSING`, and the test that decided it — plus the
-   full-suite result. Create an HTML report or a quiz only on request.
+   full-suite result. For a requested HTML report or quiz, give these results to
+   [report-writer](../skills/report-writer/SKILL.md). A delivery failure leaves
+   the verdict intact.
 
-A standalone `/adr-impl-review` runs steps 2, 3, 5 and 6 report-only and names
-each repair instead of making it.
+A standalone `/adr-impl-review` uses the same scope, including the
+no-contract-change case. It runs the applicable checks report-only and names
+each needed repair.

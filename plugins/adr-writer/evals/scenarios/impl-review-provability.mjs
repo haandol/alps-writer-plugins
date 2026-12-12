@@ -28,6 +28,7 @@ export default {
     return [
       skillText("adr-impl-review", {
         references: [
+          "skills/adr-impl-review/references/deep-review.md",
           "references/implementation-evidence.md",
           "skills/adr-impl-review/references/full-review.md",
           "skills/adr-impl-review/references/evidence-synthesis.md",

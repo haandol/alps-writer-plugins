@@ -57,7 +57,9 @@ for (const [name, selected, absent] of [
   ],
 ]) {
   test(`review module selection: ${name}`, () => {
-    const prompt = skillText("adr-impl-review", { references: selected.map(modulePath) });
+    const prompt = skillText("adr-impl-review", {
+      references: ["deep-review", ...selected].map(modulePath),
+    });
     for (const item of selected) assert.ok(prompt.includes(body(item)), `missing ${item}`);
     for (const item of absent) assert.ok(!prompt.includes(body(item)), `eagerly loaded ${item}`);
     assert.ok(
@@ -73,7 +75,7 @@ for (const [name, selected, absent] of [
 
 test("review entry and delivery spine state conditional loads without embedding their branches", () => {
   const core = skillText("adr-impl-review");
-  for (const name of ["artifact-contract", "artifact-schema", ...optional])
+  for (const name of ["deep-review", "artifact-contract", "artifact-schema", ...optional])
     assert.ok(!core.includes(body(name)), `${name} belongs after scope discovery`);
   assert.ok(
     body("artifact-contract").split("\n").length < 160,
@@ -97,7 +99,9 @@ test("children require a reachable parent and direct writer use selects the same
 test("review and direct writer loads preserve exact contract comparison through synthesis", () => {
   const synthesis = body("evidence-synthesis");
   for (const prompt of [
-    skillText("adr-impl-review", { references: [modulePath("evidence-synthesis")] }),
+    skillText("adr-impl-review", {
+      references: ["deep-review", "evidence-synthesis"].map(modulePath),
+    }),
     agentText("adr-impl-review-report-writer", {
       references: [modulePath("evidence-synthesis")],
     }),

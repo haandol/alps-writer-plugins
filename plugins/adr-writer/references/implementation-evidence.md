@@ -48,11 +48,12 @@ needs a scope decision. A manual check is not completion evidence.
 
 ### Account for the obligation, not the test name
 
-A passing test named after a requirement may not test it. Derive obligations
-from the whole ADR (intent, outcome, each independent rule, and guarantees
-stated outside the requirement list) and reconcile them with the source contract
-rows; mechanical row extraction is not a semantic completeness check. Keep the
-inventory disposable, with no code-to-ADR references or coverage registry.
+Use the rows selected for this change by the [completion check](completion-check.md).
+A deep review covers the whole ADR. Within the selected scope, use the ADR's
+intent, outcome and guarantees to identify every clause and derived obligation,
+including guarantees stated outside the requirement list. A test name or a
+mechanically extracted row does not establish coverage. Keep this accounting
+disposable.
 
 For each obligation, connect input and starting state, observable result and
 pass/fail criterion to the enforcing code path and to the test's actual setup,
@@ -60,10 +61,11 @@ assertions, mocks and skipped branches, including before/after state (an error
 response does not show that nothing was written). Derive expected results from
 the contract, not current output. Ask whether a contract-breaking implementation
 could still pass, including through interacting obligations, bypass entry
-points and shared state, and confirm a concrete counterexample with existing
-tools or a non-destructive reproduction when feasible, without new mutation
-tooling or exhaustive enumeration. Review reproductions stay in the review
-artifact directory; product code and existing tests stay untouched. Record each
+points and shared state. In a deep review, confirm concrete counterexamples
+with existing tools or a non-destructive reproduction when feasible, without
+new mutation tooling or exhaustive enumeration. Keep review reproductions in
+the review artifact directory and leave product code and existing tests
+untouched during review. Record each
 considered edge category's cases or a grounded exclusion. A mock proves only the
 behavior exercised through it, not the provider guarantee or omitted entry path
 it assumes.
@@ -76,7 +78,7 @@ Keep partial evidence visible:
   missing required regression test; until that gap closes, the parent stays
   `UNVERIFIED` for completion, with code-supported behavior reported separately.
 - Report code inspection and test verification as separate coverage axes over
-  the full obligation denominator, counting a repeated guarantee once while
+  all in-scope obligations, counting a repeated guarantee once while
   keeping every source-row link.
 - Test counts, line/branch coverage and average scores cannot discharge a
   missing required obligation; finite tests support a bounded completion claim,

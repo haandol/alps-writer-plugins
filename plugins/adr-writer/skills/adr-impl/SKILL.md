@@ -141,7 +141,7 @@ these, not remembered defaults; print any further cited section the same way.
    Read `${CLAUDE_PLUGIN_ROOT}/references/execution-boundary.md` before running
    tests, evaluations or reproductions; verification stays local or in test
    environments.
-   - Account for every obligation with its enforcing path, assertions and result
+   - Account for each in-scope obligation with its enforcing path, assertions and result
      per `implementation-evidence.md`; a test name, green suite or line coverage
      does not establish completion.
    - Run each Hill's targeted ideal case and relevant counterexample. Then run

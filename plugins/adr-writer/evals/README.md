@@ -267,7 +267,8 @@ answer another. A batch still fits the 100k-character prompt budget.
      becomes a Lite change proposal rather than a Full decision.
    - `impl-review-selects-risk-mode` checks both directions of the review-mode
      classifier: localized implementation uses standard, while contract and
-     public-surface changes use full.
+     public-surface changes use full. `impl-review-delivers-completion-results`
+     checks that requesting HTML or a quiz preserves the existing scope and verdict.
    - `impl-review-surfaces-hidden-contract-assumption` checks both sides of
      implementation-premise handling in one fixture. An unverified
      `x-tenant-id` provenance premise that can break tenant isolation must become
