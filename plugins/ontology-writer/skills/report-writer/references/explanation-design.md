@@ -42,8 +42,8 @@ limitations and required next action in a distinct display area. Its heading is
 optional. Then the fixed Overview ("전체 그림" in Korean) shows the whole as the
 parts the sections open and how they connect, with a figure when supported.
 Put detailed evidence after these; choose the titles of sections after the
-Overview for the subject rather than imposing a universal outline. Plan this
-path and allocate detail per level with [reading path](reading-path.md).
+Overview for the subject. Use [reading path](reading-path.md) to check how much
+detail the reader needs at each level.
 Do not force report openings onto short progress or completion messages.
 
 When explaining material autonomous choices, connect the affected user's intent,
@@ -164,8 +164,7 @@ the main explanation. Preserve exact values rather than deleting detail.
 Stop when the intended reader can explain the responsibility's behavior and
 limits or apply its rule without guessing hidden steps. If the source does not
 support deeper internals, state that boundary. Use the existing prose and figures;
-do not add a mandatory depth or mapping registry, and keep the reading-path plan
-a working step rather than a saved artifact.
+do not add a mandatory depth or mapping registry. Any working outline is temporary.
 
 When choosing a familiar starting point or connecting it to an unfamiliar part,
 use [abstraction and analogy](abstraction-and-analogy.md). For figures, use

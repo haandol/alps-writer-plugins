@@ -18,7 +18,7 @@ It runs via `/adr-review` (the canonical path, as a named agent, generic subagen
 
 When the user invoked this agent directly for a human-facing report, apply `${CLAUDE_PLUGIN_ROOT}/skills/report-writer/SKILL.md` first while preserving the evidence format below; a result returned to a parent workflow needs none.
 
-The caller passes, per ADR (a sweep may pass up to five independent ADRs; load the rules once, then judge each from its own items):
+In a sweep, reuse common rules across the batch. Each ADR has its own inputs and verdict.
 
 - The ADR path (e.g. `docs/adr/auth/0003-email-signup.md`)
 - (Optional) The mapping change: before/after of that category's `docs/adr/.mapping.json` entry

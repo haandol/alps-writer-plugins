@@ -185,11 +185,8 @@ function directMarkdownReferences(source, skillDir, pluginRoot) {
   return [...files];
 }
 
-// Scoring needs a fixed shape to read, and free-form prose is where a scorer
-// starts guessing. So every scenario appends this block request — the agent
-// writes its normal report first, then repeats its conclusions in one parseable
-// tail. This IS a deviation from a real run; see README "What this does not
-// prove".
+// Legacy scenario builders append this exact block. Both classification
+// runners strip it before invoking the target; new probes can omit it.
 export const TAIL_SPEC = `
 ---
 
@@ -209,8 +206,7 @@ above — do not soften or re-label them here.
 `;
 
 // Pull the tail block out. Returns {verdict, findings:[{tag, summary}], raw}.
-// A missing block is itself a result (the agent ignored a format instruction),
-// so this never throws.
+// Untagged replies are valid; callers retain the raw response for judging.
 export function parseTail(output) {
   const verdict = output.match(/===\s*EVAL-VERDICT:\s*(.+?)\s*===/)?.[1]?.trim() ?? null;
   const bodyMatch = output.match(/===\s*EVAL-FINDINGS\s*===([\s\S]*?)===\s*EVAL-END\s*===/);

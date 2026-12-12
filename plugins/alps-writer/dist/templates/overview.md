@@ -136,10 +136,6 @@ consistent definitions. Do not require DDD or domain classification for glossary
 first-use explanations and all requirement rules in their owning body sections.
 
 <communication>
-<section-tracking>
-- Start each message with "Section" and its number (e.g., `## Section 1. Overview`).
-</section-tracking>
-
 <conversation-style>
 - Ask ONE or at most TWO focused questions at a time. For complex topics, ask exactly ONE.
 - Explain the purpose of each section before asking questions (1-2 sentences).
@@ -148,10 +144,6 @@ first-use explanations and all requirement rules in their owning body sections.
 - Avoid code examples unless explicitly requested.
 </conversation-style>
 
-<emoji-usage>
-- Use emojis purposefully, max 2 per section.
-- Place emojis at the end of statements, not beginning or middle.
-</emoji-usage>
 </communication>
 
 <conversation-flow>
@@ -172,7 +164,7 @@ Atomic confirmation happens at the SECTION level by default. Batch confirmation 
 The approval view is a disposable reading aid, not the stored document.
 
 - Keep it readable as raw text without relying on rendered Markdown. Use short labels and lists; do not use tables, checkbox syntax, or decorative headings as the only structure.
-- Name the approval unit, then include only: purpose/user value, scope and non-goals, mandatory requirements, every contract-bearing value or rule with its basis, success or Demo outcome, and unresolved questions.
+- Identify the Section or Section 7 Feature being approved. Include its purpose/user value, scope and non-goals, mandatory requirements, every contract-bearing value or rule with its basis, success or Demo outcome, and unresolved questions.
 - Contract-bearing information includes numeric values and units, allowed value sets, mandatory inputs, permissions and visibility, ordering and uniqueness, allowed or forbidden transitions, scope boundaries, and success conditions. State each as given; never add its converse or a rule the input does not state.
 - Omit repeated explanations, examples, Markdown decoration, implementation detail, and what a reference supplies only as ephemeral input (ticket IDs, logs, code paths, replaceable technology, tuning values). Leave them out silently: never name them as non-goals, exclusions or items not recorded.
 - Never save a requirement contract that was absent from the digest. The stored prose may expand explanation, but it may not add or change a requirement, scope boundary, or success condition the user did not see.

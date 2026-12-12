@@ -1,44 +1,27 @@
-# Reading path: plan first, then allocate detail by level
+# Reading path and detail by level
 
-Read before drafting any selected report. [Explanation design](explanation-design.md)
-owns the principles; this module turns them into a fixed authoring order and a
-per-level budget so reports read alike regardless of the model writing them.
+Use the reader's question to choose the core message and the parts that explain
+it. An outline is optional working material. Keep it out of the delivered
+report and approval state.
 
-## Plan the reading path before writing prose
+## Check the finished reading path
 
-Decide the path before writing any paragraph. The plan is a working step: keep
-it in your scratch reasoning or a throwaway outline, never as a report section,
-companion file or approval record.
+Read only the report title, section titles, previews and each paragraph's first
+sentence, in order. Can the reader follow the core message and see what each
+section contributes?
 
-1. **Reader and goal.** Who reads this, and what should they be able to
-   understand, decide or do afterwards? This becomes Purpose. Identify the
-   confirmed situation that makes that goal relevant for the separate Context section.
-2. **Core message.** Write the answer as one sentence a reader could repeat.
-   If it needs "and" between unrelated claims, the report has two subjects;
-   choose the one the reader asked about and attach the other where it changes
-   that answer.
-3. **The whole as parts.** Name the parts (at most four) that together produce
-   the core message, by responsibility rather than file or component, and the
-   relationship that connects them. When the topic lies in a business ontology's
-   bounded contexts, those contexts are the parts; see
-   [reuse the business ontology](diagrams.md#reuse-the-business-ontology). This becomes the Overview and the top-level
-   sections, in the order a reader needs them.
-4. **Each part's question.** For every section, write the question it answers
-   and what it deliberately leaves to a lower level. Trace that question to a
-   part or relationship named in the Overview. A child should explain a rule, mechanism, or case the parent leaves open.
-   When the source gives no deeper mechanism, keep the explanation shallow.
-5. **Paragraph flow.** For each section, list the paragraphs by role: lead
-   answer, then mechanism or relationship, then condition, example or exception.
-   Note how each paragraph connects to the one before it.
+- Purpose names what the reader should understand, decide or do. Context gives
+  the situation that makes it matter.
+- The core answer states the conclusion. The Overview identifies the parts
+  (at most four) and explains how they produce that result. When the topic lies
+  in modeled bounded contexts, [reuse the business ontology](diagrams.md#reuse-the-business-ontology).
+- Each section answers a question about a part or relationship from the
+  Overview. Its paragraphs connect the answer to its mechanism, conditions or
+  examples. Children explain a rule, behavior or exception supported by the
+  evidence.
 
-Check the plan before drafting: reading only the titles, previews and each
-paragraph's first sentence in order, does a reader get the core message and see
-why each section follows the previous one? If not, fix the plan, not the prose.
-
-Then copy [the report template](../templates/report.json), replace every
-`{{...}}` placeholder from the plan, and delete optional objects (diagram,
-children, evidence excerpt) the content does not need. Write the prose last,
-following [writing style](writing-style.md).
+Revise the passage where a reader would lose the thread. Keep exact conditions
+and values with the explanation that needs them.
 
 ## Allocate detail by level
 

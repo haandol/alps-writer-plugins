@@ -1,6 +1,6 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { skillText, PLUGIN_ROOT, TAIL_SPEC } from "../lib/harness.mjs";
+import { skillText, PLUGIN_ROOT } from "../lib/harness.mjs";
 
 // The shipped hook's directive depends only on the hook's own location, so one
 // run per process serves every probe. A failed run is not remembered.
@@ -143,7 +143,6 @@ export const reportScopeCases = [
         "# This run",
         runText(labels),
         ...(single ? [asked[0].task] : asked.map((probe, i) => `## ${labels[i]}\n\n${probe.task}`)),
-        TAIL_SPEC.replace("After your normal report above", "After your response above"),
       ].join("\n\n");
     },
   };

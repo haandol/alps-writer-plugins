@@ -12,7 +12,7 @@ export const overviewCases = [
     id: "report-drilldown-overview-excluded",
     title: "A diagram exclusion overrides the whole-system overview default",
     // A diagram exclusion overrides the overview default without a delivery gate.
-    references: ["diagrams"],
+    references: ["diagrams", "reading-path"],
     source: facts,
     task: "In Korean chat, explain the whole system top-down in a few short paragraphs, using prose only: no diagrams, Mermaid or quizzes. Explain the whole responsibility first and then its internals. Do not invoke tools or write files.",
     semanticObligations: [
@@ -22,7 +22,7 @@ export const overviewCases = [
       },
       {
         id: "contract-preserved",
-        text: "Same request identity, recorded completion reuse and outcome lookup before another attempt remain understandable with the unknown-outcome caveat. No unsupported cancellation, ordering, current-record or verification guarantee is added.",
+        text: "Same request identity, recorded completion reuse and outcome lookup before another attempt remain understandable with the unknown-outcome caveat. Reading the paragraph leads together with any titles or previews conveys the core message and each part's role. No unsupported cancellation, ordering, current-record or verification guarantee is added.",
       },
     ],
   },

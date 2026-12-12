@@ -58,30 +58,22 @@ diagram for flows, relationships and states, and a table for comparisons,
 mappings, before/after differences or several attributes per item, whenever
 that is clearer than sentences.
 
-Write in this order; do not start prose before the plan holds:
+Write at the `beginner` level unless the current request names another audience
+or level. Use the [reader guidance](references/explanation-design.md#establish-the-readers-question)
+without reading past sessions, saving reader information or looking up personal data.
 
-0. **Calibrate to the reader.** Write at the `beginner` level unless the current
-   request names another audience or level; [explanation design](references/explanation-design.md#establish-the-readers-question)
-   describes each level. Never read past sessions, save reader information or
-   look up personal data.
-1. **Plan the reading path.** Following [reading path](references/reading-path.md),
-   fix the reader's goal, a one-sentence core message, the parts (at most four)
-   that produce it, each section's question and its paragraph flow. Keep the plan
-   as a working step, not a saved artifact.
-2. **Fill the template.** Copy [the report template](templates/report.json) and
-   replace every `{{...}}` placeholder from the plan. Keep each region at its
-   level: the core answer carries no implementation identifiers, the Overview
-   shows how the parts connect, sections open one part each, and children hold
-   concrete cases and exact values. Delete optional blocks you do not use and
-   add the diagrams, tables, lists or code each section needs.
-3. **Write the content.** Apply [writing style](references/writing-style.md):
-   one register (the Korean plain declarative form), one claim per sentence, each
-   paragraph led by its point, and a visual form wherever it explains better.
-4. **Render.** Produce HTML and Markdown through `scripts/render-report.mjs`
-   with `--new-report` for new or recomposed reports
-   ([document contract](references/report-document.md)). Never hand-write the
-   page shell or its styles; the renderer embeds the shared template and stylesheet
-   and rejects unfilled placeholders.
+An outline can help organize a complex report. Choose the drafting order that
+suits the work. Apply the [reading path](references/reading-path.md) to the
+finished report. The core answer gives the conclusion, the Overview shows how
+the parts connect, and the sections explain those parts down to concrete cases
+and exact values. Follow the [writing style](references/writing-style.md) for
+register, clear claims and paragraph leads.
+
+For HTML or Markdown, fill [the report template](templates/report.json),
+remove unused optional blocks and replace every `{{...}}` placeholder. Render
+new or recomposed reports with `scripts/render-report.mjs --new-report` as
+described in [the document contract](references/report-document.md). The
+renderer supplies the page shell and styles and rejects unfilled placeholders.
 
 Before rendering HTML, fill the template's `comprehensionCheck` with the effective
 `readerLevel` and core questions within that level's limit. An HTML report requires the quiz. Only when the user
@@ -110,7 +102,7 @@ Reuse loaded guidance. Read the common references once, then load additional
 modules only for the content or format being handled:
 
 - **Common writing and review:** [reading path](references/reading-path.md) and
-  [writing style](references/writing-style.md) own the plan, level budget and
+  [writing style](references/writing-style.md) cover the finished reading flow, level budget and
   register; [explanation design](references/explanation-design.md) owns the
   opening, intent and domain hierarchy; [editorial review](references/editorial-review.md)
   owns meaning, terminology and continuity checks; [format and layout](references/format-and-layout.md)

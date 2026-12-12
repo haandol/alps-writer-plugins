@@ -4,6 +4,10 @@ This document is the **major decision-change history** of the reporting/domain-n
 ADR body describes only the current state, while the timeline of "what changed and why"
 accumulates here, newest first. Git preserves the individual diffs.
 
+## 2026-12-12 — 보고서 작성 순서를 작성자에게 위임
+
+- [보고서 작성 계약](./0001-domain-first-report-navigation.md)의 사전 문단 계획을 선택 사항으로 바꿨다. 독자가 읽기 흐름을 따라갈 수 있는지는 작성 순서와 관계없이 완성본의 제목·안내·문단 첫 문장에서 확인할 수 있다.
+
 ## 2026-12-01 — 독자 프로필 없이 가장 쉬운 눈높이에서 출발
 
 - **Current ADR**: [domain-first-report-navigation](./0001-domain-first-report-navigation.md)
