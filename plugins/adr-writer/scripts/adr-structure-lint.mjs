@@ -4,11 +4,11 @@
 // The companion to scripts/adr-invariants.sh. That script is the repo-wide
 // one-way-dependency oracle (code→ADR, ADR→PRD reverse references, rollup
 // stale citations). THIS harness is the per-ADR + mapping index structure
-// checker: it parses each ADR body and docs/adr/.mapping.json (the single ADR
-// index — the README carries no ADR list) and asserts the shape rules the LLM
+// checker: it parses each ADR body and docs/adr/.mapping.json (category
+// metadata; the ADR list is derived from the files, adr-index.mjs) and asserts the shape rules the LLM
 // adr-reviewer would otherwise eyeball — the deterministic half of
 // R1/R5a/R8/R10/R13/R14/R16 plus filename, path-depth, required-section, and
-// mapping-status↔body checks, and R18's constant-identifier form. Judgment-only
+// summary-line checks, and R18's constant-identifier form. Judgment-only
 // rules (R4 requirement gate + two-stage filter, R12 gray-zone fidelity, R14
 // strawman nuance, R3 impl-detail, and R18's requirement-value-vs-tuning-value
 // call) are NOT attempted here — they stay with the reviewer. In particular the
@@ -72,6 +72,7 @@ import {
   statusKind,
 } from "./adr-lint-lib.mjs";
 import { checkDataDoc, dataDocFormat, loadDataDoc } from "./data-docs-lib.mjs";
+import { bodySummary, validSummary, withDiskAdrs } from "./adr-index.mjs";
 
 /**
  * Whether the Decision keeps its requirement rows under `### Requirement contract`,
@@ -319,10 +320,14 @@ function main() {
   // ── load mapping ─────────────────────────────────────────────────────
   const mappingPath = path.join(adrRoot, ".mapping.json");
   let mapping = null;
+  // The index with each category's ADRs read from disk: what every check below
+  // reads, so registration, Status and summary come from the ADR files.
+  let index = null;
   if (existsSync(mappingPath)) {
     try {
       mapping = JSON.parse(readFileSync(mappingPath, "utf8"));
-      for (const issue of validateMappingShape(mapping)) {
+      index = withDiskAdrs(mapping, { adrDir: adrRoot });
+      for (const issue of validateMappingShape(mapping, index)) {
         if (issue.level === "error") repository.error(`map-${issue.code}`, mappingPath, issue.msg);
         else repository.warn(`map-${issue.code}`, mappingPath, issue.msg);
       }
@@ -357,25 +362,13 @@ function main() {
   const files = entries.filter((file) => isAdrFile(path.basename(file)));
   // paths relative to repo root (docs/adr/...), forward-slashed for matching
   const relFromRepo = (p) => path.relative(process.cwd(), p).split(path.sep).join("/");
-  const diskAdrs = new Set(files.map(relFromRepo));
 
-  // mapping's declared ADR set + the Status it records per path. The adrs[]
-  // records are the ADR index (path + Status + summary); the README carries no
-  // separate list, so the harness reconciles disk ↔ mapping only, and cross-
-  // checks each record's status against the ADR body below.
-  const mappedAdrs = new Set();
-  const mappedStatusByPath = new Map();
-  if (mapping?.categories) {
-    for (const entry of Object.values(mapping.categories))
-      for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : []) {
-        const p = rec && typeof rec === "object" ? rec.path : rec;
-        if (typeof p === "string" && p) {
-          mappedAdrs.add(p);
-          if (rec && typeof rec === "object" && "status" in rec)
-            mappedStatusByPath.set(p, rec.status);
-        }
-      }
-  }
+  // The summary each ADR shows in the index: its body's `Summary:` line, or a
+  // legacy record's summary until the index is migrated.
+  const indexedSummary = new Map();
+  for (const entry of Object.values(index?.categories ?? {}))
+    for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : [])
+      if (rec.summary) indexedSummary.set(rec.path, rec.summary);
 
   // ── per-ADR checks ────────────────────────────────────────────────────
   // (Anti-pattern segments on mapping KEYS are covered by validateMappingShape;
@@ -432,10 +425,8 @@ function main() {
         );
     }
 
-    // R1: Status enum/format + mapping-index agreement. The adrs[] record's
-    // status is the single ADR-status index (README has none), so it must
-    // mirror the body's ## Status line — adr-impl/adr-sync update both in
-    // lockstep. A mismatch means the index went stale.
+    // R1: Status enum/format. The body's ## Status line is the only Status record;
+    // the index reads it from here.
     const headings = parseHeadings(body);
     reliedOn.set(rel, hasReliedOnBoundary(headings));
     const status = bodyStatus(headings);
@@ -445,16 +436,23 @@ function main() {
       const st = classifyStatus(val);
       if (!st.ok)
         rep.error("status-enum", where, `Status "${val ?? ""}" — ${statusReason(st.reason)}`);
-      else if (mapping?.categories && mappedStatusByPath.has(rel)) {
-        const mapped = String(mappedStatusByPath.get(rel) || "").trim();
-        if (mapped !== val)
-          rep.error(
-            "status-index-mismatch",
-            where,
-            `.mapping.json status "${mapped}" does not match the body's ## Status "${val}"`,
-          );
-      }
     }
+
+    // The one-line summary the index shows: a `Summary:` line above the first
+    // section, one line and at most 240 characters.
+    const summary = bodySummary(body);
+    if (summary !== null && !validSummary(summary))
+      rep.error(
+        "summary-unsafe",
+        where,
+        "the Summary line must be one line of at most 240 characters",
+      );
+    else if (summary === null && !indexedSummary.has(rel))
+      rep.warn(
+        "summary-missing",
+        where,
+        "no `Summary:` line above the first section; add one sentence stating the decision so the index can show it",
+      );
 
     // required sections
     const secs = checkSections(headings);
@@ -575,12 +573,6 @@ function main() {
         `${where}:${hit.line}`,
         `value written in code-constant form: ${hit.text} — if it is a requirement value, rewrite it as a domain sentence (e.g. "a chat session is capped at 20 turns — pricing policy"); if it is an implementation tuning value, move it to the code`,
       );
-
-    // R8 (disk→mapping): this file must be listed in .mapping.json adrs[].
-    // .mapping.json is the single ADR index (README has no ADR list), so an
-    // on-disk ADR missing from it is a hard orphan.
-    if (mapping?.categories && !mappedAdrs.has(rel))
-      rep.error("index-orphan-mapping", where, "absent from every adrs[] in .mapping.json");
   }
 
   // ── data documents ────────────────────────────────────────────────────
@@ -627,7 +619,7 @@ function main() {
   // Advisory: the reviewer judges and fixes. A retired ADR's lifecycle links
   // (Superseded and its successor) are exempt.
   const categoryOf = new Map();
-  for (const [key, entry] of Object.entries(mapping?.categories ?? {}))
+  for (const [key, entry] of Object.entries(index?.categories ?? {}))
     for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : [])
       if (typeof rec?.path === "string") categoryOf.set(path.resolve(rec.path), key);
   for (const link of adrLinks) {
@@ -656,8 +648,8 @@ function main() {
   // A dependsOn edge into another context orders implementation; what the
   // dependent decision relies on belongs in its own Relied-on boundary so the
   // context reads alone. Advisory: the reviewer judges the content.
-  if (mapping?.categories)
-    for (const [key, entry] of Object.entries(mapping.categories)) {
+  if (index?.categories)
+    for (const [key, entry] of Object.entries(index.categories)) {
       const context = key.split("/")[0];
       const cross = (Array.isArray(entry?.dependsOn) ? entry.dependsOn : []).filter(
         (dep) => typeof dep === "string" && dep.split("/")[0] !== context,
@@ -677,9 +669,22 @@ function main() {
         );
     }
 
-  // ── mapping→disk: every adrs[] path exists ────────────────────────────
+  // ── category metadata ↔ folders ────────────────────────────────────────
+  // ADRs register by their files, so only a category's metadata can go stale: a
+  // folder holding ADRs needs an entry (its feature label and dependsOn), and the
+  // table documents an entry names must exist.
   if (mapping?.categories) {
-    for (const [key, entry] of Object.entries(mapping.categories)) {
+    for (const [key, entry] of Object.entries(index.categories)) {
+      if (
+        !Object.hasOwn(mapping.categories, key) &&
+        !target.file &&
+        (!target.category || key === target.category || key.startsWith(target.category + "/"))
+      )
+        rep.warn(
+          "category-unindexed",
+          mappingPath,
+          `category folder "${key}" holds ADRs but has no entry in .mapping.json; add its feature label and dependsOn (an empty list when it relies on nothing)`,
+        );
       // R6: a category's table documents exist (paths are repository-relative).
       if (
         !target.file &&
@@ -692,24 +697,6 @@ function main() {
               mappingPath,
               `tableDocs of category "${key}" names a file that does not exist: ${doc}; create the table document in the same change unit or correct the path`,
             );
-      for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : []) {
-        const a = rec && typeof rec === "object" ? rec.path : rec;
-        if (typeof a !== "string" || !a) continue; // shape errors already reported
-        if (target.file && a !== relFromRepo(target.path)) continue;
-        if (
-          !target.file &&
-          target.category &&
-          key !== target.category &&
-          !key.startsWith(target.category + "/")
-        )
-          continue;
-        if (!diskAdrs.has(a))
-          rep.error(
-            "mapping-dangling-adr",
-            mappingPath,
-            `adrs path for category "${key}" does not exist on disk: ${a}`,
-          );
-      }
     }
   }
 

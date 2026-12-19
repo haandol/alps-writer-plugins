@@ -32,8 +32,8 @@ and write nothing. A change that affects no ADR continues without it.
   name it and leave it to the user's scheduling.
 - **New realizing ADR.** Prepare the exact Proposed ADR body in a disposable
   `<run>/adr-drafts/` directory with the same category and filename as its
-  destination under the ADR root, and put its Proposed record and step links in
-  the proposed index. Pass both `--mapping <draft mapping> --adr-drafts <run>/adr-drafts`
+  destination under the ADR root (the file registers the ADR), and put its
+  category's step links in the proposed index. Pass both `--mapping <draft mapping> --adr-drafts <run>/adr-drafts`
   to `impact` (which binds their text and reports `newAdrs`) and `apply`, which
   publishes the model, links and new ADRs in one change unit and refuses to
   replace an existing ADR. A new ADR is saved `Proposed` even when the user asks

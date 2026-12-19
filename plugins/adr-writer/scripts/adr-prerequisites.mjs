@@ -19,6 +19,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { bodyStatus, prerequisiteGate, prerequisiteGateLines } from "./adr-lint-lib.mjs";
+import { withDiskAdrs } from "./adr-index.mjs";
 
 function usage(message) {
   if (message) console.error(`Error: ${message}`);
@@ -63,7 +64,11 @@ function main() {
   let mapping = null;
   if (existsSync(opts.indexFile)) {
     try {
-      mapping = JSON.parse(readFileSync(opts.indexFile, "utf8"));
+      // ADRs register by their files: each category's list is read from disk.
+      mapping = withDiskAdrs(JSON.parse(readFileSync(opts.indexFile, "utf8")), {
+        adrDir: path.dirname(opts.indexFile),
+        root: opts.root,
+      });
     } catch (error) {
       console.error(
         `Error: ${path.relative(opts.root, opts.indexFile)} is not valid JSON (${error.message}); repair the ADR index first.`,

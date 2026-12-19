@@ -53,7 +53,7 @@ Mark each rule pass or fail; the cited rule-document section under `docs/adr/` i
 - **R5 — Vertical slice.** `structure.md` "Directory structure" + "Anti-pattern categories" (printed). (a) Context and feature folders are not technical layers (harness checks segments and depth); judge (b) the Decision body is a single UI → API → Data slice and (c) one feature's decisions are not scattered across categories. Business-context observations a caller supplies are reported apart from this verdict. `subdomainType` and context-grouping metadata are advisory; their absence is not a violation.
 - **R6 — DB schema change as one unit.** `authoring-rules.md` "DB schema and access patterns — one change unit" — the key-design table, the `docs/tables/...` update and bidirectional Related links, all three. The harness reports `tabledocs-missing`; judge the table content and links.
 - **R7 — Code references inside diagrams.** Diagrams describe behavior, not function names (same section as R2).
-- **R8 — Index / mapping consistency.** Inherit the harness's `status-index-mismatch`, `index-orphan-mapping` and `mapping-dangling-adr`; judge only whether the `.mapping.json` summary compresses the Decision.
+- **R8 — Index consistency.** ADRs register by their files. Inherit the harness's `summary-missing`, `summary-unsafe`, `category-unindexed` and `map-legacy-adrs`; judge only whether the body's `Summary:` line compresses the Decision.
 - **R9 — API section.** `authoring-rules.md` "API section" — a public interface appears only as a domain-level compatibility contract; endpoint paths, payloads, headers and error payloads fail.
 - **R10 — Related links.** Inherit `related-broken`, `body-link-broken` and `related-superseded`; judge any remaining Status inconsistency of a linked ADR.
 - **R11 — One ADR = one decision.** `authoring-rules.md` "One ADR = one decision" — two or more split signals fail.
@@ -109,8 +109,8 @@ PASS | FIX_REQUIRED | BLOCK
 - Evidence limit: document completeness/reviewability only; implementation and test execution not assessed
 
 ### Cross-references
-- .mapping.json index: in-sync | stale (path/status/summary)
-- mapping status↔body: in-sync | stale (one-line summary)
+- Summary line: current | stale (one-line summary)
+- category metadata: in-sync | stale (feature/dependsOn)
 - Related links: N valid / M broken
 
 ### Prose style (R20, advisory)

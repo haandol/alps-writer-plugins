@@ -890,17 +890,19 @@ test("a feature whose non-retired ADRs are all Backlog takes no link candidate, 
   withTmp((dir) => {
     const c = structuredClone(FIXTURE);
     project(dir, c);
-    const later = { path: "docs/adr/notifications/0002-later.md", status: "Backlog", summary: "s" };
-    const retired = {
-      path: "docs/adr/notifications/0001-old.md",
-      status: "Deprecated (2026-01-01)",
-      summary: "s",
+    // ADRs register by their files: the notifications folder holds a retired and a
+    // Backlog ADR.
+    const adrFile = (name, status) => {
+      mkdirSync(path.join(dir, "docs/adr/notifications"), { recursive: true });
+      writeFileSync(
+        path.join(dir, "docs/adr/notifications", name),
+        `# ADR ${name.slice(0, 4)}: n\n\n## Status\n\n${status}\n`,
+      );
     };
+    adrFile("0001-old.md", "Deprecated (2026-01-01)");
+    adrFile("0002-later.md", "Backlog");
     const index = {
-      categories: {
-        ...MAPPING.categories,
-        notifications: { feature: "Notifications", adrs: [retired, later] },
-      },
+      categories: { ...MAPPING.categories, notifications: { feature: "Notifications" } },
     };
     writeFileSync(path.join(dir, "docs/adr/.mapping.json"), JSON.stringify(index));
     c.links.push({
@@ -919,12 +921,7 @@ test("a feature whose non-retired ADRs are all Backlog takes no link candidate, 
     }
     assert.ok(!existsSync(path.join(dir, "deferred/mapping.save.json")));
 
-    index.categories.notifications.adrs.push({
-      path: "docs/adr/notifications/0003-now.md",
-      status: "Proposed",
-      summary: "s",
-    });
-    writeFileSync(path.join(dir, "docs/adr/.mapping.json"), JSON.stringify(index));
+    adrFile("0003-now.md", "Proposed");
     const out = run(dir, "prepare", "candidates.json", "--run", "save", "--confirmed-only");
     assert.equal(out.status, 0, out.stdout + out.stderr);
     const saved = JSON.parse(readFileSync(path.join(dir, "save/mapping.save.json"), "utf8"));

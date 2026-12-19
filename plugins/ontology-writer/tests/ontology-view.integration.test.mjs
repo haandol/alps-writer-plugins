@@ -17,7 +17,6 @@ import {
   sections,
   v,
   withoutEngine,
-  anchorOf,
   decodeAnchor,
   articleOf,
   landscapeOf,
@@ -312,11 +311,11 @@ test("index-link errors belong to their category and an unreadable index is show
   });
 });
 
-test("the CLI view and query treat an ADR whose body Status differs from its index record alike", () => {
+test("the CLI view and query treat a realizing ADR without a valid body Status alike", () => {
   withTmp((dir) => {
     write(dir, "docs/adr/.mapping.json", JSON.stringify(MAPPING, null, 2));
     write(dir, "docs/ontology/model.ttl", EXAMPLE);
-    write(dir, "docs/adr/checkout/0001-a.md", "# ADR 0001: a\n\n## Status\n\nProposed\n");
+    write(dir, "docs/adr/checkout/0001-a.md", "# ADR 0001: a\n\n## Status\n\nApproved\n");
     const out = cli(dir, ["view", "--no-open"]);
     const file = /NOT_OPENED (\S+) — opening was not requested/.exec(out.out)?.[1];
     assert.ok(file, out.out);
@@ -326,59 +325,28 @@ test("the CLI view and query treat an ADR whose body Status differs from its ind
       cli(dir, ["query", "--process", "ordering.place-order", "--json"]).out,
     );
     assert.equal(query.complete, false);
-    assert.ok(query.errors.some((e) => e.code === "ontology-adr-status-mismatch"));
+    assert.ok(query.errors.some((e) => e.code === "ontology-adr-status-invalid"));
   });
 });
 
-test("the CLI view shows the steps of a feature whose indexed ADR file is missing as undeterminable, leading to the errors list", () => {
-  withTmp((dir) => {
-    initRepo(dir);
-    write(dir, "docs/adr/.mapping.json", JSON.stringify(MAPPING, null, 2));
-    write(dir, "docs/ontology/model.ttl", EXAMPLE);
-    writeAdrFiles(dir, MAPPING);
-    commitAll(dir);
-    rmSync(path.join(dir, "docs/adr/checkout/0001-a.md"));
-    const out = cli(dir, ["view", "--no-open"]);
-    const file = /NOT_OPENED (\S+) — opening was not requested/.exec(out.out)?.[1];
-    assert.ok(file, out.out);
-    const page = withoutEngine(readFileSync(file, "utf8"));
-    const errorsList = page.match(/<section class="errors" id="errors"[\s\S]*?<\/section>/)?.[0];
-    assert.match(
-      errorsList ?? "",
-      /<li><code>ontology-adr-missing<\/code> <code>docs\/adr\/checkout\/0001-a\.md<\/code>/,
-    );
-    const flow = sections(page).find((s) => decodeAnchor(s.id) === "ordering.place-order");
-    for (const id of MAPPING.categories.checkout.realizes) {
-      assert.match(articleOf(page, id), UNKNOWN, id);
-      const listed = flow.body.match(new RegExp(`<li><a href="#${anchorOf(id)}">.*?</li>`))?.[0];
-      assert.match(listed ?? "", UNKNOWN, `${id} in the flow's steps`);
-    }
-    assert.match(
-      articleOf(page, "ordering.confirm-order"),
-      /<p class="state-notImplemented">not implemented<\/p>/,
-      "a step of a feature whose ADR files agree with the index keeps its state",
-    );
-  });
-});
-
-test("the CLI view shows the steps of a feature whose ADR record names no file as undeterminable, as the gate refuses it", () => {
+test("the CLI view follows a feature's folder: a removed ADR file or a pathless legacy record is no index error", () => {
   withTmp((dir) => {
     initRepo(dir);
     const mapping = structuredClone(MAPPING);
-    mapping.categories.checkout.adrs = [{ status: "Accepted (2020-01-01)", summary: "s" }];
     write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
     write(dir, "docs/ontology/model.ttl", EXAMPLE);
     writeAdrFiles(dir, mapping);
     commitAll(dir);
+    rmSync(path.join(dir, "docs/adr/checkout/0001-a.md"));
+    mapping.categories.checkout.adrs = [{ status: "Accepted (2020-01-01)", summary: "s" }];
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
     const out = cli(dir, ["view", "--no-open"]);
     const file = /NOT_OPENED (\S+) — opening was not requested/.exec(out.out)?.[1];
     assert.ok(file, out.out);
     const page = withoutEngine(readFileSync(file, "utf8"));
+    assert.doesNotMatch(page, /ontology-adr-(missing|record-invalid)/);
     for (const id of mapping.categories.checkout.realizes)
-      assert.match(articleOf(page, id), UNKNOWN, id);
+      assert.doesNotMatch(articleOf(page, id), UNKNOWN, id);
     assert.doesNotMatch(articleOf(page, "ordering.submit-order"), />implemented</);
-    const validated = cli(dir, ["validate"]);
-    assert.equal(validated.code, 1, validated.out);
-    assert.match(validated.out, /ontology-adr-record-invalid/);
   });
 });

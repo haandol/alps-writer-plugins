@@ -685,55 +685,28 @@ test("impact refuses an index it cannot read, as the save it prepares would", ()
   });
 });
 
-test("impact refuses ADR records of a realizing feature the level cannot count, naming the cause validate names", () => {
+test("legacy ADR records a level cannot count register nothing and never stop a summary", () => {
   withTmp((dir) => {
     repo(dir);
     draft(dir, ACCEPTED.replace('"The money for an order was collected."', SETTLED));
-    for (const [adrs, cause] of [
-      [{}, 'the ADR records of realizing feature "payments" are not a list'],
-      [
-        [{ status: "Accepted (2020-01-01)", summary: "s" }],
-        'realizing feature "payments" has an ADR record without a path',
-      ],
-      [undefined, 'realizing feature "payments" has no ADR records'],
-      [
-        [{ path: "docs/adr/checkout/0001-a.md", status: "Accepted (2020-01-01)", summary: "s" }],
-        'the index records "docs/adr/checkout/0001-a.md" for realizing feature "payments", which is not an ADR file of its folder',
-      ],
-      [
-        [{ path: "docs/adr/payments/notes.md", status: "Accepted (2020-01-01)", summary: "s" }],
-        'the index records "docs/adr/payments/notes.md" for realizing feature "payments", which is not an ADR file of its folder',
-      ],
+    for (const adrs of [
+      {},
+      [{ status: "Accepted (2020-01-01)", summary: "s" }],
+      undefined,
+      [{ path: "docs/adr/checkout/0001-a.md", status: "Accepted (2020-01-01)", summary: "s" }],
+      [{ path: "docs/adr/payments/notes.md", status: "Accepted (2020-01-01)", summary: "s" }],
     ]) {
       const mapping = structuredClone(MAPPING);
       mapping.categories.payments.adrs = adrs;
       write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
-      const refused = cli(dir, ["impact", "--draft", "draft", "--json"]);
-      assert.equal(refused.code, 1, refused.out);
+      const summary = cli(dir, ["impact", "--draft", "draft", "--json"]);
+      assert.equal(summary.code, 0, summary.out);
       assert.ok(
-        refused.out.includes(
-          `[ontology-adr-record-invalid] ${cause}; fix the ADR index before a change approval`,
-        ),
-        refused.out,
+        JSON.parse(summary.out).affectedAdrs.includes(MAPPING.categories.payments.adrs[0].path),
+        summary.out,
       );
-      const validate = cli(dir, ["validate"]);
-      assert.ok(validate.out.includes(cause), validate.out);
+      assert.doesNotMatch(cli(dir, ["validate"]).out, /ontology-adr-record-invalid/);
     }
-    // An index draft the approval would save is held to the same rule.
-    write(dir, "docs/adr/.mapping.json", JSON.stringify(MAPPING, null, 2));
-    const next = structuredClone(MAPPING);
-    next.categories.payments.adrs = [
-      { path: "docs/adr/payments/notes.md", status: "Accepted (2020-01-01)", summary: "s" },
-    ];
-    write(dir, "mapping.next.json", JSON.stringify(next, null, 2));
-    const refused = cli(dir, ["impact", "--draft", "draft", "--mapping", "mapping.next.json"]);
-    assert.equal(refused.code, 1, refused.out);
-    assert.ok(
-      refused.out.includes(
-        '[ontology-adr-record-invalid] the index records "docs/adr/payments/notes.md" for realizing feature "payments", which is not an ADR file of its folder; fix the ADR index or its draft before a change approval',
-      ),
-      refused.out,
-    );
   });
 });
 
@@ -787,12 +760,10 @@ test("a new realization link must agree with the ADR bodies in its feature's fol
     const { baseHash } = impact(dir, args);
 
     for (const [code, body] of [
-      ["ontology-adr-status-mismatch", validBody.replace("Accepted (2020-01-01)", "Proposed")],
+      ["ontology-adr-status-invalid", validBody.replace("Accepted (2020-01-01)", "Approved")],
       ["ontology-adr-identifier", validBody + "\nUses `payment.request-payment`.\n"],
-      ["ontology-adr-missing", null],
     ]) {
-      if (body === null) rmSync(path.join(dir, payment));
-      else write(dir, payment, body);
+      write(dir, payment, body);
       const preview = cli(dir, ["impact", "--draft", "draft", ...args]);
       assert.equal(preview.code, 1, preview.out);
       assert.ok(preview.out.includes(code) && preview.out.includes(payment), preview.out);
@@ -805,21 +776,19 @@ test("a new realization link must agree with the ADR bodies in its feature's fol
     write(dir, payment, validBody);
     const extra = "docs/adr/payments/0002-c.md";
     write(dir, extra, "# ADR 0002: Another payment decision\n\n## Status\n\nProposed\n");
-    // This new file was not one of the paths bound by the approval hash.
+    // The file registers by existing, but the approval hash never bound it.
     const refused = apply(dir, baseHash, args);
     assert.equal(refused.code, 1, refused.out);
-    assert.match(refused.out, /ontology-adr-unindexed/);
-    assert.ok(refused.out.includes(extra), refused.out);
+    assert.match(refused.out, /changed after the approval summary/);
     assert.equal(read(dir, mappingFile), originalIndex);
     assert.equal(read(dir, "docs/ontology/model.ttl"), ACCEPTED);
 
-    // The draft index can register the file while adding the link.
-    const repaired = structuredClone(MAPPING);
-    repaired.categories.payments.adrs.push({ path: extra, status: "Proposed", summary: "s" });
-    write(dir, "mapping.next.json", JSON.stringify(repaired));
-    const saved = apply(dir, impact(dir, args).baseHash, args);
+    // A fresh summary binds it; the index needs no record for it.
+    const fresh = impact(dir, args);
+    assert.ok(fresh.affectedAdrs.includes(extra), JSON.stringify(fresh.affectedAdrs));
+    const saved = apply(dir, fresh.baseHash, args);
     assert.equal(saved.code, 0, saved.out);
-    assert.deepEqual(JSON.parse(read(dir, mappingFile)), repaired);
+    assert.deepEqual(JSON.parse(read(dir, mappingFile)), MAPPING);
     exits(dir, ["validate"], 0);
   });
 });

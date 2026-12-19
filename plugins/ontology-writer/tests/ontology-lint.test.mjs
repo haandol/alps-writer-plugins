@@ -111,32 +111,22 @@ test("a realizes value that is not a list is a link-shape error", () => {
   });
 });
 
-test("a realizing ADR whose Status differs from its index record is a Status mismatch", () => {
+test("a realizing feature's ADRs are its folder's files, each with its body's Status", () => {
+  // A stale legacy index record decides no Status; a file in the folder registers by
+  // existing; a removed file is no longer counted. None of them is a finding.
+  const RECORD_CODES = [
+    "ontology-adr-status-mismatch",
+    "ontology-adr-missing",
+    "ontology-adr-unindexed",
+    "ontology-adr-record-invalid",
+  ];
+  const recordFindings = (dir) =>
+    validated(dir).errors.filter((e) => RECORD_CODES.includes(e.rule));
   withTmp((dir) => {
     fixture(dir, { realizes: ["ordering.confirm-order"], status: "Accepted (2020-01-01)" });
-    const validated = cli(dir, ["validate"]);
-    assert.equal(validated.code, 1);
-    assert.match(
-      validated.out,
-      /✗ \[ontology-adr-status-mismatch\] docs\/adr\/ordering\/0001-confirm-paid-orders\.md/,
-    );
+    assert.deepEqual(recordFindings(dir), []);
+    assert.equal(validated(dir).code, 0, JSON.stringify(validated(dir).errors));
   });
-});
-
-test("a realizing ADR whose indexed file is missing is a missing ADR", () => {
-  withTmp((dir) => {
-    fixture(dir, { realizes: ["ordering.confirm-order"] });
-    rmSync(path.join(dir, "docs/adr/ordering/0001-confirm-paid-orders.md"));
-    const validated = cli(dir, ["validate"]);
-    assert.equal(validated.code, 1);
-    assert.match(
-      validated.out,
-      /✗ \[ontology-adr-missing\] docs\/adr\/ordering\/0001-confirm-paid-orders\.md/,
-    );
-  });
-});
-
-test("an ADR file of a realizing feature that the index does not list is an unindexed ADR", () => {
   withTmp((dir) => {
     fixture(dir, { realizes: ["ordering.confirm-order"] });
     write(
@@ -144,12 +134,9 @@ test("an ADR file of a realizing feature that the index does not list is an unin
       "docs/adr/ordering/0002-hold-unpaid-orders.md",
       ADR("Hold unpaid orders").replace("# ADR 0001:", "# ADR 0002:"),
     );
-    const validated = cli(dir, ["validate"]);
-    assert.equal(validated.code, 1);
-    assert.match(
-      validated.out,
-      /✗ \[ontology-adr-unindexed\] docs\/adr\/ordering\/0002-hold-unpaid-orders\.md/,
-    );
+    assert.deepEqual(recordFindings(dir), []);
+    rmSync(path.join(dir, "docs/adr/ordering/0001-confirm-paid-orders.md"));
+    assert.deepEqual(recordFindings(dir), []);
   });
 });
 
@@ -173,36 +160,7 @@ test("a Backlog ADR of a realizing feature is neither unindexed nor checked agai
   });
 });
 
-test("an ADR file of a realizing feature that another category records is unindexed for the feature", () => {
-  withTmp((dir) => {
-    fixture(dir, { realizes: ["ordering.confirm-order"] });
-    write(
-      dir,
-      "docs/adr/ordering/0002-hold-unpaid-orders.md",
-      ADR("Hold unpaid orders").replace("# ADR 0001:", "# ADR 0002:"),
-    );
-    const mapping = JSON.parse(readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8"));
-    mapping.categories.holds = {
-      adrs: [
-        {
-          path: "docs/adr/ordering/0002-hold-unpaid-orders.md",
-          status: "Proposed",
-          summary: "unpaid orders are held",
-        },
-      ],
-    };
-    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
-    // The gates count the feature's own records, so its Proposed ADR must be one of them.
-    assert.match(cli(dir, ["validate"]).out, /ontology-adr-unindexed/);
-    const hits = validated(dir).errors.filter((e) => e.rule === "ontology-adr-unindexed");
-    assert.deepEqual(
-      hits.map((h) => h.where),
-      ["docs/adr/ordering/0002-hold-unpaid-orders.md"],
-    );
-  });
-});
-
-test("a realizing feature's record naming another folder's ADR is an invalid record", () => {
+test("a legacy record can neither claim another folder's ADR nor take a feature's own", () => {
   withTmp((dir) => {
     fixture(dir, { realizes: ["ordering.confirm-order"] });
     write(dir, "docs/adr/payments/0001-take-payment.md", ADR("Take payment"));
@@ -212,11 +170,20 @@ test("a realizing feature's record naming another folder's ADR is an invalid rec
       status: "Proposed",
       summary: "payment is taken",
     });
+    mapping.categories.holds = {
+      adrs: [
+        {
+          path: "docs/adr/ordering/0001-confirm-paid-orders.md",
+          status: "Proposed",
+          summary: "claimed elsewhere",
+        },
+      ],
+    };
     write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
-    const hits = validated(dir).errors.filter((e) => e.rule === "ontology-adr-record-invalid");
+    const report = validated(dir);
     assert.deepEqual(
-      hits.map((h) => h.where),
-      ["docs/adr/payments/0001-take-payment.md"],
+      report.errors.filter((e) => /^ontology-adr-(unindexed|record-invalid)$/.test(e.rule)),
+      [],
     );
   });
 });

@@ -2,6 +2,8 @@
 
 Date: 2026-08-15
 
+Summary: main 갱신은 원격 저장소가 pull request와 필수 CI 성공을 병합 조건으로 강제하고 로컬 hook은 피드백 수단으로 사용한다
+
 ## Status
 
 Accepted (2026-08-15)

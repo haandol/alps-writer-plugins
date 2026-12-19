@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { isForeignReviewFile } from "./review-workspace.mjs";
 import { withLock } from "./directory-lock.mjs";
 import { reviewChanges } from "./review-changes.mjs";
+import { withDiskAdrs } from "./adr-index.mjs";
 
 const project = realpathSync(process.cwd());
 const plugin = fileURLToPath(new URL("../", import.meta.url));
@@ -169,7 +170,8 @@ function loadInputs(run, inputs, basis) {
   let mappingUnreadable = false;
   try {
     if (lstatSync(mappingPath, { throwIfNoEntry: false }))
-      categories = readJson(mappingPath).categories;
+      // ADRs register by their files: each category's list is read from disk.
+      categories = withDiskAdrs(readJson(mappingPath), { adrDir: adrRoot }).categories;
     if (!categories || typeof categories !== "object" || Array.isArray(categories))
       throw Error("Invalid categories");
   } catch {

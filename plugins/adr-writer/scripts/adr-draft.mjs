@@ -10,10 +10,11 @@
 //         Lists what the draft adds or changes and runs the structure lint inside it.
 //   apply --run DIR [--json]
 //         After the user approved the draft: refuses targets that changed or became
-//         occupied since init, a new ADR whose Status is neither Proposed nor Backlog,
-//         and conflicting index edits; merges the index record by record into the
-//         current index; writes every file or none; then runs the structure lint on
-//         the repository.
+//         occupied since init, a new ADR whose Status is neither Proposed nor Backlog
+//         or whose category has no index entry, and conflicting index edits; merges
+//         the category metadata field by field into the current index (ADRs register
+//         by their files, adr-index.mjs); writes every file or none; then runs the
+//         structure lint on the repository.
 //
 // The run directory is a disposable task checkpoint, not an approval record: apply
 // runs only after the conversation's approval. Exit codes: 0 done, 1 refused or the
@@ -36,6 +37,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bodyStatus, checkFilename, isAdrFile, validateMappingShape } from "./adr-lint-lib.mjs";
+import { hasLegacyAdrs, withDiskAdrs } from "./adr-index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LINT = path.join(HERE, "adr-structure-lint.mjs");
@@ -264,17 +266,20 @@ export function checkDraft({ run: runArg }) {
 const json = (value) => JSON.stringify(value ?? null);
 
 /**
- * Apply the draft's index edits record by record onto the current index: a field or
- * ADR record the draft changed lands unless the current index changed it differently
- * since the draft started. Records and categories the draft dropped are never deleted.
+ * Apply the draft's index edits onto the current index: a metadata field the draft
+ * changed lands unless the current index changed it differently since the draft
+ * started. ADRs register by their files, so `adrs` records are merged only into a
+ * legacy index that still lists them (keeping it coherent until it is migrated) and
+ * are dropped otherwise. Records and categories the draft dropped are never deleted.
  */
 export function mergeMapping(base, draft, current) {
   const conflicts = [];
   const merged = structuredClone(current ?? { categories: {} });
   merged.categories ??= {};
+  const legacy = hasLegacyAdrs(current);
   const baseCats = base?.categories ?? {};
   for (const [key, entry] of Object.entries(draft?.categories ?? {})) {
-    const was = baseCats[key] ?? { adrs: [] };
+    const was = baseCats[key] ?? {};
     const now = (merged.categories[key] ??= {});
     for (const field of new Set([...Object.keys(was), ...Object.keys(entry)])) {
       if (field === "adrs" || json(entry[field]) === json(was[field])) continue;
@@ -283,6 +288,7 @@ export function mergeMapping(base, draft, current) {
       else if (field in entry) now[field] = structuredClone(entry[field]);
       else delete now[field];
     }
+    if (!legacy) continue;
     now.adrs ??= [];
     for (const record of entry.adrs ?? []) {
       const before = (was.adrs ?? []).find((r) => r?.path === record?.path);
@@ -344,13 +350,16 @@ export function applyDraft({ run: runArg }) {
         );
       if (added.includes(rel) && !checkFilename(path.basename(rel)).ok)
         problems.push(`${rel} is not a canonical NNNN-kebab-title filename`);
-      const record = Object.values(draftMapping?.categories ?? {})
-        .flatMap((e) => e?.adrs ?? [])
-        .find((r) => r?.path === rel);
-      if (!record) problems.push(`${rel} has no record in the draft ${mappingRel}`);
-      else if (record.status !== status)
+      // The ADR registers by its file; its category needs only its metadata entry.
+      const category = posix(path.relative(state.adrDir, path.dirname(rel)));
+      if (
+        added.includes(rel) &&
+        category &&
+        !Object.hasOwn(draftMapping?.categories ?? {}, category) &&
+        !Object.hasOwn(currentMapping?.categories ?? {}, category)
+      )
         problems.push(
-          `${rel}: the draft index status "${record.status}" does not match its body Status "${status ?? ""}"`,
+          `${rel}: category "${category}" has no entry in ${mappingRel}; add its feature label and dependsOn (an empty list when it relies on nothing)`,
         );
     }
     writes.push({ target, text, original: liveText });
@@ -363,7 +372,7 @@ export function applyDraft({ run: runArg }) {
     );
     problems.push(...conflicts);
     problems.push(
-      ...validateMappingShape(merged)
+      ...validateMappingShape(merged, withDiskAdrs(merged, { adrDir: state.adrDir, root: draft }))
         .filter((i) => i.level === "error")
         .map((i) => `merged index: [${i.code}] ${i.msg}`),
     );

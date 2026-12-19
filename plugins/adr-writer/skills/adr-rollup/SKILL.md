@@ -111,7 +111,7 @@ preparation order is not file-write order.
 
 ### 2. Identify chains per category
 
-In each category, read all ADR bodies, their adrs[] records (summary, status),
+In each category, read all ADR bodies with their `Summary:` and `## Status` lines,
 `Related` and `Superseded by` links, and group them by the same logical decision;
 a category may hold several groups or none. A `Backlog` ADR is a deferred decision, not a current contract: never merge it into a consolidated ADR or change its Status; it stays a separate record, and its body changes only where step 8 repoints a link to a removed or renumbered ADR.
 

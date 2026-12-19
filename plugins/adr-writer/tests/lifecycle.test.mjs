@@ -65,10 +65,11 @@ test("e2e: omitting the index summary → harness warns (not a hard error)", () 
   });
 });
 
-test("e2e: mapping index Status out of lockstep with the ADR body → harness flags it", () => {
+test("e2e: a stale legacy index Status never overrides the body; the harness asks for migration", () => {
   withTmp((dir) => {
     seedScaffold(dir);
-    // body says Proposed; index record claims Accepted → the index went stale.
+    // body says Proposed; a legacy index record claims Accepted. Status is read
+    // from the body only, so the record cannot go stale — it is just legacy.
     const adr = authorAdr(dir, { category: "identity/login", slug: "password-policy" });
     registerMapping(dir, {
       key: "identity/login",
@@ -78,8 +79,12 @@ test("e2e: mapping index Status out of lockstep with the ADR body → harness fl
       summary: "bcrypt 최소 12자",
     });
     const r = lint(dir);
-    assert.equal(r.ok, false);
-    assert.ok(rules(r).includes("status-index-mismatch"), rules(r).join(","));
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+    assert.ok(!rules(r).includes("status-index-mismatch"), rules(r).join(","));
+    assert.ok(
+      r.warnings.some((w) => w.rule === "map-legacy-adrs"),
+      r.warnings.map((w) => w.rule).join(","),
+    );
   });
 });
 

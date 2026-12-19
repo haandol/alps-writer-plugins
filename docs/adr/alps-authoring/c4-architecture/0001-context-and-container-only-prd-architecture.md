@@ -2,6 +2,8 @@
 
 Date: 2026-08-15
 
+Summary: ALPS PRD의 High-Level Architecture는 C4 Context와 Container 및 재구현 후에도 유지할 아키텍처 제약만 보존하고 교체 가능한 기술 스택은 기록하지 않는다
+
 ## Status
 
 Accepted (2026-09-02)

@@ -149,14 +149,10 @@ test("new BCs cannot pass impact or save until their upper knowledge is authored
   });
 });
 
-test("untrusted ADR records and unreadable model files stay visible in BC navigation", () => {
+test("uncountable ADRs and unreadable model files stay visible in BC navigation", () => {
   withTmp((dir) => {
     repo(dir);
-    write(
-      dir,
-      "docs/adr/ordering/0001-confirm.md",
-      "# Confirm\n\n## Status\n\nAccepted (2026-01-01)\n",
-    );
+    write(dir, "docs/adr/ordering/0001-confirm.md", "# Confirm\n\n## Status\n\nApproved\n");
     const context = json(dir, ["query", "--context", "ordering", "--limit", "1"], 1);
     assert.equal(context.complete, false);
     assert.ok(context.errorCount > 0);

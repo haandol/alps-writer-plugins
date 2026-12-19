@@ -2,6 +2,8 @@
 
 Date: 2026-08-17
 
+Summary: Feature 평가는 Ideal Cases·Edge Cases·Automated Evaluation Metrics로 동작과 계산·판정을 연결하고 항상 제안하는 tension 지표와 데모 결과를 보존한다
+
 ## Status
 
 Accepted (2026-11-26)

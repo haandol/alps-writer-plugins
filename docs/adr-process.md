@@ -4,7 +4,7 @@
 
 핵심 불변식:
 
-- **`.mapping.json`이 유일한 ADR 인덱스다** — 카테고리마다 각 ADR을 `{path, status, summary}`로 한 번씩 보유하고 `dependsOn`을 기록한다. README는 ADR 목록을 두지 않으며(개념 색인만), admission gate를 통과한 요청이 코드 변경 전에 이 인덱스를 읽는다.
+- **ADR은 파일로 등록된다** — 카테고리 폴더의 `NNNN-*.md` 파일이 곧 그 카테고리의 ADR이고, Status와 한 줄 요약은 본문의 `## Status`와 `Summary:` 줄에 있다. `.mapping.json`은 카테고리 메타데이터(`feature`, `dependsOn` 등)만 가지므로 ADR을 추가해도 공유 파일을 고치지 않는다. README는 ADR 목록을 두지 않으며(개념 색인만), admission gate를 통과한 요청이 코드 변경 전에 이 색인(`adr-index.mjs list`)을 읽는다.
 - **adr-writer는 독립적이다** — 매핑은 코드 경로도, Feature ID도, PRD 참조도 저장하지 않는다. `/feature-to-adr`가 ALPS의 구현 관련 계약을 ADR로 완전 이전하고 명시적 재import를 비교하지만, adr-writer는 ALPS를 읽지 않는다.
 - **소유권은 한 방향(PRD → ADR → 코드)으로 이전되며**, handoff 뒤에는 ADR만 구현 권위로 남는다. 어떤 산출물도 본문에서 다른 산출물을 직접 가리키지 않는다.
 - **ADR admission gate가 생성보다 먼저다.** 요구사항 계약, 지속적인 시스템·데이터·보안 경계, 외부 제공자·모델과 fallback, 키 설계, 알고리즘과 트레이드오프만 ADR 레이어로 올린다. 같은 계약과 경계를 유지한 채 교체할 수 있는 라이브러리, SDK, 프레임워크, credential/auth adapter, 모듈 구조는 코드 레이어에 둔다.
@@ -44,7 +44,7 @@ flowchart TD
         Admit{"ADR admission gate<br/>지속적인 결정인가?"}
         Detail["구현 계획 · 코드 · 테스트<br/>SDK · 라이브러리 · credential wiring"]
         New(["/adr-new &lt;category&gt;<br/>결정 하나를 직접 작성"])
-        Proposed["Proposed ADR<br/>+ .mapping.json 기록<br/>adrs: {path, status: Proposed, summary}<br/>+ dependsOn"]
+        Proposed["Proposed ADR<br/>본문 Status: Proposed + Summary 줄<br/>(새 카테고리면 .mapping.json에<br/>feature + dependsOn)"]
         F2A -->|"결정 후보별 admission"| Admit
         ADROnly --> Admit
         Existing --> Admit
@@ -78,7 +78,7 @@ flowchart TD
         Rollup(["/adr-rollup [category]<br/>한 결정의 진화 체인을 통합"])
     end
 
-    Mapping[(".mapping.json<br/>유일한 ADR 인덱스<br/>category → adrs{path,status,summary}<br/>+ dependsOn<br/>(코드 경로 없음, PRD 참조 없음)")]
+    Mapping[(".mapping.json<br/>카테고리 메타데이터<br/>feature + dependsOn<br/>(ADR 목록은 폴더에서 도출,<br/>코드 경로 없음, PRD 참조 없음)")]
     Hook[["SessionStart 훅<br/>시작 · 재개 · 초기화 · 압축 복구"]]
 
     S7 -.->|"구현 관련 의도를 분류하고<br/>완전 이전을 증명"| F2A
@@ -211,7 +211,7 @@ sequenceDiagram
         else 최초 handoff
             loop 계약 owner와 독립 decision마다
                 F2A->>New: 카테고리 + motivation + Drivers<br/>+ 계약·근거·observable evidence 전달
-                New->>Map: adrs[] 레코드 기록
+                New->>Map: 새 카테고리면 메타데이터 기록<br/>(ADR은 파일로 등록)
             end
             F2A->>U: transfer coverage 완료<br/>PRD scope는 legacy
         else 사용자가 명시한 재import
@@ -463,7 +463,7 @@ stateDiagram-v2
 
 ## 8. 의존성 모델과 결합 지점
 
-PRD → ADR → 코드는 단방향 소유권 이전과 의존성이다. Handoff 전에는 PRD, 완료 후에는 ADR이 구현 의도를 소유한다. 세 산출물 중 어느 것도 본문에서 다른 것을 물리적으로 가리키지 않으며, `.mapping.json`은 ADR index와 `dependsOn`만 가진다.
+PRD → ADR → 코드는 단방향 소유권 이전과 의존성이다. Handoff 전에는 PRD, 완료 후에는 ADR이 구현 의도를 소유한다. 세 산출물 중 어느 것도 본문에서 다른 것을 물리적으로 가리키지 않으며, `.mapping.json`은 카테고리 메타데이터와 `dependsOn`만 가지며 ADR 목록은 폴더에서 도출한다.
 
 ```mermaid
 flowchart LR
@@ -473,7 +473,7 @@ flowchart LR
     Code["코드<br/>구현 상세"]
     Legacy["PRD<br/>legacy planning document"]
     Reimport["명시적 재import"]
-    Mapping[(".mapping.json<br/>유일한 ADR 인덱스<br/>category → adrs + dependsOn<br/>(코드 경로 없음, PRD 참조 없음)")]
+    Mapping[(".mapping.json<br/>카테고리 메타데이터 + dependsOn<br/>(ADR 목록은 폴더에서 도출,<br/>코드 경로 없음, PRD 참조 없음)")]
 
     PRD --> Handoff --> ADR --> Code
     Handoff --> Legacy

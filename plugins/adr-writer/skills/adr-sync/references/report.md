@@ -42,7 +42,7 @@ Notice: <the decision, dependency, or unresolved branch the reader should verify
 - [ADR ...], ...
 
 ### Index Hygiene
-- .mapping.json changes (path/status/summary)
+- index changes (Summary/Status lines, category metadata)
 - decision-log: <lightweight verification result — newest-first order, current-ADR links valid, no PRD citations or old numbers; corrections applied>
 
 ### Suggestions

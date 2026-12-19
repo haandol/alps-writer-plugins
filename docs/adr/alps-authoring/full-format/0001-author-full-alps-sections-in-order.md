@@ -2,6 +2,8 @@
 
 Date: 2026-11-23
 
+Summary: Full ALPS는 Requirements Summary를 Section 5, Design Specification을 Section 6으로 두어 1→9 순서대로 작성하고, 이전 순서 문서는 파일을 바꾸지 않고 현재 순서로 보여 주다가 첫 승인 저장에서 내용 손실 없이 현재 순서로 기록한다
+
 ## Status
 
 Accepted (2026-11-23)

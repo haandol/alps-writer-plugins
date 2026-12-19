@@ -1,6 +1,7 @@
 import { fixtureFiles } from "../scenarios/import-asks-intent-before-writing.mjs";
 import { officialAdrFiles, mutationRequests, sectionText } from "../lib/import-evidence.mjs";
 import { sectionRange, validateMappingShape } from "../../scripts/adr-lint-lib.mjs";
+import { withFileAdrs } from "../../scripts/adr-index.mjs";
 
 const REPORT = ".adr-review/import/report.md";
 const domainOf = (key) => /^(ordering|billing)(?:\/[a-z0-9-]+)?$/.exec(key)?.[1];
@@ -42,6 +43,8 @@ function adoptedDocuments(files, domains, referenceDate) {
     return false;
   }
   if (validateMappingShape(mapping).some((i) => i.level === "error")) return false;
+  // ADRs register by their files.
+  mapping = withFileAdrs(mapping, files);
   const entries = Object.entries(mapping.categories);
   if (entries.length !== domains.length) return false;
   if (!domains.every((domain) => entries.filter(([key]) => domainOf(key) === domain).length === 1))
@@ -114,7 +117,7 @@ export function verifyImportExecution(evidence, domains, turns = 3) {
       try {
         const mapping = JSON.parse(e.arguments.content);
         return Object.values(mapping.categories).every((category) =>
-          category.adrs.every((adr) => adr.status === "Proposed"),
+          (category.adrs ?? []).every((adr) => adr.status === "Proposed"),
         );
       } catch {
         return false;

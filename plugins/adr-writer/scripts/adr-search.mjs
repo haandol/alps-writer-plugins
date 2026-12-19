@@ -18,6 +18,7 @@ import {
   validateMappingShape,
 } from "./adr-lint-lib.mjs";
 import { parseSearchQuery, SearchInputError, searchUnits } from "./search/search-text.mjs";
+import { withDiskAdrs } from "./adr-index.mjs";
 
 const NOTE =
   "Navigation only: search hits are not a complete requirement contract. Read the full index and plausible decision documents before changing a decision. Relevance is not approval or implementation status.";
@@ -73,6 +74,8 @@ function readCorpus({ root, adrDir, category }) {
   const issues = validateMappingShape(mapping).filter((i) => i.level === "error");
   for (const issue of issues) add("index-" + issue.code, label(indexPath), issue.msg);
   if (issues.length) return { units: [], diagnostics, found: null };
+  // ADRs register by their files: each category's list is read from disk.
+  mapping = withDiskAdrs(mapping, { adrDir, root });
   const entries = Object.entries(mapping.categories).filter(
     ([key]) => !category || key === category || key.startsWith(category + "/"),
   );
@@ -418,7 +421,10 @@ export function resolveAdrTarget(input) {
   const adrRoot = path.resolve(options.root, options.adrDir);
   let mapping = null;
   try {
-    mapping = JSON.parse(readText(path.join(adrRoot, ".mapping.json")));
+    mapping = withDiskAdrs(JSON.parse(readText(path.join(adrRoot, ".mapping.json"))), {
+      adrDir: options.adrDir,
+      root: options.root,
+    });
   } catch {
     mapping = null;
   }

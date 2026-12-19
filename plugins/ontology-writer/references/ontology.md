@@ -223,9 +223,10 @@ findings (`ontology-parse`, `ontology-type-literal`, `ontology-link-retired`, â€
 at the reported position. Findings whose fix crosses a boundary:
 
 - `ontology-layer-*`: author the missing BC knowledge through the approval path.
-- `ontology-adr-status-mismatch`, `ontology-adr-missing`, `ontology-adr-unindexed`,
-  `ontology-adr-record-invalid`: bring the index and the ADR files back in
-  lockstep (Status only through the transition script).
+- `ontology-adr-status-invalid`, `ontology-adr-missing`: a realizing ADR's file
+  cannot be read or states no valid `## Status`; repair the file (Status only
+  through the transition script). A feature's ADRs are the `NNNN-*.md` files in
+  its folder, so the index needs no record for them.
 - `ontology-index-unreadable`: fix `.mapping.json` before any change approval.
 - `ontology-adr-identifier`: replace the model citation in the realizing ADR
   with business meaning.

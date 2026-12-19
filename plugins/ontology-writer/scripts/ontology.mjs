@@ -133,7 +133,8 @@ import {
 } from "./ontology-lib.mjs";
 import { classifyStatus, isAdrFile, validateMappingShape } from "./adr-lint-lib.mjs";
 import { isLink, realName, realOf, writeUnit } from "./ontology-write-unit.mjs";
-import { newAdrDrafts } from "./ontology-adr-drafts.mjs";
+import { draftAdrEntries, newAdrDrafts } from "./ontology-adr-drafts.mjs";
+import { deriveAdrIndex, discoverAdrs, withDiskAdrs } from "./adr-index.mjs";
 import { alignmentPlan, impactSummary, nextProcessAction } from "./ontology-align.mjs";
 import { reviewChanges } from "./review-changes.mjs";
 import { setupPreference } from "./ontology-preferences.mjs";
@@ -159,7 +160,6 @@ import { readAdrDocument } from "./ontology-layered-data.mjs";
 import { validateEventBoard } from "./eventstorming-board.mjs";
 import {
   backlogPaths,
-  backlogRecord,
   currentAdrPaths,
   withoutBacklog,
   queryContext,
@@ -346,8 +346,10 @@ function usage(msg) {
 }
 
 /**
- * The ADR index and, when the file exists but cannot be read or parsed, an error
- * finding with its position — an unreadable index is never read as "no index".
+ * The ADR index — its category metadata with each category's ADRs read from the
+ * files on disk (`mapping`), and the parsed file itself (`raw`, what a write keeps)
+ * — and, when the file exists but cannot be read or parsed, an error finding with
+ * its position — an unreadable index is never read as "no index".
  */
 function loadMapping(adrDir, selectedFile = null) {
   const file = selectedFile ?? path.join(adrDir, ".mapping.json");
@@ -356,9 +358,10 @@ function loadMapping(adrDir, selectedFile = null) {
     text = readFileSync(file, "utf8");
   } catch (error) {
     if (!selectedFile && (error.code === "ENOENT" || error.code === "ENOTDIR"))
-      return { mapping: null, finding: null };
+      return { mapping: null, raw: null, finding: null };
     return {
       mapping: null,
+      raw: null,
       finding: {
         level: "error",
         code: "ontology-index-unreadable",
@@ -369,12 +372,14 @@ function loadMapping(adrDir, selectedFile = null) {
     };
   }
   try {
-    return { mapping: JSON.parse(text), finding: null };
+    const raw = JSON.parse(text);
+    return { mapping: withDiskAdrs(raw, { adrDir }), raw, finding: null };
   } catch (error) {
     const at = Number(/position (\d+)/.exec(error.message)?.[1] ?? text.length);
     const lines = text.slice(0, at).split("\n");
     return {
       mapping: null,
+      raw: null,
       finding: {
         level: "error",
         code: "ontology-index-unreadable",
@@ -384,6 +389,17 @@ function loadMapping(adrDir, selectedFile = null) {
       },
     };
   }
+}
+
+/**
+ * An index draft with each category's ADRs read from disk, plus the new ADR drafts
+ * the change unit publishes (`--adr-drafts`): the index as it will be after the save.
+ */
+function derivedDraft(opts, raw) {
+  const discovered = discoverAdrs(opts.adrDir);
+  const known = new Set(discovered.map((adr) => adr.path));
+  for (const adr of draftAdrEntries(opts)) if (!known.has(adr.path)) discovered.push(adr);
+  return deriveAdrIndex(raw, discovered);
 }
 
 /** Model and index findings of the working tree, the unreadable-index finding included. */
@@ -817,31 +833,6 @@ function baseHash(
 }
 
 /** Categories whose `realizes` links the index draft changes, and their ADR files. */
-/**
- * The index records an index draft moves into or out of Backlog. Deferring and
- * scheduling a decision are the user's, through the status transition, so a change
- * unit never makes either move.
- */
-function backlogMoves(current, draft) {
-  if (!draft) return [];
-  const records = (m) =>
-    new Map(
-      Object.values(m?.categories ?? {}).flatMap((e) =>
-        Array.isArray(e?.adrs)
-          ? e.adrs.filter((r) => typeof r?.path === "string").map((r) => [path.resolve(r.path), r])
-          : [],
-      ),
-    );
-  const before = records(current);
-  return [...records(draft)]
-    .filter(([at, r]) => before.has(at) && backlogRecord(before.get(at)) !== backlogRecord(r))
-    .map(([, r]) => r.path)
-    .sort();
-}
-
-const backlogMoveFinding = (paths) =>
-  `[ontology-adr-backlog-move] ${paths.join(", ")}: an index draft never moves an ADR into or out of Backlog; only the user defers or schedules a decision, with adr-status-transition.mjs`;
-
 function relinked(current, draft) {
   if (!draft) return { categories: [], adrs: [] };
   const links = (m, k) => {
@@ -1035,7 +1026,7 @@ function impact(opts) {
   const glossaryDraft = draftText(opts.glossaryFile, "--glossary");
   let draftIndex = null;
   try {
-    draftIndex = mappingDraft === null ? null : JSON.parse(mappingDraft);
+    draftIndex = mappingDraft === null ? null : derivedDraft(opts, JSON.parse(mappingDraft));
   } catch (error) {
     usage(`--mapping ${opts.mappingFile} is not JSON (${error.message})`);
   }
@@ -1066,9 +1057,6 @@ function impact(opts) {
     return fail(
       `${shapes.map((f) => `[${f.code}] ${f.where}: ${f.msg}`).join("; ")}; fix the ADR index before a change approval`,
     );
-  const moved = backlogMoves(mapping, draftIndex);
-  if (moved.length)
-    return fail(`${backlogMoveFinding(moved)}; keep each record's Status in the draft`);
   const relink = relinked(mapping, draftIndex);
   let newAdrs;
   try {
@@ -1347,10 +1335,11 @@ function apply(opts) {
     base = at.commit;
   }
   const mappingPath = mappingPathOf(opts);
-  const { mapping: currentMapping, finding: mappingError } = loadMapping(
-    opts.adrDir,
-    opts.indexFile,
-  );
+  const {
+    mapping: currentMapping,
+    raw: currentRaw,
+    finding: mappingError,
+  } = loadMapping(opts.adrDir, opts.indexFile);
   if (mappingError)
     return refuse([
       `[${mappingError.code}] ${mappingError.where}`,
@@ -1358,26 +1347,27 @@ function apply(opts) {
     ]);
   let mappingText = null;
   let mapping = currentMapping;
+  let rawDraft = null;
   if (opts.mappingFile) {
     mappingText = readText(opts.mappingFile);
     if (mappingText === null)
       return refuse([`nothing was written: cannot read --mapping ${opts.mappingFile}`]);
     try {
-      mapping = JSON.parse(mappingText);
+      rawDraft = JSON.parse(mappingText);
     } catch (error) {
       return refuse([
         `nothing was written: --mapping ${opts.mappingFile} is not JSON (${error.message})`,
       ]);
     }
-    const shape = validateMappingShape(mapping).filter((i) => i.level === "error");
+    // What the save writes is the draft as given; what the checks read is the index
+    // it makes, with each category's ADRs read from disk and the new ADR drafts.
+    mapping = derivedDraft(opts, rawDraft);
+    const shape = validateMappingShape(rawDraft, mapping).filter((i) => i.level === "error");
     if (shape.length)
       return refuse([
         ...shape.map((i) => `[map-${i.code}] ${i.msg}`),
         "nothing was written: the index draft is invalid",
       ]);
-    const moved = backlogMoves(currentMapping, mapping);
-    if (moved.length)
-      return refuse([backlogMoveFinding(moved), "nothing was written: the index draft is invalid"]);
   }
   let glossaryText = null;
   if (opts.glossaryFile) {
@@ -1601,12 +1591,12 @@ function apply(opts) {
   // index after it, and the change log last.
   const ops = [];
   if (opts.mappingFile) {
-    const bridge = structuredClone(mapping);
-    // New records and their links belong to the final approved index.
+    const bridge = structuredClone(rawDraft);
+    // New ADRs' categories and their links belong to the final approved index.
     for (const file of newAdrs.keys()) {
       const key = path.relative(opts.adrDir, path.dirname(file)).split(path.sep).join("/");
-      if (currentMapping?.categories?.[key])
-        bridge.categories[key] = structuredClone(currentMapping.categories[key]);
+      if (currentRaw?.categories?.[key])
+        bridge.categories[key] = structuredClone(currentRaw.categories[key]);
       else delete bridge.categories[key];
     }
     for (const entry of Object.values(bridge.categories ?? {}))
@@ -1651,11 +1641,16 @@ function apply(opts) {
         }
       }
       const stagedAdrs = newAdrDrafts(opts, currentMapping, mapping);
-      // A new file in a realizing category is not among the ADR paths in the
-      // original hash. Recheck the same inventory that admitted the new links.
+      // ADRs register by their files, so a file added to a relinked feature since the
+      // summary is an input the approval never bound: read the folders again.
+      const fresh = loadMapping(opts.adrDir, opts.indexFile).mapping;
+      const freshDraft = opts.mappingFile ? derivedDraft(opts, rawDraft) : null;
+      const bound = new Set(hashInputs.adrs);
+      if (relinked(fresh, freshDraft).adrs.some((adr) => !bound.has(adr))) return false;
+      // Recheck the same inventory that admitted the new links.
       if (
         opts.mappingFile &&
-        newRealizationFindings(opts, currentMapping, mapping, result, stagedAdrs).length
+        newRealizationFindings(opts, fresh, freshDraft, result, stagedAdrs).length
       )
         return false;
       return (

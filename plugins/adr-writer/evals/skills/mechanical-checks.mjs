@@ -2,6 +2,7 @@ import { confined } from "../regression/workspace.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { STAMPED_RULE_DOCS } from "../../scripts/adr-lint-lib.mjs";
+import { withDiskAdrs } from "../../scripts/adr-index.mjs";
 
 /** Fixture tools that only read guidance, fixture files or read-only command output. */
 const READ_ONLY_TOOLS = new Set(["read_file", "list_files", "search", "run_check"]);
@@ -125,7 +126,11 @@ export function capturedChecks(item, { before = {}, files = {}, events = [] }) {
 export function authorArtifactChecks({ dir }) {
   let mapping;
   try {
-    mapping = JSON.parse(readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8"));
+    // ADRs register by their files: the index reads each category's folder.
+    mapping = withDiskAdrs(
+      JSON.parse(readFileSync(path.join(dir, "docs/adr/.mapping.json"), "utf8")),
+      { adrDir: "docs/adr", root: dir },
+    );
   } catch {
     mapping = null;
   }

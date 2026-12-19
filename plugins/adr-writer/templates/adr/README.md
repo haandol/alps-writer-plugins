@@ -29,6 +29,8 @@ Each parenthesized prompt names what the section holds and, in quotes, the [`aut
 
 Date: YYYY-MM-DD
 
+Summary: (one sentence stating the decision; the index shows it — "Where the ADR index lives")
+
 ## Status
 
 Backlog | Proposed | Accepted (YYYY-MM-DD) | Deprecated (YYYY-MM-DD) | Superseded by [ADR XXXX](link)
@@ -83,7 +85,7 @@ Group rows under **Required guarantees**, **Prohibitions**, **Failure guarantees
 
 ## Where the ADR index lives
 
-The ADR list lives only in [`docs/adr/.mapping.json`](./structure.md#the-adr-registry-mappingjson): each category's `adrs[]` record carries a path, Status and one-line summary, updated whenever an ADR is added or its decision changes.
+An ADR registers by existing: every `NNNN-*.md` file of a category folder is an ADR of that category, and its own `## Status` and `Summary:` lines are its index entry, updated in the body whenever the decision changes. [`docs/adr/.mapping.json`](./structure.md#the-adr-registry-mappingjson) holds only category metadata (feature label, `dependsOn`), so adding an ADR edits no shared file.
 
 ## References
 
@@ -92,4 +94,4 @@ The ADR list lives only in [`docs/adr/.mapping.json`](./structure.md#the-adr-reg
 - [Michael Nygard — Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) — the original ADR article
 - [adr-writer plugin](https://github.com/haandol/alps-writer-plugins) — this plugin itself
 
-<!-- adr-writer:rules-version 0.19.9 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.20.0 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

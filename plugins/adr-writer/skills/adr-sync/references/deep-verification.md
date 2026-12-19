@@ -2,7 +2,8 @@
 
 Deep mode compares each target ADR, claim by claim, with the repository
 implementation it governs, fixes drift, resolves contradictions between related
-ADRs and synchronizes the `.mapping.json` path, status and summary. Each ADR ends
+ADRs and keeps each ADR's `Summary:` line and Status current (the index is
+derived from them). Each ADR ends
 self-contained: the durable decision and complete requirement contract, without
 code-level facts or evolution history. Merging an evolution chain across several
 ADRs is `adr-rollup`'s job.
@@ -31,7 +32,7 @@ bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs [category]   # all cate
 
 It covers Status, sections, filenames and stale `fN-` prefixes, paths and
 anti-pattern categories, Driver and alternative counts, Related links,
-`dependsOn`, mapping ↔ disk ↔ body agreement, `value-as-constant` and
+`dependsOn`, category metadata ↔ folders, `Summary:` lines, `value-as-constant` and
 back-references. Fix each `error` in the matching step and record it under
 **Fixed**.
 

@@ -43,9 +43,9 @@ test("a new ADR in a feature's folder during staging leaves the proposed realiza
     assert.equal(read(dir, modelPath), ACCEPTED);
     assert.match(read(dir, "docs/adr/payments/0002-retry.md"), /Proposed/);
     assert.equal(cli(dir, ["validate"]).code, 0);
-    const refreshed = cli(dir, ["impact", "--draft", "draft", ...options]);
-    assert.equal(refreshed.code, 1, refreshed.out);
-    assert.match(refreshed.out, /ontology-adr-unindexed.*0002-retry\.md/);
+    // The new file registers by existing, so a fresh summary binds it.
+    const refreshed = impact(dir, options);
+    assert.ok(refreshed.affectedAdrs.includes("docs/adr/payments/0002-retry.md"));
   }));
 
 for (const [when, behavior] of [

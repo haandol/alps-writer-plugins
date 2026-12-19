@@ -2,6 +2,8 @@
 
 Date: 2026-10-15
 
+Summary: Full·Lite 작성 중 미확인 외부 사실은 해당 승인 digest에서, 완료 후에는 문서 전체에 선택적 근거 검토를 안내하고 내장 딥리서치·웹 검색·DuckDuckGo 순으로 조사해 승인한 수정만 반영한다
+
 ## Status
 
 Accepted (2026-11-26)

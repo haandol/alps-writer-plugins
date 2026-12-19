@@ -756,7 +756,12 @@ export function constantAssignmentHits(body) {
 // ── mapping.json shape (subset of mapping.schema.json, hand-rolled) ───────
 // No JSON-schema lib is vendored. Assert the load-bearing shape the skills and
 // hook depend on. Returns an array of {level, code, msg}.
-export function validateMappingShape(mapping) {
+//
+// `mapping` is the parsed file, whose shape is checked; `derived` is the index
+// with each category's ADRs read from disk (adr-index.mjs `withDiskAdrs`), on
+// which the dependsOn checks that need ADR records run. A caller without disk
+// access passes the parsed file for both.
+export function validateMappingShape(mapping, derived = mapping) {
   const issues = [];
   const err = (code, msg) => issues.push({ level: "error", code, msg });
   const warn = (code, msg) => issues.push({ level: "warn", code, msg });
@@ -801,13 +806,13 @@ export function validateMappingShape(mapping) {
           `category "${key}": feature must be one line and at most 240 characters`,
         );
     }
-    // adrs: required (key present), array of index records, unique. Empty
-    // allowed — a context-grouping entry may hold no context-direct ADR (its
-    // ADRs live in feature sub-folder entries). Each record is an object with a
-    // required path + Status and an optional one-line summary (the array IS the
-    // ADR index; the README carries no separate list). See mapping.schema.json.
-    if (!("adrs" in entry)) err("adrs-missing", `category "${key}": required "adrs" field absent`);
-    else if (!Array.isArray(entry.adrs))
+    // adrs: legacy. The ADR list is derived from the files on disk, so the index
+    // keeps category metadata only. A legacy list is still read (a summary the
+    // body lacks falls back to its record), so its records keep their old shape
+    // until `adr-index.mjs migrate` moves the summaries into the bodies.
+    if (!("adrs" in entry)) {
+      // the derived form
+    } else if (!Array.isArray(entry.adrs))
       err("adrs-not-array", `category "${key}": "adrs" is not an array`);
     else {
       for (const rec of entry.adrs) {
@@ -910,6 +915,11 @@ export function validateMappingShape(mapping) {
       if (!KNOWN_ENTRY_FIELDS.has(f))
         warn("unknown-field", `category "${key}": unknown field "${f}" (typo? silently ignored)`);
   }
+  if (Object.values(cats).some((entry) => Array.isArray(entry?.adrs)))
+    warn(
+      "legacy-adrs",
+      "the index still lists ADRs in `adrs`; ADRs are registered by their files, so run `bun adr-index.mjs migrate` to move the summaries into the ADR bodies and drop the lists",
+    );
   // a single ADR path indexed under two category keys
   for (const [p, keys] of seenAdrs)
     if (keys.length > 1)
@@ -920,18 +930,19 @@ export function validateMappingShape(mapping) {
     err("dependson-dangling", `dependsOn references a missing category key: ${d}`);
   for (const k of selfEdges(mapping))
     err("dependson-self-edge", `category "${k}" depends on itself`);
-  // A prerequisite the gate cannot satisfy because its category holds no ADR record.
+  // A prerequisite the gate cannot satisfy because its category holds no ADR.
+  const held = derived?.categories ?? {};
   for (const [k, e] of Object.entries(cats))
     for (const d of dependsOnOf(e))
-      if (cats[d] && (!Array.isArray(cats[d].adrs) || cats[d].adrs.length === 0))
+      if (cats[d] && (!Array.isArray(held[d]?.adrs) || held[d].adrs.length === 0))
         warn(
           "dependson-empty-target",
-          `category "${k}" depends on "${d}", which holds no ADR record; the prerequisite gate treats it as dangling — repair dependsOn or record the prerequisite decision (no placeholder ADR)`,
+          `category "${k}" depends on "${d}", which holds no ADR; the prerequisite gate treats it as dangling — repair dependsOn or record the prerequisite decision (no placeholder ADR)`,
         );
   // Completion order: an Accepted dependent above a Proposed prerequisite, or above
-  // one whose only current records are Backlog ADRs (a decision nobody scheduled).
+  // one whose only current ADRs are Backlog ADRs (a decision nobody scheduled).
   const kinds = (key) =>
-    (Array.isArray(cats[key]?.adrs) ? cats[key].adrs : []).map((r) => statusKind(r?.status));
+    (Array.isArray(held[key]?.adrs) ? held[key].adrs : []).map((r) => statusKind(r?.status));
   for (const [k, e] of Object.entries(cats)) {
     if (!kinds(k).includes("Accepted")) continue;
     for (const d of dependsOnOf(e)) {

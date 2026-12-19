@@ -2,136 +2,52 @@
   "categories": {
     "adr-authoring/current-state": {
       "feature": "Current-state ADR authoring",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/current-state/0001-record-only-the-final-decision-state.md",
-          "status": "Accepted (2026-09-30)",
-          "summary": "같은 결정은 한 ADR에 유지하고 충돌 시 실제 기록·커밋의 최신 의미 변경을 우선하며 불명확한 의도는 확인한다"
-        }
-      ],
       "dependsOn": []
     },
     "adr-authoring/decision-boundary": {
       "feature": "ADR decision boundary",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/decision-boundary/0001-admit-only-architectural-decisions.md",
-          "status": "Accepted (2026-08-15)",
-          "summary": "ADR admission gate는 요구사항 계약과 지속적인 아키텍처 경계를 바꾸는 결정만 허용하고 교체 가능한 구현 수단은 코드 수준에 둔다"
-        }
-      ],
       "dependsOn": []
     },
     "adr-authoring/decision-presentation": {
       "feature": "ADR decision presentation",
       "realizes": [],
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/decision-presentation/0001-present-decision-digest-and-semantic-diff.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "ADR의 의도와 계약을 먼저 설명하고, 외부에서 확인할 수 있는 결정 가정은 승인 전에 원자료로 확인하며, sync·rollup·import의 남은 의도·충돌 질문을 리포트로 모아 답변 후 자동 반영한다"
-        }
-      ],
       "dependsOn": ["adr-authoring/current-state"]
     },
     "adr-authoring/rollup-safety": {
       "feature": "Destructive ADR rollup safety",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/rollup-safety/0001-require-explicit-approval-for-destructive-rollup.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "ADR rollup은 대상 중심의 근거·현재성·검증 결과를 보존하고 도구는 자율적으로 선택하며 명시 승인된 범위만 통합한다"
-        }
-      ],
       "dependsOn": ["adr-authoring/current-state"]
     },
     "alps-authoring/c4-architecture": {
       "feature": "C4 architecture diagrams",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/c4-architecture/0001-context-and-container-only-prd-architecture.md",
-          "status": "Accepted (2026-09-02)",
-          "summary": "ALPS PRD의 High-Level Architecture는 C4 Context와 Container 및 재구현 후에도 유지할 아키텍처 제약만 보존하고 교체 가능한 기술 스택은 기록하지 않는다"
-        }
-      ],
       "dependsOn": []
     },
     "alps-authoring/feature-demo": {
       "feature": "Feature-level demo contract",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/feature-demo/0001-require-feature-level-demo.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "Feature 평가는 Ideal Cases·Edge Cases·Automated Evaluation Metrics로 동작과 계산·판정을 연결하고 항상 제안하는 tension 지표와 데모 결과를 보존한다"
-        }
-      ],
       "dependsOn": []
     },
     "alps-authoring/spec-handoff": {
       "feature": "Admission-aware PRD to ADR handoff",
       "realizes": ["feature-handoff.assess-contract", "feature-handoff.transfer-contract"],
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md",
-          "status": "Accepted (2026-11-17)",
-          "summary": "PRD handoff는 완전한 계약을 ADR로 이전하고, 필요한 용어 정의는 용어집으로 옮기거나 현재 기준 레벨이 소유하면 그 레벨의 변경 제안으로 넘기며, 명시적 재import와 의미 동일 입력의 무변경을 보장한다"
-        }
-      ],
       "dependsOn": ["adr-authoring/decision-boundary"]
     },
     "alps-authoring/authoring-interaction": {
       "feature": "ALPS authoring interaction",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/authoring-interaction/0001-support-atomic-and-batch-approval.md",
-          "status": "Accepted (2026-09-21)",
-          "summary": "ALPS는 대화형 계약 승인을 유지하고 필요한 용어를 첫 등장에 확인해 문서 끝의 선택적 Glossary Appendix에 보존한다"
-        }
-      ],
       "dependsOn": []
     },
     "alps-authoring/nfr-selection": {
       "feature": "NFR selection",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/nfr-selection/0001-preserve-mandatory-nfrs-beyond-focus-set.md",
-          "status": "Accepted (2026-08-15)",
-          "summary": "MVP NFR은 상위 세 개 focus set을 강조하되 보안·규제·계약과 명시적 Must-Have 조건은 개수와 무관하게 보존한다"
-        }
-      ],
       "dependsOn": []
     },
     "alps-authoring/lite-format": {
       "feature": "Lite ALPS authoring format",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/lite-format/0001-lite-alps-authoring-profile.md",
-          "status": "Accepted (2026-11-23)",
-          "summary": "Lite ALPS는 8개 Section에서 비즈니스 맥락·규칙·기능·비기능·엣지케이스·KPI와 tension을 기술 없이 식별자·필수 여부·판정 기준으로 정리하고, 비즈니스 용어의 컨텍스트 다이어그램과 필수 FR을 모두 보이는 데모를 포함한다"
-        }
-      ],
       "dependsOn": ["alps-authoring/authoring-interaction"]
     },
     "alps-authoring/full-format": {
       "feature": "Full ALPS section order",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/full-format/0001-author-full-alps-sections-in-order.md",
-          "status": "Accepted (2026-11-23)",
-          "summary": "Full ALPS는 Requirements Summary를 Section 5, Design Specification을 Section 6으로 두어 1→9 순서대로 작성하고, 이전 순서 문서는 파일을 바꾸지 않고 현재 순서로 보여 주다가 첫 승인 저장에서 내용 손실 없이 현재 순서로 기록한다"
-        }
-      ],
       "dependsOn": ["alps-authoring/authoring-interaction"]
     },
     "alps-authoring/requirement-derivation": {
       "feature": "Lite-to-Full requirement derivation",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md",
-          "status": "Accepted (2026-11-23)",
-          "summary": "Full은 완료된 Lite를 출처로 지정해 비즈니스 의미를 바꾸지 않고 기술 요구사항·평가·계측으로 전환하며, 누락·끊어진 Lite 식별자가 없을 때 완료되고, 출처 변경을 알리며, 의미 변경은 Lite 승인과 명시적 재파생으로만 반영한다"
-        }
-      ],
       "dependsOn": [
         "alps-authoring/lite-format",
         "alps-authoring/authoring-interaction",
@@ -142,97 +58,42 @@
     },
     "adr-cycle/implementation-review": {
       "feature": "Implementation review",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-cycle/implementation-review/0001-validated-low-risk-refactoring.md",
-          "status": "Accepted (2026-12-04)",
-          "summary": "사용자가 요청한 심층 구현 리뷰는 위험에 맞는 검토와 경량 설명을 선택하면서 모든 계약·코드·테스트 증거와 완료 기준을 유지하고, 저위험 리팩토링은 국소·동작 보존 후보만 적용한다"
-        },
-        {
-          "path": "docs/adr/adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md",
-          "status": "Accepted (2026-12-04)",
-          "summary": "구현 완료는 이번 변경이 구현한 계약 행마다 관찰 기준을 단언하는 테스트와 전체 테스트가 통과할 때까지 확인·수정하는 루프로 판정하고, 결과는 짧게 보고하며 심층 리뷰·리포트는 요청 시 만든다"
-        }
-      ],
       "dependsOn": ["reporting/domain-navigation"]
     },
     "adr-cycle/behavior-evaluation": {
       "feature": "Prompt behavior evaluation",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-cycle/behavior-evaluation/0001-evaluate-critical-prompt-decisions.md",
-          "status": "Accepted (2026-12-12)",
-          "summary": "자연어는 실제 LLM 증거로 판정하고 판정·재판정은 Bedrock GPT-6.1 Sol과 default 프로필을 기본으로 사용하며, 실제로 읽은 입력의 지문으로 선택·재사용하고 회귀는 Opus로 한 번 실행하며, 경계 의무는 gate로 반드시 충족하고 나머지는 평균 점수 4.0 이상이면 충족한다"
-        }
-      ],
       "dependsOn": []
     },
     "delivery/development-flow": {
       "feature": "Development flow",
+      "subdomainType": "generic",
       "realizes": [],
-      "adrs": [
-        {
-          "path": "docs/adr/delivery/development-flow/0001-safe-proportional-development-gates.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "인지비용 안내와 독립 작업 순서는 비차단으로 운영하고, 구현은 분리된 작업 트리에서 검증된 논리 단위마다 커밋하며, 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다"
-        }
-      ],
       "dependsOn": ["adr-cycle/implementation-review"]
     },
     "delivery/repository-protection": {
       "feature": "Repository protection",
-      "adrs": [
-        {
-          "path": "docs/adr/delivery/repository-protection/0001-protect-main-with-pr-and-ci.md",
-          "status": "Accepted (2026-08-15)",
-          "summary": "main 갱신은 원격 저장소가 pull request와 필수 CI 성공을 병합 조건으로 강제하고 로컬 hook은 피드백 수단으로 사용한다"
-        }
-      ],
+      "subdomainType": "generic",
+      "realizes": [],
       "dependsOn": []
     },
     "delivery/runtime": {
       "feature": "Plugin runtime",
-      "adrs": [
-        {
-          "path": "docs/adr/delivery/runtime/0001-run-plugins-and-tooling-on-bun.md",
-          "status": "Accepted (2026-11-08)",
-          "summary": "플러그인 실행물과 저장소의 설치·테스트·빌드·릴리스 도구를 Bun 1.4.2 이상 하나로 실행하고 보안 고정과 테스트 범위를 유지한다"
-        }
-      ],
+      "subdomainType": "generic",
+      "realizes": [],
       "dependsOn": ["delivery/repository-protection"]
     },
     "reporting/domain-navigation": {
       "feature": "Domain-first report navigation",
-      "adrs": [
-        {
-          "path": "docs/adr/reporting/domain-navigation/0001-domain-first-report-navigation.md",
-          "status": "Accepted (2026-12-12)",
-          "summary": "리포트는 내장 템플릿에서 목표·배경·핵심 답·전체 그림을 거쳐 같은 대상의 관계·동작으로 확대하고, 완성본의 읽기 흐름과 통일된 문체로 근거와 검증 한계를 보존하며, 독자를 지정하지 않으면 가장 쉬운 눈높이로 설명하고, 이해도 퀴즈는 HTML 보고서에만 담는다"
-        }
-      ],
       "dependsOn": []
     },
     "document-authoring/domain-organization": {
       "feature": "Domain-oriented feature documentation",
+      "subdomainType": "supporting",
       "realizes": [],
-      "adrs": [
-        {
-          "path": "docs/adr/document-authoring/domain-organization/0001-organize-features-by-bounded-context.md",
-          "status": "Accepted (2026-12-19)",
-          "summary": "제품 기획과 ADR은 바운디드 컨텍스트 안의 버티컬 슬라이스별로 구성하고, 결정 추가가 소유하지 않는 ADR을 바꾸지 않게 하며, 다른 컨텍스트에는 경로 링크 없이 공개 요소만큼 의존해 경계 계약에 기록하고, 반복되는 요구값은 소유 컨텍스트의 데이터 문서로 분리해 ADR에서만 링크하고, 온톨로지가 있으면 문서 리뷰가 경계와 의존 방향을 확인한다"
-        }
-      ],
       "dependsOn": ["adr-authoring/current-state", "adr-authoring/decision-boundary"]
     },
     "adr-authoring/project-import": {
       "feature": "Existing project ADR import",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/project-import/0001-import-existing-project-decisions.md",
-          "status": "Accepted (2026-10-01)",
-          "summary": "기존 프로젝트의 업무·경계·결정·선행 관계를 검토하고 순환의 세 정리안과 계약 질문을 도메인별 리포트로 모아 일괄 확인한다"
-        }
-      ],
       "dependsOn": [
         "adr-authoring/current-state",
         "adr-authoring/decision-boundary",
@@ -243,51 +104,15 @@
     },
     "alps-authoring/document-selection": {
       "feature": "Explicit document selection",
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/document-selection/0001-require-explicit-document-target.md",
-          "status": "Accepted (2026-10-05)",
-          "summary": "문서별 요청은 대상을 필수로 명시하고 다른 요청의 문서 선택에 의존하지 않으며, ALPS 문서 작업은 명시적으로 선택해 작업별 필수 입력을 검증한다"
-        }
-      ],
       "dependsOn": ["alps-authoring/authoring-interaction"]
     },
     "alps-authoring/evidence-research": {
       "feature": "ALPS evidence research and review",
       "realizes": [],
-      "adrs": [
-        {
-          "path": "docs/adr/alps-authoring/evidence-research/0001-research-evidence-and-review-alps-items.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "Full·Lite 작성 중 미확인 외부 사실은 해당 승인 digest에서, 완료 후에는 문서 전체에 선택적 근거 검토를 안내하고 내장 딥리서치·웹 검색·DuckDuckGo 순으로 조사해 승인한 수정만 반영한다"
-        }
-      ],
       "dependsOn": ["alps-authoring/authoring-interaction", "alps-authoring/document-selection"]
     },
     "ontology": {
       "feature": "Business ontology level",
-      "adrs": [
-        {
-          "path": "docs/adr/ontology/0001-introduce-business-ontology-level.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "온톨로지 지식을 BC 책임·핵심 업무·협업의 상위 레이어와 BC 내부 업무 레이어로 구성하고 정확한 구현 계약은 ADR이 소유한다"
-        },
-        {
-          "path": "docs/adr/ontology/0004-build-ontology-from-documents.md",
-          "status": "Accepted (2026-11-22)",
-          "summary": "자료 검토·사건 지도·경계·업무 흐름마다 로컬 요약으로 구축을 재개하고, 근거 기반 후보에서 사용자가 확인한 범위만 승인 경로로 저장한다"
-        },
-        {
-          "path": "docs/adr/ontology/0005-render-read-only-ontology-views.md",
-          "status": "Accepted (2026-11-10)",
-          "summary": "업무 모델의 도메인·BC → 프로세스 업무 단위 → 실현 기능 ADR을 두 표현의 공통 계층으로 탐색하고 코드 전에서 멈춘다"
-        },
-        {
-          "path": "docs/adr/ontology/0006-govern-controlled-vocabulary.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "업무 용어의 동의어와 같은 BC 안의 개념 분류를 모델의 닫힌 어휘로 두어 작성 중 함께 확정하고, 화면은 모델에서 파생한 읽기 전용 용어 사전을 BC별로 보인다"
-        }
-      ],
       "dependsOn": [
         "adr-authoring/decision-presentation",
         "delivery/development-flow",
@@ -301,13 +126,6 @@
         "business-change.decide-model-change",
         "business-change.revise-contract"
       ],
-      "adrs": [
-        {
-          "path": "docs/adr/ontology/change-approval/0003-govern-ontology-lifecycle-and-cascade.md",
-          "status": "Accepted (2026-11-18)",
-          "summary": "승인된 업무 변경을 ADR·코드로 전파하고, 터미널에서 정렬을 실행하고 결정 화면의 답변과 승인에 따라 실제 변경과 재검증을 수행한다"
-        }
-      ],
       "dependsOn": [
         "adr-authoring/current-state",
         "adr-authoring/decision-boundary",
@@ -318,59 +136,26 @@
     "ontology/context-retrieval": {
       "feature": "Business context retrieval and session directives",
       "realizes": [],
-      "adrs": [
-        {
-          "path": "docs/adr/ontology/context-retrieval/0002-retrieve-business-context-for-agents.md",
-          "status": "Accepted (2026-11-26)",
-          "summary": "기존 모델은 BC 조망·상세 관계와 색인 없는 다중어·한글 검색으로 조회하고, 모델이 소유하는 뜻을 바꾸는 개발 중 변경은 세션 지침에 따라 ADR보다 먼저 모델 승인을 거치며, 모델이 없으면 첫 응답에서 구축 여부만 묻는다"
-        }
-      ],
       "dependsOn": ["delivery/development-flow"]
     },
     "adr-authoring/decision-search": {
       "feature": "Local ADR decision search",
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/decision-search/0001-discover-adrs-with-local-search.md",
-          "status": "Accepted (2026-11-07)",
-          "summary": "로컬 검색은 다중어·짧은 한글과 본문 절에서 문서 후보를 찾고 원문 위치·상태로 이어지며 색인 없이 검색마다 현재 원본을 읽는다"
-        }
-      ],
       "dependsOn": ["adr-authoring/current-state"]
     },
     "delivery/plugin-surface": {
       "feature": "Public plugin entrypoints",
-      "adrs": [
-        {
-          "path": "docs/adr/delivery/plugin-surface/0001-limit-public-plugin-entrypoints.md",
-          "status": "Accepted (2026-12-01)",
-          "summary": "플러그인별 MCP 도구는 5개 이하, 공개 스킬은 10개 이하로 묶고 전체 기능·승인 경계와 선택적 읽기를 보존한다"
-        }
-      ],
+      "subdomainType": "generic",
+      "realizes": [],
       "dependsOn": []
     },
     "adr-authoring/decision-backlog": {
       "feature": "Decision backlog",
       "realizes": [],
-      "dependsOn": ["adr-authoring/current-state", "delivery/development-flow"],
-      "adrs": [
-        {
-          "path": "docs/adr/adr-authoring/decision-backlog/0001-keep-unscheduled-decisions-in-backlog.md",
-          "status": "Accepted (2026-12-02)",
-          "summary": "사용자가 미뤄 둔 결정은 Backlog로 보관해 검색과 목록에만 남기고 업무 모델과 구현 후보·선행·실현 판정에서 빼며, 사용자가 개발 대상으로 정하면 현재 저장소·업무 맥락과 대조한 뒤 Proposed로 올린다"
-        }
-      ]
+      "dependsOn": ["adr-authoring/current-state", "delivery/development-flow"]
     },
     "ontology/business-context-use": {
       "feature": "Business context use in ADR work",
       "realizes": ["business-change.classify-change", "business-change.revise-contract"],
-      "adrs": [
-        {
-          "path": "docs/adr/ontology/business-context-use/0001-check-business-context-before-adr-changes.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "모델이 있으면 ADR을 만들거나 바꾸기 전에 업무 맥락을 조회하고 연결 없는 기능은 연결 판단을 거치며, 업무 의미의 변경은 온톨로지 승인 전까지 ADR 행을 미정으로 두고 완료는 ADR 계약 행으로만 판정한다"
-        }
-      ],
       "dependsOn": ["ontology", "ontology/change-approval", "ontology/context-retrieval"]
     }
   }

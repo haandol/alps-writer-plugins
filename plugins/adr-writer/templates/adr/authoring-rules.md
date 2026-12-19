@@ -32,9 +32,9 @@ An existing ADR whose core subject fails this gate gets a retirement proposal, n
 
 Admission answers **whether an ADR should exist**, not **whether the requested decision already has one**. After admission, run this check before creating a category, allocating the next number, or drafting a new file:
 
-1. Compare the request with the `.mapping.json` ADR summaries — the requested category first, then plausible matches elsewhere, so a renamed category does not hide the owner.
+1. Compare the request with the ADR summaries (each ADR's `Summary:` line; `adr-index.mjs list` prints them all) — the requested category first, then plausible matches elsewhere, so a renamed category does not hide the owner.
 2. Read every plausible ADR body. Identify a decision by the architectural question it answers and the requirement, system, data, security, or external boundary it owns — never by its current provider, product name, adopted alternative, or direction of change.
-3. If one existing ADR can be rewritten as a single current-state record, update it in place: keep its path and number, refresh its body and mapping summary, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
+3. If one existing ADR can be rewritten as a single current-state record, update it in place: keep its path and number, refresh its body and its `Summary:` line, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
 4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable. When unsure, update the existing ADR.
 
 A `Backlog` ADR owns its question too: a request answering it schedules or revises (through the ordinary change approval) that ADR instead of creating another. A deferred change to a question a current ADR owns is not a Backlog ADR; it updates that owner when developed.
@@ -85,7 +85,7 @@ Example: "Shipping relies on Ordering's _order paid_ event: one event per paid o
 
 Record only the relied-on part, in this context's words. The providing ADR owns its contract: a disagreement is a contradiction resolved against the owner, never by editing the owner from the copy. `dependsOn` and Related links order and navigate but replace none of this content. When you change a contract that another category's Relied-on boundary restates, find those categories (reverse `dependsOn` and a search for the element) and check or update their rows in the same change unit, naming them in the approval summary.
 
-**No single point of change.** Adding or moving a decision must not require editing any ADR body it does not own; the derived `.mapping.json` index is the only shared update, the way a module that is discovered automatically needs no entry in a hand-kept registry. A parent, providing or cross-cutting ADR therefore lists no child, sibling or consumer ADRs in Related or the body. A growing set (features, skills, categories) appears only in an ADR whose decision depends on that set. A Superseded ADR and its successor may link each other; that link records the lifecycle, not a dependency.
+**No single point of change.** Adding or moving a decision must not require editing any ADR body it does not own; an ADR registers by its file and carries its own Status and summary, so not even the `.mapping.json` index changes, the way a module that is discovered automatically needs no entry in a hand-kept registry. Only a new category adds its metadata entry. A parent, providing or cross-cutting ADR therefore lists no child, sibling or consumer ADRs in Related or the body. A growing set (features, skills, categories) appears only in an ADR whose decision depends on that set. A Superseded ADR and its successor may link each other; that link records the lifecycle, not a dependency.
 
 **Coupling: minimal inside a context, removed across contexts.** Inside a bounded context, keep links and `dependsOn` to what the decision needs. Across contexts, remove coupling by default:
 
@@ -194,7 +194,7 @@ A **change unit** is what reaches the shared branch together: one merged pull re
 
 When an ADR points at code, **folder (directory) granularity is the limit** — in prose, tables, and Mermaid diagrams alike. Allowed: `packages/api/handlers/`, `services/<domain>/`. Forbidden: `services/auth/auth_service.go`, or a filename or line-number citation (`prompt_template.md:42`). Diagrams describe the behavior (`increment sourceCounts.<source>`), not function or method calls (`stats.IncrementSourceCount("chat")`). A decision that seems to need a function, class, or file name probably belongs in a docstring, README, or inline comment instead.
 
-Symmetrically, **code never carries ADR IDs or paths** (comments, constants, imports), and **an ADR body never carries PRD (ALPS) paths, section numbers, or feature IDs** (Purpose and Related included): an ADR absorbs the PRD's motivation once and never points back. The category → ADR → (searched-for) code link lives only in [`.mapping.json`](./structure.md#the-adr-registry-mappingjson), which stores no PRD reference ([the dependency model](./concepts.md#dependencies-run-one-way-references-are-written-in-neither-direction)).
+Symmetrically, **code never carries ADR IDs or paths** (comments, constants, imports), and **an ADR body never carries PRD (ALPS) paths, section numbers, or feature IDs** (Purpose and Related included): an ADR absorbs the PRD's motivation once and never points back. The category → ADR → (searched-for) code link lives only in the category folders and [`.mapping.json`](./structure.md#the-adr-registry-mappingjson), which stores no PRD reference ([the dependency model](./concepts.md#dependencies-run-one-way-references-are-written-in-neither-direction)).
 
 ## What to exclude from an ADR
 
@@ -340,7 +340,7 @@ The criterion is **whether the decision can still be expressed as one current-st
 
 When unsure, **edit-in-place plus a log entry is the default**.
 
-Supersede is handled **as one change unit**: the old ADR's Status transition, bidirectional Related links, the `.mapping.json` index (`adrs[]` path, status, summary), and repointing other ADRs that cited the old number. Save the new ADR as `Proposed`; `/adr-impl` promotes it to `Accepted` once implementation, tests, and the final implementation review pass. Supersede is a major transition, so log one line.
+Supersede is handled **as one change unit**: the old ADR's Status transition, bidirectional Related links, both ADRs' `Summary:` lines, and repointing other ADRs that cited the old number. Save the new ADR as `Proposed`; `/adr-impl` promotes it to `Accepted` once implementation, tests, and the final implementation review pass. Supersede is a major transition, so log one line.
 
 Do not stack a new ADR per revision, and keep evolution narration ("added in v2", "changed from the previous approach") out of the body. A legacy supersede chain scattering one decision across several ADRs is `/adr-rollup`'s job: it harvests that bundle's major history into `decision-log.md`, merges it into one current-state ADR, and deletes the rest (per bundle, not per category) — see `${CLAUDE_PLUGIN_ROOT}/skills/adr-rollup/SKILL.md`.
 
@@ -368,7 +368,7 @@ When an ADR is created or edited, assert the currently valid result directly, ne
 | ------------------------------------------------------------------------------ | ---------------------------------- |
 | "`LEGACY_EVENT`와 `CURRENT_EVENT`를 혼용하지 않고 `CURRENT_EVENT`만 사용한다." | "이벤트 이름은 `CURRENT_EVENT`다." |
 
-In the current-state parts of the body and the matching `.mapping.json` summary, remove replaced identifiers, previous values, migration steps and contrast carriers ("instead of", "rather than", "no longer", "기존 ~ 대신", "~와 혼용하지 않고") that add no current contract. The selection rationale stays in Decision Drivers and Alternatives; a major old → new transition goes to `decision-log.md`.
+In the current-state parts of the body and its `Summary:` line, remove replaced identifiers, previous values, migration steps and contrast carriers ("instead of", "rather than", "no longer", "기존 ~ 대신", "~와 혼용하지 않고") that add no current contract. The selection rationale stays in Decision Drivers and Alternatives; a major old → new transition goes to `decision-log.md`.
 
 Negative sentences are not banned: a prohibition the current system must still enforce ("PII never leaves the region", "a cancelled order never moves to shipping") is a requirement and survives. Apply the [requirement gate](#the-requirement-gate-and-two-filters) before deleting negative wording; an earlier term or comparison that does not change what rebuilt code must honor today is history or drafting residue.
 
@@ -442,7 +442,7 @@ Prefer a diagram whenever it is clearer than prose.
 For the PR reviewer or the author before merge. Each item names, in quotes, the section that owns it; print that section when an item is in doubt.
 
 - [ ] **Status is a valid value** (`Backlog`/`Proposed`/`Accepted`/`Deprecated`/`Superseded by [...]`); a new ADR is `Proposed` unless the user explicitly deferred it to `Backlog`
-- [ ] **The one-line decision summary** is updated in the matching `.mapping.json` `adrs[]` record
+- [ ] **The one-line decision summary** — the body's `Summary:` line under `Date:` — states the current decision
 - [ ] **Regeneration test** — could requirement-honoring code be rebuilt from this ADR alone? ("What an ADR must satisfy")
 - [ ] **Reviewable contract rows** and **Observable evidence** — one obligation per row, each with an implementation-independent result naming no test, command, symbol or internal representation ("Reviewable contract rows and observable evidence")
 - [ ] **Metric signals keep their intent** — purpose, adopted tension pair with its scenario, required or monitoring ("Reviewable contract rows and observable evidence")
@@ -453,7 +453,7 @@ For the PR reviewer or the author before merge. Each item names, in quotes, the 
 - [ ] **Non-numeric requirements survived too** ("Non-numeric requirements")
 - [ ] **Decision-changing assumptions are explicit and correctly routed**, and **No unresolved material assumption is hidden** ("Decision-changing assumptions")
 - [ ] **No tuning values**, **Code-readthrough test** and **No forbidden items**, applied after the requirement gate ("The requirement gate and two filters", "What to exclude from an ADR")
-- [ ] **Final-state wording** in the body and the `.mapping.json` summary, with current prohibitions intact ("Final-state wording")
+- [ ] **Final-state wording** in the body and its `Summary:` line, with current prohibitions intact ("Final-state wording")
 - [ ] **Top-down reading** ("Reading order") and **Prose style** ("Prose style"); tightening wording never dropped a requirement
 - [ ] **Gray-zone check** — the body contains at least one of: (a) adoption rationale / alternatives, (b) business rules translated into system behavior, (c) domain rules and state transitions, (d) external-dependency fallback ("What to keep in an ADR")
 - [ ] **ADR admission gate** and **Decision identity check**
@@ -464,6 +464,6 @@ For the PR reviewer or the author before merge. Each item names, in quotes, the 
 - [ ] **If a DB key pattern changed**, the table document moved with it ("DB schema and access patterns")
 - [ ] **Related** ADR links resolve and stay inside this context
 - [ ] **One ADR = one decision** holds
-- [ ] **`.mapping.json`** has the matching category entry including the new ADR
+- [ ] **`.mapping.json`** has the category's metadata entry (feature, `dependsOn`); the new ADR itself needs no index record
 
-<!-- adr-writer:rules-version 0.19.9 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.20.0 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

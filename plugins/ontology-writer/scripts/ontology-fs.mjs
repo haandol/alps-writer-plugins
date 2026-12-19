@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { bodyStatus, isAdrFile } from "./adr-lint-lib.mjs";
+import { bodyStatus, classifyStatus, isAdrFile } from "./adr-lint-lib.mjs";
 import { alignmentPlan } from "./ontology-align.mjs";
 import {
   addedLines,
@@ -257,9 +257,20 @@ export function adrRecordFindings({
           element: null,
           msg: `realizing ADR body cites the ontology (${hit.text}); write the business meaning in the ADR and keep the step link in .mapping.json "realizes"`,
         });
-      // The alignment gates read the index; a body that says otherwise makes it untrustworthy.
+      // The alignment gates count the body's Status, so a body without a valid one
+      // leaves the feature uncountable. (The index reads Status from the body, so a
+      // record can differ from it only when a caller passes one of its own.)
       const stated = bodyStatus(body).value;
-      if (stated !== String(rec.status ?? "").trim())
+      if (!classifyStatus(stated).ok)
+        findings.push({
+          level: "error",
+          code: "ontology-adr-status-invalid",
+          where: rec.path,
+          element: null,
+          category: key,
+          msg: `realizing ADR has no valid Status ("${stated ?? ""}"); the alignment gates cannot count it until its ## Status line states one (change Status only with adr-status-transition.mjs)`,
+        });
+      else if (stated !== String(rec.status ?? "").trim())
         findings.push({
           level: "error",
           code: "ontology-adr-status-mismatch",
@@ -1391,6 +1402,66 @@ export function readModelHistory(ontologyDir, { cwd = process.cwd(), mappingPath
     );
     return { findings: known, unread: unreachable.size > 0 };
   };
+  // The index at a commit as the working tree reads it: ADRs register by their files,
+  // so each realizing feature's ADR list is read from that commit's folder — path and
+  // body Status — in place of any list the index text still holds. Undefined where
+  // history cannot reach such a folder (outside the repository, a submodule, a link
+  // to a path the commit lacks): its ADRs, and so the gates, are unknown there.
+  const derivedAt = new Map();
+  const withAdrsAt = (c, mapping) => {
+    const categories = mapping?.categories;
+    if (!adrRoot || !categories || typeof categories !== "object" || Array.isArray(categories))
+      return mapping;
+    if (derivedAt.has(c) && derivedAt.get(c).from === mapping) return derivedAt.get(c).to;
+    const name = (p) => repositoryName(top, here, p);
+    const keys = Object.keys(categories).filter(
+      (k) => Array.isArray(categories[k]?.realizes) && categories[k].realizes.length,
+    );
+    const folders = keys.map((k) => [k, name(path.join(adrRoot, ...k.split("/")))]);
+    if (folders.some(([, f]) => f === null)) return undefined;
+    const folderEnds = resolveInTrees(
+      top,
+      folders.map(([, f]) => ({ commit: c, path: f })),
+      treeCache,
+    );
+    if (folderEnds.some((end) => (end.reason && end.kind !== "unreadable") || end.dangling))
+      return undefined;
+    const files = [];
+    folders.forEach(([key, folder], i) => {
+      const end = folderEnds[i];
+      if (end?.entry?.mode !== "40000") return;
+      for (const e of treeCache.trees.get(end.entry.id) ?? [])
+        if (isAdrFile(e.name)) files.push({ key, file: `${folder}/${e.name}` });
+    });
+    const fileEnds = resolveInTrees(
+      top,
+      files.map(({ file }) => ({ commit: c, path: file })),
+      treeCache,
+    );
+    const ids = fileEnds
+      .filter((r) => r.entry && r.entry.mode !== "40000")
+      .map((r) => r.entry.id)
+      .filter((id) => !adrTexts.has(id));
+    for (const [id, obj] of catObjects(ids, top)) adrTexts.set(id, obj);
+    const out = { ...mapping, categories: { ...categories } };
+    for (const key of keys) {
+      const { adrs: _listed, ...meta } = categories[key];
+      out.categories[key] = { ...meta, adrs: [] };
+    }
+    files.forEach(({ key, file }, i) => {
+      const r = fileEnds[i];
+      const text =
+        r?.entry && r.entry.mode !== "40000"
+          ? (adrTexts.get(r.entry.id)?.data.toString("utf8") ?? null)
+          : null;
+      out.categories[key].adrs.push({
+        path: path.relative(here, path.join(top, file)).split(path.sep).join("/"),
+        status: text === null ? null : bodyStatus(text).value,
+      });
+    });
+    derivedAt.set(c, { from: mapping, to: out });
+    return out;
+  };
   // Validation errors of a commit's model, index links and realizing ADR records — the
   // gate inputs Ontology Writer uses — and whether some of those inputs history cannot read.
   const errorsKnown = new Map();
@@ -1459,6 +1530,7 @@ export function readModelHistory(ontologyDir, { cwd = process.cwd(), mappingPath
     // not parse, or links nobody can follow.
     unreachableAt: (c) => !filesOf.get(c) && !unreadable.has(c),
     errorsAt,
+    withAdrsAt,
     tracksMapping: Boolean(mapRel),
     // The index text at a commit, null where it has none — a link nobody can follow or a
     // directory is none, as the working tree finds none —, undefined where it cannot be
@@ -1990,11 +2062,14 @@ function processAudit(history, p) {
     if (!history.tracksMapping) return undefined;
     const text = history.mappingAt(c);
     if (text === undefined) return undefined;
+    let parsed;
     try {
-      return JSON.parse(text ?? "null");
+      parsed = JSON.parse(text ?? "null");
     } catch {
       return INVALID;
     }
+    // ADRs register by their files: the commit's own folders list them.
+    return history.withAdrsAt ? history.withAdrsAt(c, parsed) : parsed;
   };
   const known = new Map();
   const errorsOf = (at, from) => {
