@@ -169,6 +169,7 @@
     },
     "delivery/development-flow": {
       "feature": "Development flow",
+      "subdomainType": "generic",
       "realizes": [],
       "adrs": [
         {
@@ -181,6 +182,8 @@
     },
     "delivery/repository-protection": {
       "feature": "Repository protection",
+      "subdomainType": "generic",
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/delivery/repository-protection/0001-protect-main-with-pr-and-ci.md",
@@ -192,6 +195,8 @@
     },
     "delivery/runtime": {
       "feature": "Plugin runtime",
+      "subdomainType": "generic",
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/delivery/runtime/0001-run-plugins-and-tooling-on-bun.md",
@@ -214,6 +219,7 @@
     },
     "document-authoring/domain-organization": {
       "feature": "Domain-oriented feature documentation",
+      "subdomainType": "supporting",
       "realizes": [],
       "adrs": [
         {
@@ -340,6 +346,8 @@
     },
     "delivery/plugin-surface": {
       "feature": "Public plugin entrypoints",
+      "subdomainType": "generic",
+      "realizes": [],
       "adrs": [
         {
           "path": "docs/adr/delivery/plugin-surface/0001-limit-public-plugin-entrypoints.md",

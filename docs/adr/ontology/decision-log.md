@@ -8,6 +8,13 @@ The current Purpose, all still-valid Decision Drivers, adopted choice, rationale
 and requirement contract remain together in the ADR body. Reading this log is
 optional for understanding the current decision.
 
+## 2026-12-19 — Backlog 해석 규칙을 온톨로지 컨텍스트로 이전
+
+- **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md)
+- **Change type**: contract ownership move (behavior unchanged)
+- **What**: 업무 모델이 Backlog ADR을 전파·조회·화면·색인 검사·실현 판정·정렬 검토에서 다루는 규칙(R50–R56)을 ADR 작성 컨텍스트의 Backlog 결정에서 이 ADR로 옮겼다.
+- **Why**: 그 규칙은 이 컨텍스트의 동작인데 ADR 레벨의 결정이 상위 레벨의 동작을 정하고 있어 두 컨텍스트가 서로에게 기대고 있었다.
+
 ## 2026-12-09 — 동의어 속성과 분류 관계를 어휘에 추가
 
 - **Current ADR**: [introduce-business-ontology-level](./0001-introduce-business-ontology-level.md), [govern-controlled-vocabulary](./0006-govern-controlled-vocabulary.md)
