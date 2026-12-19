@@ -1,6 +1,13 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, readFileSync, existsSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  existsSync,
+  writeFileSync,
+  realpathSync,
+} from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
 import { main, parseSkillsArgs, REGRESSION_MODEL, selectImpacted } from "../skills/run.mjs";
@@ -319,7 +326,10 @@ test("repeats of a probe send byte-identical prompts unless the task itself name
   assert.ok(!sent("review-catches-cache-plain", 1).includes(result.output));
   // A task that names its absolute fixture path keeps the mapping to relative tool paths.
   const named = sent("review-catches-cache-path", 1);
-  const root = path.join(result.output, "runs/review-catches-cache-path-candidate-1/workspace");
+  // The runner names the fixture by its real path (macOS temp folders sit behind a /var symlink).
+  const root = realpathSync(
+    path.join(result.output, "runs/review-catches-cache-path-candidate-1/workspace"),
+  );
   assert.ok(named.includes(`Fixture root ${root}; use relative paths`));
 });
 

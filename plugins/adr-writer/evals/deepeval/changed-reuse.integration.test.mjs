@@ -2,7 +2,7 @@
 // cache, not the path table, decide what calls a model. Stub targets and judges only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -89,7 +89,8 @@ test("a custom agent command cannot stand in for the cache-aware regression", ()
 // A linked worktree's results are content-keyed like the main checkout's, so the
 // default cache is the main checkout's and a new worktree starts with its evidence.
 test("every worktree of a repository shares the main checkout's result cache", () => {
-  const root = mkdtempSync(path.join(tmpdir(), "eval-cache-worktree-"));
+  // Git reports real paths, and macOS temp folders sit behind a /var symlink.
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "eval-cache-worktree-")));
   const git = (cwd, ...args) => {
     const result = spawnSync("git", args, { cwd, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
