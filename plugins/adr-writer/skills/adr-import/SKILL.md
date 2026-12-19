@@ -33,9 +33,11 @@ report inaccessible repositories and unclear deployment claims instead of
 cloning, contacting live systems or looking for credentials, and run only local
 checks known not to reach external services.
 
-Before allocating names or numbers, read the full `docs/adr/.mapping.json` when
-present, the relevant ADR bodies, and existing numbered documents when the index
-is absent or incomplete. A corrupt
+Before allocating names or numbers, read `docs/adr/.mapping.json` when present
+and list the ADRs of the categories involved
+(`bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-index.mjs list --category <key>`); a
+repository-wide import lists the whole index. Read the relevant ADR bodies, and
+existing numbered documents when the index is absent or incomplete. A corrupt
 index is a repair question for the report, not permission to replace it. Load
 the authoring rules with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/rule-sections.mjs --toc --set author`,
 then `--set author-draft` and `--set author-write` in the same step. Where `docs/ontology/` holds Turtle documents,

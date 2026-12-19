@@ -2,11 +2,11 @@
 
 Date: 2026-08-15
 
-Summary: 인지비용 안내와 독립 작업 순서는 비차단으로 운영하고, 구현은 분리된 작업 트리에서 검증된 논리 단위마다 커밋하며, 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다
+Summary: 인지비용 안내와 독립 작업 순서는 비차단으로 운영하고, ADR 조회는 관련 카테고리에서 시작해 소유자가 불분명할 때 넓히며, 구현은 분리된 작업 트리에서 검증된 논리 단위마다 커밋하고, 실제 의존성·승인과 변경한 계약 행의 관찰 기준 확인으로 완료를 판정한다
 
 ## Status
 
-Accepted (2026-12-09)
+Accepted (2026-12-19)
 
 ## Purpose
 
@@ -61,7 +61,7 @@ flowchart LR
 
 **인지비용과 분할.** ALPS Feature와 ADR 구현 계획에는 `인지비용: N/10` 한 줄을 표시한다. 개념 범위, 계약 밀도, 상태·흐름 복잡도, 경계 결합도, 불확실성·검증 부담 다섯 축을 각 0~2점으로 내부 평가해 합산하고(0이면 1점), 4~6점이 권장 범위다. Section 7 Feature가 8점 이상이면 승인 전에 독립적으로 시연 가능한 사용자 행동 경계로 최대 세 개의 분할 후보를 제안하고, ADR 구현 계획이 8점 이상이면 분할 방향을 비차단으로 안내한다. 하나의 본질적으로 어려운 결정은 하나의 ADR로 남긴다. 사용자가 분할을 요청했는데 의미 분할이 맞지 않으면 같은 ADR을 구현하는 dependency-ordered Stacked PR 후보를 제안할 수 있다. 점수, 분할 안내와 Stack 계획은 저장하지 않는다.
 
-**세션 지침과 하네스.** `SessionStart` 훅은 세션 시작·재개·초기화와 compaction 복구 때만 짧은 admission 지시를 주입하고 `.mapping.json`의 내용은 넣지 않는다. admission gate를 통과한 요청만 코드 변경 전에 전체 mapping과 plausible ADR 본문을 읽는다. 플러그인의 skill, hook, reviewer와 eval은 observable artifact, 외부 action, 승인·상태 전이와 증거 기준만 정의하는 비침습 하네스다. 모델의 내부 사고, agent 수와 종류, 병렬·순차 실행과 모델 선택은 현재 모델이 정한다. 지속되어야 하는 문맥은 PRD, ADR, 코드·테스트와 README·AGENTS·CONTRIBUTING에 남고, 하네스가 만드는 계획·snapshot·transcript·평가 결과는 폐기 가능한 파생 정보다.
+**세션 지침과 하네스.** `SessionStart` 훅은 세션 시작·재개·초기화와 compaction 복구 때만 짧은 admission 지시를 주입하고 `.mapping.json`의 내용은 넣지 않는다. admission gate를 통과한 요청만 코드 변경 전에 ADR을 조회하며, 분류 메타데이터에서 결정을 소유할 수 있는 카테고리를 골라 그 ADR의 Status와 요약부터 보고, 소유자가 불분명하거나 변경이 여러 경계에 걸치면 다른 카테고리로, 필요하면 전체 색인으로 넓힌 뒤 유력한 ADR 본문 전체와 선행 상태를 확인한다. 플러그인의 skill, hook, reviewer와 eval은 observable artifact, 외부 action, 승인·상태 전이와 증거 기준만 정의하는 비침습 하네스다. 모델의 내부 사고, agent 수와 종류, 병렬·순차 실행과 모델 선택은 현재 모델이 정한다. 지속되어야 하는 문맥은 PRD, ADR, 코드·테스트와 README·AGENTS·CONTRIBUTING에 남고, 하네스가 만드는 계획·snapshot·transcript·평가 결과는 폐기 가능한 파생 정보다.
 
 ### Requirement contract
 
@@ -150,7 +150,7 @@ flowchart LR
 #### 세션 지침과 비침습 하네스
 
 - 훅은 세션 시작·재개·초기화와 context compaction 복구 시점에만 compact admission directive를 주입하고 일반 사용자 메시지마다 실행하지 않으며, mapping의 category, path, status, summary를 렌더하지 않는다.
-- admission gate를 통과한 요청은 코드 변경 전에 전체 `.mapping.json`과 plausible ADR 본문을 읽어 기존 소유자와 `dependsOn` 상태를 확인한다.
+- admission gate를 통과한 요청은 코드 변경 전에 관련 카테고리의 ADR Status·요약에서 시작해 기존 소유자를 찾고, 소유자가 불분명하거나 변경이 여러 경계에 걸치면 다른 카테고리로, 필요하면 전체 색인으로 넓히며, 유력한 ADR 본문 전체와 `dependsOn` 상태를 확인한다. 관찰 기준: 훅 지시와 ADR 작성·가져오기·검색 안내가 관련 카테고리 조회(`adr-index.mjs list --category`)와 확장 조건, 유력한 본문 전체와 선행 상태 확인을 함께 요구하고, 범위 조회는 지정한 카테고리와 그 하위 카테고리의 ADR만 돌려준다.
 - `.mapping.json`이 없으면 훅은 추가 context를 주입하지 않고, 손상되어 파싱할 수 없으면 ADR 작업 전에 복구 경고를 표시한다.
 - 플러그인과 하네스는 PRD, ADR, 코드, 테스트와 프로젝트 문서 외에 구현 권위를 갖는 상태를 만들지 않는다. 승인 상태, 실행 계획, reviewer transcript, agent 수·종류·실행 순서와 평가 중간 결과는 영속 registry에 저장하지 않는다.
 - 하네스 지시는 observable output, action boundary, 증거와 escalation 조건을 규정하고 private chain-of-thought나 내부 분석 절차를 요구하지 않는다. 서브에이전트 사용 여부와 개수, named/generic/main-session 경로, 병렬·순차 실행과 모델 선택은 현재 모델이 capability와 위험에 따라 정하며, 그 선택이 달라도 dependency gate, 승인 경계, 인지비용 동작, review mode, Evidence Package와 Status 전이 계약은 같다.
@@ -212,7 +212,7 @@ flowchart LR
 ### Risks
 
 - 자동 수정 범위가 넓어질 수 있다. 계약 변경·모순·중대한 미검증 위험과 파괴적 변경은 사용자 판단으로 분리한다.
-- admission을 통과한 뒤 mapping을 읽지 않으면 기존 결정 소유자나 선행 상태를 놓칠 수 있다. 행동 eval이 admitted 요청에서 코드보다 먼저 전체 mapping과 plausible ADR을 읽는지 확인한다.
+- admission을 통과한 뒤 mapping을 읽지 않으면 기존 결정 소유자나 선행 상태를 놓칠 수 있다. 범위를 좁히면 다른 카테고리에 있는 소유자를 놓칠 수 있으므로, 소유자가 불분명하거나 여러 경계에 걸치면 넓히고 검색이 비어도 새 결정의 증거로 쓰지 않는다. 행동 eval이 admitted 요청에서 코드보다 먼저 소유자 후보 ADR과 선행 상태를 확인하는지 본다.
 - 점수가 품질 등급이나 생산성 지표처럼 쓰이거나 분할 안내가 승인 질문으로 바뀔 수 있다. 점수는 비영속 휴리스틱이며, 원래 Feature 유지 선택을 함께 제시하고 실제 계약 변경이나 사용자 요청에 의존하는 선택만 기다린다.
 - Hill이나 Stack을 기술 계층, 파일 수나 수명주기 단계로 나누면 사용자 결과를 다시 조립해야 한다. 각 단위는 수직 사용자 결과와 하나의 review question을 가진다.
 - 모델이 orchestration 자유를 관점 생략으로, 표준 문서 주석을 동작 재진술로, ideal case 하나를 충분한 테스트로 오해할 수 있다. 완료 확인은 각 대상 행의 테스트가 관찰 기준을 단언하는지 대조하고, 행동 eval은 agent 호출 수가 아니라 결과와 증거를 검사한다.

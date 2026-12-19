@@ -11,6 +11,7 @@ import {
   discoverAdrs,
   hasLegacyAdrs,
   metadataOnly,
+  scopeIndex,
   setBodySummary,
   withDiskAdrs,
 } from "../scripts/adr-index.mjs";
@@ -110,6 +111,34 @@ test("adding an ADR to a category edits no shared file: the index lists it from 
       ["A.", "B."],
     );
     assert.equal(readFileSync(index, "utf8"), meta);
+  });
+});
+
+test("a scoped list reads only the named categories and those nested under them", () => {
+  const index = {
+    categories: { media: {}, "media/upload": {}, mediation: {}, cart: {} },
+  };
+  assert.deepEqual(Object.keys(scopeIndex(index, ["media"]).categories), ["media", "media/upload"]);
+  assert.equal(scopeIndex(index, []), index, "no keys keep the whole index");
+  withTmp((dir) => {
+    write(
+      dir,
+      "docs/adr/.mapping.json",
+      JSON.stringify({ categories: { cart: { feature: "Cart" }, media: { feature: "Media" } } }),
+    );
+    write(dir, "docs/adr/cart/0001-a.md", adr("A", "Proposed", "A."));
+    write(dir, "docs/adr/media/0001-m.md", adr("M", "Proposed", "M."));
+    const run = spawnSync("bun", [INDEX, "list", "--category", "cart/"], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const listed = JSON.parse(run.stdout).categories;
+    assert.deepEqual(Object.keys(listed), ["cart"]);
+    assert.deepEqual(
+      listed.cart.adrs.map((r) => [r.path, r.status, r.summary]),
+      [["docs/adr/cart/0001-a.md", "Proposed", "A."]],
+    );
   });
 });
 

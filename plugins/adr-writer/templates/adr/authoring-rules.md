@@ -32,7 +32,7 @@ An existing ADR whose core subject fails this gate gets a retirement proposal, n
 
 Admission answers **whether an ADR should exist**, not **whether the requested decision already has one**. After admission, run this check before creating a category, allocating the next number, or drafting a new file:
 
-1. Compare the request with the ADR summaries (each ADR's `Summary:` line; `adr-index.mjs list` prints them all) — the requested category first, then plausible matches elsewhere, so a renamed category does not hide the owner.
+1. Pick the categories that can own the request from `.mapping.json` (category metadata) and compare the request with their ADR summaries (each ADR's `Summary:` line; `adr-index.mjs list --category <key>` prints a category's ADRs with Status and summary). Then search the request's terms (`adr-search.mjs --query`) so a renamed or miscategorized owner elsewhere is not missed. Widen to other categories — the whole index (`adr-index.mjs list`) if needed — while the owner is unclear or the change spans boundaries; an empty search does not prove the decision is new.
 2. Read every plausible ADR body. Identify a decision by the architectural question it answers and the requirement, system, data, security, or external boundary it owns — never by its current provider, product name, adopted alternative, or direction of change.
 3. If one existing ADR can be rewritten as a single current-state record, update it in place: keep its path and number, refresh its body and its `Summary:` line, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
 4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable. When unsure, update the existing ADR.
@@ -466,4 +466,4 @@ For the PR reviewer or the author before merge. Each item names, in quotes, the 
 - [ ] **One ADR = one decision** holds
 - [ ] **`.mapping.json`** has the category's metadata entry (feature, `dependsOn`); the new ADR itself needs no index record
 
-<!-- adr-writer:rules-version 0.20.0 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.20.1 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

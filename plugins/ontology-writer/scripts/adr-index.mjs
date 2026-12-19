@@ -16,7 +16,9 @@
 // `migrate` command moves those summaries into the bodies and drops the lists.
 //
 // Usage:
-//   bun adr-index.mjs list    [--adr-dir DIR] [--index FILE]   print the derived index as JSON
+//   bun adr-index.mjs list    [--adr-dir DIR] [--index FILE] [--category KEY ...]
+//     print the derived index as JSON; each --category keeps that key and the
+//     categories nested under it, so a lookup reads only candidate decisions.
 //   bun adr-index.mjs migrate [--adr-dir DIR] [--index FILE] [--check]
 //     move legacy adrs[] summaries into ADR bodies and remove the adrs[] lists;
 //     --check writes nothing and exits 1 when a migration is pending.
@@ -252,6 +254,18 @@ export function migrationPlan(mapping, { adrDir = "docs/adr", root = process.cwd
   return writes;
 }
 
+/**
+ * `index` restricted to the categories named by `keys` and those nested under
+ * them (`media` keeps `media` and `media/upload`). No keys keep the whole index.
+ */
+export function scopeIndex(index, keys = []) {
+  if (!keys.length || !index?.categories) return index;
+  const kept = Object.entries(index.categories).filter(([key]) =>
+    keys.some((k) => key === k || key.startsWith(`${k}/`)),
+  );
+  return { ...index, categories: Object.fromEntries(kept) };
+}
+
 function atomicWrite(file, content) {
   const temp = `${file}.adr-index-${process.pid}.tmp`;
   writeFileSync(temp, content);
@@ -263,19 +277,23 @@ function main(argv) {
   let adrDir = process.env.ALPS_ADR_DIR || "docs/adr";
   let indexFile = null;
   let check = false;
+  const categories = [];
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i];
-    if ((arg === "--adr-dir" || arg === "--index") && rest[i + 1]) {
+    if ((arg === "--adr-dir" || arg === "--index" || arg === "--category") && rest[i + 1]) {
       if (arg === "--adr-dir") adrDir = rest[++i];
-      else indexFile = rest[++i];
+      else if (arg === "--index") indexFile = rest[++i];
+      else categories.push(rest[++i].replace(/\/+$/, ""));
     } else if (arg === "--check") check = true;
     else return usage(`unknown argument: ${arg}`);
   }
   if (command !== "list" && command !== "migrate") return usage("command is list or migrate");
+  if (categories.length && command !== "list") return usage("--category applies to list");
   const mappingFile = path.resolve(indexFile ?? path.join(adrDir, ".mapping.json"));
   const mapping = existsSync(mappingFile) ? JSON.parse(readFileSync(mappingFile, "utf8")) : null;
   if (command === "list") {
-    process.stdout.write(`${JSON.stringify(withDiskAdrs(mapping, { adrDir }), null, 2)}\n`);
+    const index = scopeIndex(withDiskAdrs(mapping, { adrDir }), categories);
+    process.stdout.write(`${JSON.stringify(index, null, 2)}\n`);
     return 0;
   }
   if (!hasLegacyAdrs(mapping)) {
@@ -299,7 +317,9 @@ function main(argv) {
 
 function usage(message) {
   console.error(`Error: ${message}`);
-  console.error("Usage: bun adr-index.mjs list|migrate [--adr-dir DIR] [--index FILE] [--check]");
+  console.error(
+    "Usage: bun adr-index.mjs list [--category KEY ...] | migrate [--check] [--adr-dir DIR] [--index FILE]",
+  );
   return 2;
 }
 

@@ -91,7 +91,7 @@ flowchart TD
 
     Proposed -.->|"항목을 기록"| Mapping
     Accepted -.->|"status 갱신 (lockstep)"| Mapping
-    Hook -.->|"admitted 요청은 전체 인덱스 조회"| Mapping
+    Hook -.->|"admitted 요청은 관련 카테고리에서 소유자 조회"| Mapping
     Mapping -.->|"소유자 · dependsOn 판정"| Impl
     Hook -.->|"ADR-first로 유도"| Impl
 
@@ -503,18 +503,18 @@ flowchart LR
 
 ### 현재 효율적으로 구성된 부분
 
-| 장치                             | 효과                                                                                               |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| admission 이후 mapping on-demand | ADR과 무관한 요청이 전체 인덱스와 본문을 읽지 않는다.                                              |
-| atomic 기본 + 명시적 batch       | 승인 단위를 보존하면서 완성된 입력에서는 왕복을 줄인다.                                            |
-| Feature당 `1..N` contract owner  | 이전된 Feature의 계약을 ADR-only 흐름에서 보존하면서 독립 결정만 추가 ADR로 분리한다.              |
-| harness-first                    | 형식·경로·Status·mapping 오류를 모델 토큰으로 다시 판단하지 않는다.                                |
-| 작성 직후 중복 reviewer 제거     | `/adr-new`가 방금 사용한 R1-R20을 즉시 별도 agent가 반복하지 않는다.                               |
-| `standard` / `full` 리뷰 분리    | 보호 표면이 없는 국소 구현은 necessity 관점을 생략하되 공통 HTML Evidence Package는 유지한다.      |
-| 테스트 기준선 재사용             | 리팩터링이 실제로 적용되지 않으면 같은 targeted test를 반복하지 않는다.                            |
-| `--quick` sync                   | 작은 변경에서 전체 ADR 본문과 코드의 deep comparison을 피한다.                                     |
-| caller 자동 remediation          | 명확한 코드·테스트 결함마다 사용자 응답을 기다리지 않고 수정·재검증한다.                           |
-| model-selected orchestration     | 필수 관점과 증거는 유지하면서 subagent 수·종류·병렬 여부는 현재 capability와 위험에 맞게 선택한다. |
+| 장치                            | 효과                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| admission 이후 범위 조회        | ADR과 무관한 요청은 색인과 본문을 읽지 않고, admitted 요청도 관련 카테고리에서 시작해 소유자가 불분명할 때만 넓힌다. |
+| atomic 기본 + 명시적 batch      | 승인 단위를 보존하면서 완성된 입력에서는 왕복을 줄인다.                                                              |
+| Feature당 `1..N` contract owner | 이전된 Feature의 계약을 ADR-only 흐름에서 보존하면서 독립 결정만 추가 ADR로 분리한다.                                |
+| harness-first                   | 형식·경로·Status·mapping 오류를 모델 토큰으로 다시 판단하지 않는다.                                                  |
+| 작성 직후 중복 reviewer 제거    | `/adr-new`가 방금 사용한 R1-R20을 즉시 별도 agent가 반복하지 않는다.                                                 |
+| `standard` / `full` 리뷰 분리   | 보호 표면이 없는 국소 구현은 necessity 관점을 생략하되 공통 HTML Evidence Package는 유지한다.                        |
+| 테스트 기준선 재사용            | 리팩터링이 실제로 적용되지 않으면 같은 targeted test를 반복하지 않는다.                                              |
+| `--quick` sync                  | 작은 변경에서 전체 ADR 본문과 코드의 deep comparison을 피한다.                                                       |
+| caller 자동 remediation         | 명확한 코드·테스트 결함마다 사용자 응답을 기다리지 않고 수정·재검증한다.                                             |
+| model-selected orchestration    | 필수 관점과 증거는 유지하면서 subagent 수·종류·병렬 여부는 현재 capability와 위험에 맞게 선택한다.                   |
 
 ### 확인된 개선 기회
 
