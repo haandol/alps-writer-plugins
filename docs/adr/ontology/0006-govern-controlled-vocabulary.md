@@ -69,5 +69,3 @@ Accepted (2026-12-09)
 ## Related
 
 - [업무 온톨로지 레벨](./0001-introduce-business-ontology-level.md)
-- [문서에서 모델 후보 구축](./0004-build-ontology-from-documents.md)
-- [읽기 전용 탐색 화면](./0005-render-read-only-ontology-views.md)

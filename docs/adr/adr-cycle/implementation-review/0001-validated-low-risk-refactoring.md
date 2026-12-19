@@ -404,7 +404,7 @@ flowchart LR
 
 #### Relied-on boundary
 
-- 이 결정은 보고서(reporting 컨텍스트)의 공통 작성 기능에 기댄다. 그 기능은 사람용 리포트를 개요에서 도메인별 상세와 근거로 내려가는 독립 HTML로 만들고, 사용자가 명시적으로 제외하지 않는 한 이해도 퀴즈를 넣어 검증한 뒤 기본 브라우저에서 한 번 연다. 다른 형식이나 열기 금지 요청은 그 기능의 규칙대로 따르고, 열지 못하면 HTML의 절대 경로와 실패 원인을 알린다. 이 결정은 그 결과물을 Evidence Package의 사람용 표현으로 쓰고, 생성이나 검증에 실패한 HTML은 완료로 보고하지 않으며, 열기에 실패해도 리뷰 verdict를 유지한다.
+- 이 결정은 보고서(reporting 컨텍스트)의 공통 작성 기능에 기댄다. 그 기능은 사람용 리포트를 검증한 독립 HTML로 만들어 자기 전달 규칙대로 전달하고, 만들거나 검증하거나 열지 못하면 그 사실과 HTML의 절대 경로를 알린다. 이 결정은 그 결과물을 Evidence Package의 사람용 표현으로 쓰고, 생성이나 검증에 실패한 HTML은 완료로 보고하지 않으며, 열기에 실패해도 리뷰 verdict를 유지한다.
 
 ### Alternatives
 
@@ -595,4 +595,3 @@ flowchart LR
 ## Related
 
 - [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](./0002-verify-changed-rows-against-observable-evidence.md) — 요청이 없을 때의 기본 완료 판정이다.
-- [공통 리포트의 도메인 탐색](../../reporting/domain-navigation/0001-domain-first-report-navigation.md) — 최종 사람용 표현에 적용한다.

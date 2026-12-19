@@ -190,4 +190,4 @@ sequenceDiagram
 
 ## Related
 
-- [도메인별 보고서 제공](../../reporting/domain-navigation/0001-domain-first-report-navigation.md) — 결과 의미와 원본 근거를 보존하며 공통 보고서 구조를 적용한다.
+같은 컨텍스트에 관련 ADR이 없다.

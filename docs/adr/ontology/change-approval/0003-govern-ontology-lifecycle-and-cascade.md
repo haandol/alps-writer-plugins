@@ -158,7 +158,7 @@ sequenceDiagram
 
 #### Relied-on boundary
 
-- 이 결정은 ADR Writer(adr-authoring 컨텍스트)의 ADR 색인에 기댄다. 색인은 category마다 ADR의 경로와 Status를 기록하고, 은퇴하지 않은 ADR 중 `Backlog`는 사용자가 미뤄 둔 결정이다. 실현 단계 기록은 이 컨텍스트가 같은 색인에 쓴다. ADR 작성 규칙은 `Accepted` ADR의 결정이나 계약을 edit-in-place로 바꾸면 본문과 색인 요약을 현재 상태로 갱신하고 Status를 `Proposed`로 되돌린다. 이 결정은 그 경로로 영향 ADR을 갱신하고, 색인에서 실현 기능의 ADR Status를 읽어 정렬 검토의 구현 완료를 판정한다.
+- 이 결정은 같은 컨텍스트의 업무 온톨로지 레벨 결정이 번역한 ADR 색인(category별 ADR 경로·Status, `Backlog`의 뜻과 실현 단계 기록)에 기댄다. ADR 작성(adr-authoring 컨텍스트)의 규칙은 `Accepted` ADR의 결정이나 계약을 edit-in-place로 바꾸면 본문과 색인 요약을 현재 상태로 갱신하고 Status를 `Proposed`로 되돌린다. 이 결정은 그 경로로 영향 ADR을 갱신하고, 색인에서 실현 기능의 ADR Status를 읽어 정렬 검토의 구현 완료를 판정한다.
 - 이 결정은 ADR 작성(adr-authoring 컨텍스트)의 admission gate와 decision identity check에 기댄다. 지속적인 결정과 계약만 ADR 대상이고, 새 ADR 전에 기존 결정 소유자를 찾는다. 이 결정은 실현 기능이 없는 단계의 후보를 그 판정을 거친 기존 ADR 갱신이나 새 ADR로 제시하고, 판정을 통과하지 못하면 후보가 없는 이유를 보인다.
 - 이 결정은 ADR 작성(adr-authoring 컨텍스트)의 ADR revision semantic diff와 용어집 규칙에 기댄다. semantic diff는 ADR revision의 의미 변화를 승인 전에 보이고 확정할 수 없는 축은 변경 없음으로 표시하지 않는다. 어디서나 같은 뜻인 용어는 ADR 루트의 용어집에 있고, 상위 레벨이 정의를 소유하게 된 항목은 그 레벨의 승인 경로에서 정리한다. 이 결정은 갱신하는 영향 ADR마다 그 semantic diff를 승인 요약에 넣는다.
 - 이 결정은 개발 흐름(delivery 컨텍스트)의 구현 경로에 기댄다. 승인은 정확한 ADR revision에 귀속되어 같은 revision의 구현은 다시 묻지 않고, `/adr-impl`은 선행 category가 완료된 뒤에만 구현을 완료하며 완료 확인을 통과한 `Proposed` ADR만 `Accepted`로 올린다. 이 결정은 승인 요약의 revision을 그 구현에 넘기고, 영향 ADR이 모두 `Accepted`가 된 뒤에만 정렬 검토를 시작하며, ADR Writer가 없으면 R52대로 아무것도 바꾸지 않는다.
@@ -226,8 +226,3 @@ sequenceDiagram
 - [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](../0001-introduce-business-ontology-level.md)
 - [에이전트의 업무 맥락 조회와 세션 지침](../context-retrieval/0002-retrieve-business-context-for-agents.md)
 - [문서 묶음에서 모델 후보 구축](../0004-build-ontology-from-documents.md)
-- [ADR 상호작용은 Decision Digest와 semantic diff를 우선 표시](../../adr-authoring/decision-presentation/0001-present-decision-digest-and-semantic-diff.md)
-- [안전하고 비례적인 개발 워크플로우](../../delivery/development-flow/0001-safe-proportional-development-gates.md)
-- [하나의 결정은 하나의 현재 상태 ADR로 유지](../../adr-authoring/current-state/0001-record-only-the-final-decision-state.md)
-- [PRD 기능 계약의 소유권을 ADR로 이전](../../alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md)
-- [기존 프로젝트의 기능과 계약을 ADR에 정리](../../adr-authoring/project-import/0001-import-existing-project-decisions.md)

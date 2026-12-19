@@ -122,7 +122,7 @@ Accepted (2026-11-10)
 
 #### Relied-on boundary
 
-- 이 결정은 ADR Writer(adr-authoring 컨텍스트)의 ADR 색인에 기댄다. 색인은 category마다 ADR의 경로와 Status를 기록하고, 은퇴하지 않은 ADR 중 `Backlog`는 사용자가 미뤄 둔 결정이다. 실현 단계 기록은 이 컨텍스트가 같은 색인에 쓴다. 이 결정은 화면을 만들 때 그 경로와 Status로 실현 현황을 계산하고, 색인에 연결이 없는 시스템 단계는 미실현으로 표시한다.
+- 이 결정은 같은 컨텍스트의 업무 온톨로지 레벨 결정이 번역한 ADR 색인(category별 ADR 경로·Status, `Backlog`의 뜻과 실현 단계 기록)에 기댄다. 이 결정은 화면을 만들 때 그 경로와 Status로 실현 현황을 계산하고, 색인에 연결이 없는 시스템 단계는 미실현으로 표시한다.
 - 이 결정은 보고서(reporting 컨텍스트)의 리포트 전달 규칙에 기댄다. 그 규칙은 검증한 독립 HTML을 운영체제의 기본 브라우저에서 한 번 열고, 열기 금지나 특정 브라우저 요청을 따르며, 열 수 없으면 파일을 보존하고 절대 경로와 실제 실패 원인을 알린다. 화면은 리포트가 아니므로 이 결정은 리포트 작성 계약을 적용하지 않고 이 전달 규칙만 따른다.
 
 ### Alternatives
@@ -166,4 +166,3 @@ Accepted (2026-11-10)
 - [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](./0001-introduce-business-ontology-level.md)
 - [에이전트의 업무 맥락 조회와 세션 지침](./context-retrieval/0002-retrieve-business-context-for-agents.md)
 - [온톨로지 변경의 승인과 하위 전파](./change-approval/0003-govern-ontology-lifecycle-and-cascade.md)
-- [도메인 우선 리포트 탐색](../reporting/domain-navigation/0001-domain-first-report-navigation.md)

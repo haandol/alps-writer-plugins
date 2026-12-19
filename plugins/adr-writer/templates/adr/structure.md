@@ -229,4 +229,4 @@ A category folder may hold data documents (`authoring-rules.md` "Data documents"
 
 Each run, locate the code an ADR governs by searching the repository for the domain terms in its title, Decision and diagrams (the category key often matches a directory), and confirm the scope against the Decision before verifying. Reuse it only within that command; never persist it in the mapping, so a code-structure change never drags the mapping or the ADR.
 
-<!-- adr-writer:rules-version 0.19.8 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.19.9 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

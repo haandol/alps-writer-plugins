@@ -258,5 +258,4 @@ requirements` 표시를 유지한다.
 - [ALPS 작성 승인 방식](../authoring-interaction/0001-support-atomic-and-batch-approval.md)
 - [문서별 요청의 명시적 대상](../document-selection/0001-require-explicit-document-target.md)
 - [PRD 기능 계약의 소유권을 ADR로 이전](../spec-handoff/0001-admission-aware-feature-handoff.md)
-- [공개 플러그인 진입점 제한](../../delivery/plugin-surface/0001-limit-public-plugin-entrypoints.md)
 - [Full ALPS를 Section 번호 순서대로 작성](../full-format/0001-author-full-alps-sections-in-order.md)

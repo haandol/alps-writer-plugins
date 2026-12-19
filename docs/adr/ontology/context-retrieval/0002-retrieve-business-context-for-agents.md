@@ -137,7 +137,7 @@ sequenceDiagram
 
 #### Relied-on boundary
 
-- 이 결정은 ADR Writer(adr-authoring 컨텍스트)의 ADR 색인에 기댄다. 색인은 category마다 ADR의 경로와 Status를 기록하고, 은퇴하지 않은 ADR 중 `Backlog`는 사용자가 미뤄 둔 결정이다. 실현 단계 기록은 이 컨텍스트가 같은 색인에 쓴다. 이 결정은 기능 입력을 색인의 category 키로 받고, 결과의 실현 ADR 경로와 Status를 조회할 때마다 색인에서 읽으며, 색인에 없는 category는 대상 없음으로 보고한다(R27).
+- 이 결정은 같은 컨텍스트의 업무 온톨로지 레벨 결정이 번역한 ADR 색인(category별 ADR 경로·Status, `Backlog`의 뜻과 실현 단계 기록)에 기댄다. 이 결정은 기능 입력을 색인의 category 키로 받고, 결과의 실현 ADR 경로와 Status를 조회할 때마다 색인에서 읽으며, 색인에 없는 category는 대상 없음으로 보고한다(R27).
 - 이 결정은 개발 흐름(delivery 컨텍스트)의 세션 지침 계약에 기댄다. 세션 시작 지침은 짧은 지시만 담고 ADR 색인의 내용을 렌더하지 않는다. 이 결정은 지침에 모델과 색인의 내용을 넣지 않는다(R22).
 
 ### Alternatives
@@ -200,5 +200,3 @@ sequenceDiagram
 
 - [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](../0001-introduce-business-ontology-level.md)
 - [온톨로지 변경의 승인과 하위 전파](../change-approval/0003-govern-ontology-lifecycle-and-cascade.md)
-- [안전하고 비례적인 개발 워크플로우](../../delivery/development-flow/0001-safe-proportional-development-gates.md)
-- [PRD 기능 계약의 소유권을 ADR로 이전](../../alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md)

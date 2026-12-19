@@ -67,8 +67,8 @@ Establish these from the request, supplied sources and existing context, asking 
    - **Observable evidence per contract row** (`authoring-rules.md` "Reviewable contract rows and observable evidence").
    - **Only assumptions that change the decision** (`authoring-rules.md` "Decision-changing assumptions"); [candidate verification](references/candidate-verification.md) settles them before approval.
 4. **Alternatives** (`authoring-rules.md` "Alternatives"): the realistic options that actually existed.
-5. **Prerequisites**: categories that must be implemented first, as category keys or "none". A decision this one only cites is a Related link, not a prerequisite, and a cross-context prerequisite gets a Relied-on boundary row.
-6. **Bounded context**: from the feature-boundary model, reusing confirmed grouping; ask only when business ownership is materially unclear. `subdomainType` (core/supporting/generic) is optional.
+5. **Prerequisites**: categories that must be implemented first, as category keys or "none". A same-context decision this one only cites is a Related link, not a prerequisite. Another context is never linked: a cross-context prerequisite gets a Relied-on boundary row naming its published element, and a cross-context citation is dropped. Saving this ADR edits no ADR body it does not own (`authoring-rules.md` "No single point of change").
+6. **Bounded context**: from the feature-boundary model, reusing confirmed grouping; ask only when business ownership is materially unclear. When every cross-context dependency points at one other context, propose that context instead. `subdomainType` (core/supporting/generic) is optional.
 
 If the user doesn't know, don't guess. A requirement value or rule, an acceptance criterion or a contract-affecting assumption stays visibly unresolved in the draft and blocks approval of the contract that depends on it; never save it blank to fill in during `/adr-impl`. Only a row pending on an upper-level business change may remain in an approved revision. Other missing information may stay out if the user agrees.
 

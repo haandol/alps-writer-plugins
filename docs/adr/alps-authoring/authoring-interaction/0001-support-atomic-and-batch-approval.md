@@ -171,9 +171,7 @@ Feature를 독립된 digest로 표시하고 사용자가 전체 승인 또는 �
   - 관찰 기준: 제안값이 질문을 막지 않고 사용자의 후속 설명으로 변경될 수 있다.
 - Full의 스킬, 9개 Section 가이드, overview와 Full Section 템플릿 작성 규칙은 Lite 도입
   직전의 대화형 작성 동작을 유지한다. Lite 출처에서 파생하는 Full 작성과, 출처 없이 새 Full을
-  시작할 때의 Lite 출처 안내는
-  [Full 기술 요구사항을 Lite 비즈니스 요구사항에서 파생](../requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md)이
-  정한다.
+  시작할 때의 Lite 출처 안내는 이 결정이 정하지 않는다.
   - 관찰 기준: Lite의 작성 방식에 맞추기 위해 Full의 질문 우선순위, 예시, wizard 또는 승인
     흐름을 변경하지 않는다.
 - Lite 승인 digest와 저장 문서는 추론 여부를 나타내는 별도 출처 레이블을 사용하지 않는다.
@@ -297,4 +295,4 @@ Feature를 독립된 digest로 표시하고 사용자가 전체 승인 또는 �
 
 ## Related
 
-- [Full 기술 요구사항을 Lite 비즈니스 요구사항에서 파생](../requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md)
+같은 컨텍스트에 관련 ADR이 없다.

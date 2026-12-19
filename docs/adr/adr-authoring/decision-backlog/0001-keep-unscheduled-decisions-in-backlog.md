@@ -178,6 +178,4 @@ stateDiagram-v2
 
 ## Related
 
-- [ADR 0001: 안전하고 비례적인 개발 워크플로우](../../delivery/development-flow/0001-safe-proportional-development-gates.md)
-- [ADR 0001: ADR 본문에는 최종 결정 상태만 기록](../../adr-authoring/current-state/0001-record-only-the-final-decision-state.md)
-- [ADR 0003: 온톨로지 변경을 승인 후 ADR과 코드로 전파하고 정렬 검토로 현행 여부를 판정](../../ontology/change-approval/0003-govern-ontology-lifecycle-and-cascade.md)
+- [ADR 0001: ADR 본문에는 최종 결정 상태만 기록](../current-state/0001-record-only-the-final-decision-state.md)

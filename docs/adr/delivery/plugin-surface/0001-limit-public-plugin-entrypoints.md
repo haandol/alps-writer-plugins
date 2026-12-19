@@ -64,5 +64,4 @@ Accepted (2026-12-01)
 
 ## Related
 
-- [명시적 문서 선택](../../alps-authoring/document-selection/0001-require-explicit-document-target.md)
-- [문서 승인 경계](../../alps-authoring/authoring-interaction/0001-support-atomic-and-batch-approval.md)
+같은 컨텍스트에 관련 ADR이 없다.

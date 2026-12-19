@@ -201,4 +201,4 @@ flowchart TD
 
 ## Related
 
-- [구현 리뷰의 검토 강도와 증거](../../adr-cycle/implementation-review/0001-validated-low-risk-refactoring.md) — 그 검토와 판정을 유지하고 사람용 보고서 구성에 공통 규칙을 적용한다.
+같은 컨텍스트에 관련 ADR이 없다. 다른 컨텍스트에서 기대는 요소는 Relied-on boundary에 있다.

@@ -49,8 +49,9 @@ rollup overrides:
   `decision-log.md` (steps 6–9).
 - The Requirement contract carries every still-applicable row under rule 4-a,
   grouped as the template groups them; omit empty groups.
-- Related lists currently valid ADRs and documents, including other
-  logical-decision ADRs in the same category.
+- Related lists currently valid ADRs and documents of the same context,
+  including other logical-decision ADRs in the same category; another
+  context's ADR is named only as a Relied-on element, never linked.
 
 **Rules**:
 

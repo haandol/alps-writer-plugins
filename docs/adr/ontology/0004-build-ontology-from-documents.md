@@ -163,10 +163,10 @@ sequenceDiagram
 
 #### Relied-on boundary
 
-- 이 결정은 ADR Writer(adr-authoring 컨텍스트)의 ADR 색인에 기댄다. 색인은 category마다 ADR의 경로와 Status를 기록하고, 은퇴하지 않은 ADR 중 `Backlog`는 사용자가 미뤄 둔 결정이다. 실현 단계 기록은 이 컨텍스트가 같은 색인에 쓴다. 이 결정은 색인의 category와 ADR 경로로 기능·단계 연결 후보와 대조할 ADR을 찾고, 색인이나 ADR이 없으면 연결 후보 없이 구축한다.
+- 이 결정은 같은 컨텍스트의 업무 온톨로지 레벨 결정이 번역한 ADR 색인(category별 ADR 경로·Status, `Backlog`의 뜻과 실현 단계 기록)에 기댄다. 이 결정은 색인의 category와 ADR 경로로 기능·단계 연결 후보와 대조할 ADR을 찾고, 색인이나 ADR이 없으면 연결 후보 없이 구축한다.
 - 이 결정은 ADR 작성(adr-authoring 컨텍스트)의 용어집 규칙에 기댄다. 어디서나 같은 뜻인 용어는 ADR 루트의 용어집에 용어와 뜻으로 있고, 상위 레벨이 정의를 소유하게 된 항목은 그 레벨의 승인 경로에서 정리한다. 용어집이 없으면 대조할 정의가 없는 것으로 보고 구축을 막지 않는다.
 - 이 결정은 개발 흐름(delivery 컨텍스트)의 ADR 문서 리뷰에 기댄다. 그 리뷰는 ADR을 고치지 않는 보고 전용이고, 수정은 ADR Writer의 작성 경로에서 승인된 것만 반영된다. 이 결정은 리뷰를 고른 사용자에게 결과를 먼저 보이고 승인된 수정만 반영한 문서로 구축하며, ADR Writer가 없어 리뷰할 수 없으면 ADR Writer를 설치하거나 현재 문서로 진행하는 선택을 안내한다.
-- 이 결정은 보고서(reporting 컨텍스트)의 공통 작성 기능에 기댄다. 그 기능은 리포트를 독립 HTML로 만들어 검증한 뒤 기본 브라우저에서 한 번 열고, 열지 못하면 절대 경로와 실패 원인을 알린다. 이 결정은 후보와 질문 리포트를 그 기능으로 제시하고, 리포트를 열지 못해도 같은 질문 식별자로 대화와 웹 질문 세션에서 답을 받는다.
+- 이 결정은 보고서(reporting 컨텍스트)의 공통 작성 기능에 기댄다. 그 기능은 검증한 리포트를 전달하고, 열지 못하면 절대 경로와 실패 원인을 알린다. 이 결정은 후보와 질문 리포트를 그 기능으로 제시하고, 리포트를 열지 못해도 같은 질문 식별자로 대화와 웹 질문 세션에서 답을 받는다.
 
 ### Alternatives
 
@@ -224,5 +224,3 @@ sequenceDiagram
 - [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](./0001-introduce-business-ontology-level.md)
 - [에이전트의 업무 맥락 조회와 세션 지침](./context-retrieval/0002-retrieve-business-context-for-agents.md)
 - [온톨로지 변경의 승인과 하위 전파](./change-approval/0003-govern-ontology-lifecycle-and-cascade.md)
-- [기존 프로젝트의 기능과 계약을 ADR에 정리](../adr-authoring/project-import/0001-import-existing-project-decisions.md)
-- [결정 요약과 의미 diff 제시](../adr-authoring/decision-presentation/0001-present-decision-digest-and-semantic-diff.md)

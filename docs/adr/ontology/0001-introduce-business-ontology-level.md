@@ -168,6 +168,10 @@ flowchart TB
 - R48. 상위 지식이 없는 기존 모델도 읽을 수 있지만 계층 구성의 부족을 명시하며, 자동으로 상위 사실을 채우거나 계층화 완료로 표시하지 않는다. 기존 파일은 조회로 바뀌지 않고, 부족한 BC를 확인할 수 있으며, 신규 모델·BC 저장 또는 명시적인 계층 구성 검증은 부족함을 오류로 판정한다.
 - R49. BC의 책임 정의·핵심 업무나 협업 의미가 바뀌면 영향을 받는 BC 내부 프로세스와 실현 기능을 기존 변경·승인·하위 전파 경로에서 확인한다. 상위 지식 변경이 단순한 화면 설명 변경으로 분류되지 않고 영향 프로세스·ADR 확인에 나타난다.
 
+#### Relied-on boundary
+
+- 이 컨텍스트는 ADR Writer(adr-authoring 컨텍스트)의 ADR 색인에 기댄다. 색인은 category마다 ADR의 경로와 Status를 기록하고, 은퇴하지 않은 ADR 중 `Backlog`는 사용자가 미뤄 둔 결정이다. 실현 단계 기록은 이 컨텍스트가 같은 색인에 쓴다(R36). 이 컨텍스트의 다른 결정은 색인을 이 번역으로 읽으며, ADR Writer의 색인 계약이 바뀌면 이 행만 갱신한다.
+
 ### Alternatives
 
 레벨의 위치:
@@ -229,13 +233,4 @@ flowchart TB
 
 ## Related
 
-- [업무 경계와 기능별 문서 구성](../document-authoring/domain-organization/0001-organize-features-by-bounded-context.md)
-- [지속적인 아키텍처 결정만 기록](../adr-authoring/decision-boundary/0001-admit-only-architectural-decisions.md)
-- [PRD 기능 계약의 소유권을 ADR로 이전](../alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md)
-- [ADR 상호작용은 Decision Digest와 semantic diff를 우선 표시](../adr-authoring/decision-presentation/0001-present-decision-digest-and-semantic-diff.md)
-- [기존 프로젝트의 기능과 계약을 ADR에 정리](../adr-authoring/project-import/0001-import-existing-project-decisions.md)
-- [에이전트의 업무 맥락 조회와 세션 지침](./context-retrieval/0002-retrieve-business-context-for-agents.md)
-- [온톨로지 변경의 승인과 하위 전파](./change-approval/0003-govern-ontology-lifecycle-and-cascade.md)
-- [문서 묶음에서 모델 후보 구축](./0004-build-ontology-from-documents.md)
-- [읽기 전용 탐색 화면](./0005-render-read-only-ontology-views.md)
-- [통제 어휘와 용어 사전](./0006-govern-controlled-vocabulary.md)
+같은 컨텍스트에 관련 ADR이 없다. 다른 컨텍스트에서 기대는 요소는 Relied-on boundary에 있다.

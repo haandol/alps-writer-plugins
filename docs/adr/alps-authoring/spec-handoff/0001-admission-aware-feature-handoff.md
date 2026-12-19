@@ -203,5 +203,4 @@ flowchart LR
 
 ## Related
 
-- [ADR admission gate](../../adr-authoring/decision-boundary/0001-admit-only-architectural-decisions.md)
-- [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](../../ontology/0001-introduce-business-ontology-level.md)
+같은 컨텍스트에 관련 ADR이 없다. 다른 컨텍스트에서 기대는 요소는 Relied-on boundary에 있다.

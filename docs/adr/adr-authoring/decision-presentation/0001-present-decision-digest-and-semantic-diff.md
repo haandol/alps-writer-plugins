@@ -174,4 +174,3 @@ ADR 작성, 수정, 문서 리뷰와 동기화의 기본 사용자 화면은 **D
 ## Related
 
 - [현재 상태 ADR 작성](../current-state/0001-record-only-the-final-decision-state.md)
-- [업무 온톨로지를 ADR 위의 RDFS-lite 레벨로 도입](../../ontology/0001-introduce-business-ontology-level.md)

@@ -24,7 +24,7 @@ ALPS와 ADR 플러그인은 요구사항을 AI로 코드에 옮기고 그 과정
 
 ## Decision
 
-개발 흐름은 **필수 안전 경계**와 **선택적 이해 지원**을 분리한다. 필수 안전 경계는 잘못된 결과를 완료 상태로 만들지 않는 데 필요한 규칙만 둔다. ADR-first 계약, 선행 결정의 유효성, 구현 전 한 번의 계약 승인, 그리고 [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](../../adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md)다. 인지비용 안내, 구현 계획과 작업 순서는 읽기 보조이며 저장, 승인, 구현이나 Status 전이를 막지 않는다.
+개발 흐름은 **필수 안전 경계**와 **선택적 이해 지원**을 분리한다. 필수 안전 경계는 잘못된 결과를 완료 상태로 만들지 않는 데 필요한 규칙만 둔다. ADR-first 계약, 선행 결정의 유효성, 구현 전 한 번의 계약 승인, 그리고 구현 리뷰(adr-cycle 컨텍스트)의 완료 확인 판정다. 인지비용 안내, 구현 계획과 작업 순서는 읽기 보조이며 저장, 승인, 구현이나 Status 전이를 막지 않는다.
 
 ```mermaid
 flowchart LR
@@ -156,7 +156,7 @@ flowchart LR
 
 #### Relied-on boundary
 
-- 이 결정은 구현 리뷰(adr-cycle 컨텍스트)의 완료 확인 판정에 기댄다. 그 판정은 이번 변경이 구현한 계약 행마다 관찰 기준을 단언하는 테스트와 최종 트리의 전체 테스트가 모두 통과할 때만 완료이고, 그때만 `Proposed` 대상이 `Accepted`가 된다. 확인할 행이 없는 변경과 계약이 바뀌지 않은 `Accepted` ADR의 보강 작업은 전체 테스트 통과로 끝나고 Status가 그대로다. 판정이 완료가 아니면 이 결정은 그 구현을 완료 상태로 보고하지 않고, 판정과 별도로 계약·안전에 영향을 주는 미검증 전제를 완료의 장애로 남긴다.
+- 이 결정은 구현 리뷰(adr-cycle 컨텍스트)의 완료 확인 판정에 기댄다. 그 판정은 변경마다 완료 또는 미완료를 돌려주고, 완료일 때만 `Proposed` 대상이 `Accepted`가 된다. 판정이 완료가 아니면 이 결정은 그 구현을 완료 상태로 보고하지 않고, 판정과 별도로 계약·안전에 영향을 주는 미검증 전제를 완료의 장애로 남긴다.
 
 ### Alternatives
 
@@ -219,7 +219,4 @@ flowchart LR
 
 ## Related
 
-- [요청형 심층 구현 리뷰](../../adr-cycle/implementation-review/0001-validated-low-risk-refactoring.md)
-- [변경한 계약 행을 관찰 기준으로 확인하는 완료 루프](../../adr-cycle/implementation-review/0002-verify-changed-rows-against-observable-evidence.md)
-- [PRD 기능을 ADR 결정으로 전달](../../alps-authoring/spec-handoff/0001-admission-aware-feature-handoff.md)
 - [저장소 보호](../repository-protection/0001-protect-main-with-pr-and-ci.md)
