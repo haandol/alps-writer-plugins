@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "ADR Registry / Index",
-  "description": "The ADR registry for docs/adr/, organized by DDD bounded context (top-level category key) and feature/vertical-slice (optional second segment). This file is the single ADR index — each ADR is listed once with its path, Status, and a one-line Key Decision summary, so the README keeps NO separate ADR list. It carries an optional advisory subdomainType (core/supporting/generic) per context. The link between an ADR and the code that implements it is not stored here — agents locate the relevant code by reading the ADR and searching the repo. adr-writer is standalone: this file records no ALPS/PRD reference. A feature name may originate from an ALPS Section 7 feature when it was imported once via feature-to-adr, but the mapping treats it as a plain name and does not point back at the PRD. Note: draft-07 cannot express the cross-entry invariants (unique adr path across the whole file, dependsOn references an existing key, no self-edge, acyclic, mapping status mirrors the ADR body) — those are enforced by scripts/adr-lint-lib.mjs / adr-structure-lint.mjs (R8/R16) and adr-sync step 6, not this schema.",
+  "title": "ADR category metadata",
+  "description": "Category metadata for docs/adr/, organized by DDD bounded context (top-level category key) and feature/vertical-slice (optional second segment). ADRs are not listed here: every NNNN-*.md file in a category folder is a registered ADR of that category, with its Status in the body's ## Status line and its one-line summary in the body's Summary: line (scripts/adr-index.mjs derives the index from disk). It carries an optional advisory subdomainType (core/supporting/generic) per context. The link between an ADR and the code that implements it is not stored here — agents locate the relevant code by reading the ADR and searching the repo. adr-writer is standalone: this file records no ALPS/PRD reference. A feature name may originate from an ALPS Section 7 feature when it was imported once via feature-to-adr, but the mapping treats it as a plain name and does not point back at the PRD. Note: draft-07 cannot express the cross-entry invariants (dependsOn references an existing key, no self-edge, acyclic) — those are enforced by scripts/adr-lint-lib.mjs / adr-structure-lint.mjs (R16) and adr-sync step 6, not this schema.",
   "type": "object",
   "required": ["categories"],
   "additionalProperties": false,
@@ -18,7 +18,6 @@
       },
       "additionalProperties": {
         "type": "object",
-        "required": ["adrs"],
         "additionalProperties": false,
         "properties": {
           "feature": {
@@ -34,7 +33,7 @@
           },
           "adrs": {
             "type": "array",
-            "description": "The ADRs recorded under this category. Each item indexes one ADR by path + its current Status + a one-line Key Decision summary — this array IS the ADR index (the README carries no separate ADR list). Each path appears exactly once across the whole file. MAY be empty ([]) for a context-level grouping entry that holds no context-direct (cross-cutting) ADR — its feature sub-folder entries carry the actual ADRs (e.g. an 'identity' entry with adrs:[] alongside 'identity/login' and 'identity/signup'). Feature/flat entries normally have at least one item. adr-structure-lint additionally requires every on-disk NNNN-*.md to appear here exactly once, every path here to resolve on disk, and every item's status to mirror the ADR body's ## Status line.",
+            "description": "Legacy. An index written before ADRs registered by their files listed each ADR here as {path, status, summary}. Tools still read it, but a record registers nothing and decides no Status; only a summary the ADR body lacks falls back to it. adr-structure-lint warns (map-legacy-adrs); 'bun scripts/adr-index.mjs migrate' moves the summaries into the ADR bodies and removes these lists.",
             "items": {
               "type": "object",
               "required": ["path", "status"],
@@ -44,34 +43,39 @@
                   "type": "string",
                   "maxLength": 320,
                   "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\r\\n\\u0000-\\u001F\\u007F-\\u009F]+$",
-                  "description": "Path to the ADR markdown file, relative to the repo root (e.g. docs/adr/identity/login/0001-password-policy.md)."
+                  "description": "Legacy: path to the ADR markdown file, relative to the repo root."
                 },
                 "status": {
                   "type": "string",
                   "maxLength": 100,
                   "pattern": "^[^\\r\\n\\u0000-\\u001F\\u007F-\\u009F]+$",
-                  "description": "The ADR's current Status, mirroring the ADR body's ## Status line: 'Backlog' | 'Proposed' | 'Accepted (YYYY-MM-DD)' | 'Deprecated (YYYY-MM-DD)' | 'Superseded by [ADR ...](...)'. This is the single index of status — adr-impl/adr-sync update it in lockstep with the body, and adr-structure-lint verifies the two agree."
+                  "description": "Legacy: the Status the record was written with. Ignored — the ADR body's ## Status line is the only Status."
                 },
                 "summary": {
                   "type": "string",
                   "maxLength": 240,
                   "pattern": "^[^\\r\\n\\u0000-\\u001F\\u007F-\\u009F]*$",
-                  "description": "One-line Key Decision summary — the lookup entry point for admitted work and /adr-sync --quick. Recommended for every ADR; omitting it is advisory (adr-structure-lint warns)."
+                  "description": "Legacy: a one-line decision summary, used only when the ADR body has no Summary: line."
                 }
               }
             },
-            "uniqueItems": true
+            "uniqueItems": true,
+            "deprecated": true
           },
           "dependsOn": {
             "type": "array",
             "description": "Category ids this category depends on (prerequisites). Recorded by adr-new when the author names a prerequisite ADR, or backfilled once by feature-to-adr from an ALPS Section 5.3 dependency graph (edge 'this --depends on--> X' becomes X in this list). Read by adr-impl to implement prerequisite ADRs first, and validated by adr-sync. Uses the same key namespace as 'categories' (single-segment or two-segment context/feature keys). Edges MAY cross bounded-context boundaries (e.g. an ordering/checkout feature depending on an identity/login feature is a normal DDD context relationship). Must reference existing category keys; keep acyclic (no self-edge).",
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "uniqueItems": true
           },
           "tableDocs": {
             "type": "array",
             "description": "Paths to schema/table documents (e.g., docs/tables/*.md, prisma/schema.prisma) that must stay bidirectionally linked with ADRs in this category. Used by the authoring-rules DB schema co-change rule and by adr-sync auxiliary doc check.",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           },
           "realizes": {
             "type": "array",

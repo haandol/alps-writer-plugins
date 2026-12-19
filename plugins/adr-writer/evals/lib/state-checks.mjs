@@ -4,6 +4,7 @@
 // check reads parsed values (JSON, the ADR Status section, event records);
 // none matches the reply's wording.
 import { bodyStatus } from "../../scripts/adr-lint-lib.mjs";
+import { withFileAdrs } from "../../scripts/adr-index.mjs";
 
 export const MAPPING = "docs/adr/.mapping.json";
 const MUTATING_TOOLS = ["write_file", "delete_file", "move_file", "demote_adr_status"];
@@ -31,10 +32,15 @@ export function completedCall(events = [], tool, matches = () => true) {
   );
 }
 
-/** The parsed ADR index in a captured file set, or null when absent or invalid. */
+/**
+ * The ADR index in a captured file set — category metadata with each category's
+ * ADRs read from its files — or null when the index file is absent or invalid.
+ */
 export function mappingOf(files = {}) {
   try {
-    return typeof files[MAPPING] === "string" ? JSON.parse(files[MAPPING]) : null;
+    return typeof files[MAPPING] === "string"
+      ? withFileAdrs(JSON.parse(files[MAPPING]), files)
+      : null;
   } catch {
     return null;
   }

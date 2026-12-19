@@ -77,15 +77,11 @@ test("the normal view front door rejects an ADR symlink escape before validation
       "outside.md",
       "# SECRET_OUTSIDE_DOCUMENT\n\n## Status\n\nAccepted (2026-10-01)\n\nm:studio.secret\n",
     );
+    // The link registers as an ADR of the feature, but its text is never read.
     symlinkSync(path.join(dir, "outside.md"), path.join(dir, escaped));
-    mapping.categories.rendering.adrs.push({
-      path: escaped,
-      status: "Accepted (2026-10-01)",
-      summary: "An unsafe document record",
-    });
     write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
     const { html, data } = runView(dir);
-    assert.equal(data.adrs[escaped].body, null);
+    assert.equal(data.adrs[escaped]?.body ?? null, null);
     assert.equal(data.businessSteps["studio.request"].state, "unknown");
     assert.equal(html.includes("SECRET_OUTSIDE_DOCUMENT"), false);
     assert.equal(html.includes("m:studio.secret"), false);

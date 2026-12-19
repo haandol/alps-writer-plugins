@@ -2,6 +2,8 @@
 
 Date: 2026-08-15
 
+Summary: MVP NFR은 상위 세 개 focus set을 강조하되 보안·규제·계약과 명시적 Must-Have 조건은 개수와 무관하게 보존한다
+
 ## Status
 
 Accepted (2026-08-15)

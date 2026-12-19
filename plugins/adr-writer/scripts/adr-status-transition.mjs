@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   bodyStatus,
   classifyStatus,
+  isAdrFile,
   parseHeadings,
   prerequisiteGate,
   prerequisiteGateLines,
@@ -13,8 +14,7 @@ import {
   statusKind,
   statusTransitionError,
 } from "./adr-lint-lib.mjs";
-
-const UNSAFE_SUMMARY_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+import { setBodySummary, validSummary, withDiskAdrs } from "./adr-index.mjs";
 
 function usage(message) {
   if (message) console.error(`Error: ${message}`);
@@ -104,22 +104,27 @@ function findStatusLine(source, adrPath) {
 }
 
 function validateSummary(summary) {
-  if (summary.length > 240 || UNSAFE_SUMMARY_RE.test(summary)) {
-    usage("--summary must be one line and at most 240 characters");
-  }
+  if (!validSummary(summary)) usage("--summary must be one line and at most 240 characters");
 }
 
-function findMappingRecord(mapping, adrPath) {
-  const hits = [];
-  for (const [category, entry] of Object.entries(mapping.categories || {})) {
-    for (const record of entry.adrs || []) {
-      if (record.path === adrPath) hits.push({ category, record });
-    }
-  }
-  if (hits.length !== 1) {
-    throw new Error(`${adrPath}: expected exactly one .mapping.json record, found ${hits.length}`);
-  }
-  return hits[0];
+/**
+ * The category an ADR file belongs to: its folder under the ADR directory. An ADR
+ * registers by existing there, so no index record is looked up.
+ */
+function categoryOf(adrDir, adrFile, adrPath) {
+  const folder = path.relative(adrDir, path.dirname(adrFile));
+  if (!folder || folder.startsWith("..") || path.isAbsolute(folder))
+    throw new Error(
+      `${adrPath}: not an ADR of a category folder under ${path.relative(process.cwd(), adrDir) || "."}`,
+    );
+  return folder.split(path.sep).join("/");
+}
+
+/** The records a legacy index still lists for `adrPath` (empty once migrated). */
+function legacyRecords(mapping, adrPath) {
+  return Object.values(mapping.categories || {}).flatMap((entry) =>
+    (Array.isArray(entry?.adrs) ? entry.adrs : []).filter((record) => record?.path === adrPath),
+  );
 }
 
 function writeBothOrRollback(files) {
@@ -282,19 +287,17 @@ function main() {
   const adrFile = path.join(root, ...adrPath.split("/"));
   const mappingFile = path.resolve(root, indexFile);
   if (!existsSync(adrFile)) throw new Error(`ADR file does not exist: ${adrPath}`);
+  if (!isAdrFile(path.basename(adrFile)))
+    throw new Error(`${adrPath}: not an ADR file (NNNN-kebab-title.md)`);
   if (!existsSync(mappingFile)) throw new Error(`mapping file does not exist: ${mappingFile}`);
 
   const adrSource = readFileSync(adrFile, "utf8");
   const statusLine = findStatusLine(adrSource, adrPath);
   const mappingSource = readFileSync(mappingFile, "utf8");
   const mapping = JSON.parse(mappingSource);
-  const { category, record } = findMappingRecord(mapping, adrPath);
+  const adrDir = path.dirname(mappingFile);
+  const category = categoryOf(adrDir, adrFile, adrPath);
 
-  if (statusLine.value !== record.status) {
-    throw new Error(
-      `${adrPath}: refusing transition because body status "${statusLine.value}" and mapping status "${record.status}" differ`,
-    );
-  }
   const transitionError = statusTransitionError(statusLine.value, status);
   if (transitionError)
     throw new Error(`${adrPath}: refusing transition: ${transitionError}. Nothing was written.`);
@@ -303,23 +306,31 @@ function main() {
     if (refusal) throw new Error(refusal);
   }
   if (statusKind(status) === "Accepted" && statusKind(statusLine.value) !== "Accepted") {
-    const refusal = prerequisiteRefusal(root, mapping, category, adrPath);
+    const index = withDiskAdrs(mapping, { adrDir, root });
+    const refusal = prerequisiteRefusal(root, index, category, adrPath);
     if (refusal) throw new Error(refusal);
   }
 
   // Only the Status line changes: every other line keeps its own terminator, so a
   // file with mixed line endings still shows a one-line diff. The split matches the
   // heading parser's, so line i is part 2i.
+  // The summary is the body's `Summary:` line; the index reads both from the body.
   const parts = adrSource.split(/(\r?\n)/);
   parts[statusLine.index * 2] = status;
-  record.status = status;
-  if (summary !== undefined) record.summary = summary;
+  const nextAdr = summary === undefined ? parts.join("") : setBodySummary(parts.join(""), summary);
 
-  const nextAdr = parts.join("");
-  const nextMapping = `${JSON.stringify(mapping, null, 2)}\n`;
+  // A legacy index that still lists the ADR keeps its record coherent until it is
+  // migrated; a derived index has nothing to update.
+  const records = legacyRecords(mapping, adrPath);
+  for (const record of records) {
+    record.status = status;
+    if (summary !== undefined) record.summary = summary;
+  }
   writeBothOrRollback([
     { target: adrFile, content: nextAdr },
-    { target: mappingFile, content: nextMapping },
+    ...(records.length
+      ? [{ target: mappingFile, content: `${JSON.stringify(mapping, null, 2)}\n` }]
+      : []),
   ]);
 
   console.log(

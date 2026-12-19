@@ -82,8 +82,10 @@ Read `docs/adr/.mapping.json`; if it is absent or empty, infer categories from t
 `docs/adr/<category>/` directories.
 
 Run `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-structure-lint.mjs --documents-only --json`
-once. Its `documents` array lists the numbered ADRs; its `index-orphan-mapping`
-and `mapping-dangling-adr` findings are the disk ↔ mapping drift to report.
+once. Its `documents` array lists the numbered ADRs, which register by their
+files; its `category-unindexed`, `summary-missing` and `map-legacy-adrs` findings
+are the index drift to report (a legacy index is migrated only on request with
+`adr-index.mjs migrate`).
 
 **Finding the related code.** Narrow each ADR's implementation scope with
 `structure.md` "Finding the related code"; reuse it for the run and keep it out of

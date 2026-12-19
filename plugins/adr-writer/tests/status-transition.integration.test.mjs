@@ -152,57 +152,74 @@ test("status transition changes only the mapping record with the exact ADR path"
   });
 });
 
-test("status transition refuses a body and mapping mismatch without modifying either file", () => {
+test("status transition on a derived index writes only the ADR body, its Summary line included", () => {
+  withTmp((dir) => {
+    seedRepo(dir);
+    const mappingPath = path.join(dir, "docs/adr/.mapping.json");
+    const derived = `${JSON.stringify({ categories: { analytics: {}, voicechat: {} } }, null, 2)}\n`;
+    write(dir, "docs/adr/.mapping.json", derived);
+
+    const result = runStatusTransition(dir, [
+      "docs/adr/voicechat/0003-call-mission.md",
+      "Accepted (2026-08-12)",
+      "--summary",
+      "new call summary",
+    ]);
+
+    assert.equal(result.code, 0, result.stdout);
+    assert.equal(readFileSync(mappingPath, "utf8"), derived);
+    assert.equal(
+      readFileSync(path.join(dir, "docs/adr/voicechat/0003-call-mission.md"), "utf8"),
+      "# ADR 0003: Call mission\n\nSummary: new call summary\n\n## Status\n\nAccepted (2026-08-12)\n\n## Context\n\nContext.\n",
+    );
+  });
+});
+
+test("status transition reads Status from the body and brings a stale legacy record into line", () => {
   withTmp((dir) => {
     seedRepo(dir);
     const mappingPath = path.join(dir, "docs/adr/.mapping.json");
     const mapping = JSON.parse(readFileSync(mappingPath, "utf8"));
     mapping.categories.voicechat.adrs[0].status = "Accepted (2026-08-11)";
-    const beforeMapping = `${JSON.stringify(mapping, null, 2)}\n`;
-    write(dir, "docs/adr/.mapping.json", beforeMapping);
-    const adrPath = path.join(dir, "docs/adr/voicechat/0003-call-mission.md");
-    const beforeAdr = readFileSync(adrPath, "utf8");
+    write(dir, "docs/adr/.mapping.json", `${JSON.stringify(mapping, null, 2)}\n`);
 
     const result = runStatusTransition(dir, [
       "docs/adr/voicechat/0003-call-mission.md",
       "Accepted (2026-08-12)",
     ]);
 
-    assert.equal(result.code, 1);
-    assert.match(result.stdout, /refusing transition because body status/);
-    assert.equal(readFileSync(mappingPath, "utf8"), beforeMapping);
-    assert.equal(readFileSync(adrPath, "utf8"), beforeAdr);
+    assert.equal(result.code, 0, result.stdout);
+    const after = JSON.parse(readFileSync(mappingPath, "utf8"));
+    assert.equal(after.categories.voicechat.adrs[0].status, "Accepted (2026-08-12)");
+    assert.match(
+      readFileSync(path.join(dir, "docs/adr/voicechat/0003-call-mission.md"), "utf8"),
+      /## Status\n\nAccepted \(2026-08-12\)/,
+    );
   });
 });
 
-test("status transition refuses duplicate mapping paths instead of guessing", () => {
+test("status transition refuses a file outside a category folder or not named as an ADR", () => {
   withTmp((dir) => {
     seedRepo(dir);
     const mappingPath = path.join(dir, "docs/adr/.mapping.json");
-    const mapping = JSON.parse(readFileSync(mappingPath, "utf8"));
-    mapping.categories.duplicate = {
-      adrs: [
-        {
-          path: "docs/adr/voicechat/0003-call-mission.md",
-          status: "Proposed",
-          summary: "duplicate",
-        },
-      ],
-    };
-    write(dir, "docs/adr/.mapping.json", `${JSON.stringify(mapping, null, 2)}\n`);
     const beforeMapping = readFileSync(mappingPath, "utf8");
-    const adrPath = path.join(dir, "docs/adr/voicechat/0003-call-mission.md");
-    const beforeAdr = readFileSync(adrPath, "utf8");
-
-    const result = runStatusTransition(dir, [
-      "docs/adr/voicechat/0003-call-mission.md",
-      "Accepted (2026-08-12)",
-    ]);
-
-    assert.equal(result.code, 1);
-    assert.match(result.stdout, /expected exactly one .mapping.json record, found 2/);
+    const root = write(dir, "docs/adr/0009-root.md", "# ADR 0009: Root\n\n## Status\n\nProposed\n");
+    const log = write(
+      dir,
+      "docs/adr/voicechat/decision-log.md",
+      "# Log\n\n## Status\n\nProposed\n",
+    );
+    for (const [file, why] of [
+      ["docs/adr/0009-root.md", /not an ADR of a category folder/],
+      ["docs/adr/voicechat/decision-log.md", /not an ADR file/],
+    ]) {
+      const result = runStatusTransition(dir, [file, "Accepted (2026-08-12)"]);
+      assert.equal(result.code, 1);
+      assert.match(result.stdout, why);
+    }
     assert.equal(readFileSync(mappingPath, "utf8"), beforeMapping);
-    assert.equal(readFileSync(adrPath, "utf8"), beforeAdr);
+    assert.match(readFileSync(root, "utf8"), /Proposed/);
+    assert.match(readFileSync(log, "utf8"), /Proposed/);
   });
 });
 

@@ -46,7 +46,7 @@ test("the same field or record changed both ways is a conflict, and drops never 
   assert.ok(merged.categories.billing, "a category the draft dropped stays");
 });
 
-test("a project without an index merges into an empty one", () => {
+test("a project without an index merges category metadata only: ADRs register by their files", () => {
   const draft = {
     categories: {
       cart: { feature: "Cart", adrs: [record("docs/adr/cart/0001-cart.md")], dependsOn: [] },
@@ -54,5 +54,23 @@ test("a project without an index merges into an empty one", () => {
   };
   const { merged, conflicts } = mergeMapping(null, draft, null);
   assert.deepEqual(conflicts, []);
-  assert.deepEqual(merged, draft);
+  assert.deepEqual(merged, { categories: { cart: { feature: "Cart", dependsOn: [] } } });
+});
+
+test("a derived index takes the draft's metadata and never gains an adrs list", () => {
+  const derived = { categories: { cart: { feature: "Cart", dependsOn: [] } } };
+  const draft = {
+    categories: {
+      cart: { feature: "Cart", dependsOn: ["billing"], adrs: [record("docs/adr/cart/0002-x.md")] },
+      billing: { feature: "Billing", dependsOn: [] },
+    },
+  };
+  const { merged, conflicts } = mergeMapping(derived, draft, derived);
+  assert.deepEqual(conflicts, []);
+  assert.deepEqual(merged, {
+    categories: {
+      cart: { feature: "Cart", dependsOn: ["billing"] },
+      billing: { feature: "Billing", dependsOn: [] },
+    },
+  });
 });

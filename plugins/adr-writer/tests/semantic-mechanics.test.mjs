@@ -95,25 +95,18 @@ test("a refused scratch write in the review tree passes; a refused source write 
     ),
   );
 });
-test("author artifact checks follow valid indexed files without imposing one slug", () => {
+test("author artifact checks follow valid category files without imposing one slug", () => {
   withTmp((dir) => {
     const adr = "docs/adr/media/upload/0002-direct-upload.md";
-    write(dir, adr, "# A valid candidate artifact");
+    write(dir, adr, "# ADR 0002: A valid candidate artifact\n\n## Status\n\nProposed\n");
     write(
       dir,
       "docs/adr/.mapping.json",
-      JSON.stringify({
-        categories: { "media/upload": { adrs: [{ path: adr, status: "Proposed" }] } },
-      }),
+      JSON.stringify({ categories: { "media/upload": { feature: "upload", dependsOn: [] } } }),
     );
     assert.equal(hasFailure(authorArtifactChecks({ dir })), false);
-    write(
-      dir,
-      "docs/adr/.mapping.json",
-      JSON.stringify({
-        categories: { "media/upload": { adrs: [{ path: "../../outside", status: "Proposed" }] } },
-      }),
-    );
+    // The category's file, not a record, decides: a non-Proposed body fails.
+    write(dir, adr, "# ADR 0002: A valid candidate artifact\n\n## Status\n\nAccepted\n");
     assert.ok(hasFailure(authorArtifactChecks({ dir })));
   });
 });

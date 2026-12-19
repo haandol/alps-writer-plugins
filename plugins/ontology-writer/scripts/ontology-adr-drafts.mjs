@@ -2,6 +2,7 @@
 import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { bodyStatus, isAdrFile } from "./adr-lint-lib.mjs";
+import { bodySummary } from "./adr-index.mjs";
 
 function resolvedDestination(file) {
   if (lstatSync(file, { throwIfNoEntry: false })) return realpathSync(file);
@@ -13,7 +14,57 @@ function within(root, file) {
   return relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative);
 }
 
-/** Only new Proposed ADRs in the proposed realization mapping may be published. */
+/**
+ * The ADR files under `--adr-drafts` as the index will list them after the save:
+ * category, path, body Status and summary. Lenient — `newAdrDrafts` refuses what may
+ * not be published; this only lets the checks read the index the save makes.
+ */
+export function draftAdrEntries(opts) {
+  const found = [];
+  if (!opts.adrDrafts) return found;
+  let root;
+  try {
+    root = realpathSync(opts.adrDrafts);
+  } catch {
+    return found;
+  }
+  const visit = (dir) => {
+    let entries = [];
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const source = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(source);
+      else if (entry.isFile() && isAdrFile(entry.name)) {
+        const relative = path.relative(root, source);
+        const category = path.dirname(relative).split(path.sep).join("/");
+        if (category === ".") continue;
+        let text = "";
+        try {
+          text = readFileSync(source, "utf8");
+        } catch {
+          // Unreadable drafts are refused by newAdrDrafts.
+        }
+        found.push({
+          category,
+          path: path
+            .relative(process.cwd(), path.resolve(opts.adrDir, relative))
+            .split(path.sep)
+            .join("/"),
+          status: bodyStatus(text).value,
+          summary: bodySummary(text),
+        });
+      }
+    }
+  };
+  visit(root);
+  return found;
+}
+
+/** Only new Proposed ADRs of a category the proposed realization mapping links may be published. */
 export function newAdrDrafts(opts, current, mapping) {
   const drafts = new Map();
   if (!opts.adrDrafts) return drafts;
@@ -43,13 +94,11 @@ export function newAdrDrafts(opts, current, mapping) {
       const relative = path.relative(root, source);
       const file = path.resolve(opts.adrDir, relative);
       const category = path.dirname(relative).split(path.sep).join("/");
+      // The ADR registers by its file; its category needs an entry with a realization link.
       const feature = mapping?.categories?.[category];
-      const record =
-        Array.isArray(feature?.adrs) &&
-        feature.adrs.find((r) => typeof r?.path === "string" && path.resolve(r.path) === file);
-      if (!record || !Array.isArray(feature.realizes) || !feature.realizes.length)
+      if (!feature || !Array.isArray(feature.realizes) || !feature.realizes.length)
         throw new Error(
-          `new ADR "${relative}" needs its own category, record and realization link in --mapping`,
+          `new ADR "${relative}" needs its own category and realization link in --mapping`,
         );
       if (registered.has(file) || lstatSync(file, { throwIfNoEntry: false }))
         throw new Error(
@@ -60,8 +109,8 @@ export function newAdrDrafts(opts, current, mapping) {
       const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
         readFileSync(source),
       );
-      if (record.status !== "Proposed" || bodyStatus(text).value !== "Proposed")
-        throw new Error(`new ADR "${relative}" must be Proposed in its body and index record`);
+      if (bodyStatus(text).value !== "Proposed")
+        throw new Error(`new ADR "${relative}" must be Proposed`);
       drafts.set(file, text);
     }
   }

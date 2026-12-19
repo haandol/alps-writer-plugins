@@ -22,6 +22,7 @@
 //                               [--mapping FILE] [--confirmed-only] [--json]
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { withDiskAdrs } from "./adr-index.mjs";
 import { validateEventBoard } from "./eventstorming-board.mjs";
 import { parseQuestions, withLock } from "./ontology-ask.mjs";
 import { findModelDocuments, readDocument } from "./ontology-fs.mjs";
@@ -672,8 +673,13 @@ export function candidateBoard(doc, current) {
   return board;
 }
 
-/** The ADR index with each candidate `realizes` link added once, in candidate order. */
-export function candidateMapping(doc, mapping, { confirmedOnly = false } = {}) {
+/**
+ * The ADR index with each candidate `realizes` link added once, in candidate order.
+ * `mapping` is the index file as parsed, which the draft copies; `held` is the index
+ * with each category's ADRs read from disk (adr-index.mjs), which decides whether a
+ * feature holds a current decision.
+ */
+export function candidateMapping(doc, mapping, { confirmedOnly = false, held = mapping } = {}) {
   const next = structuredClone(mapping ?? { categories: {} });
   const errors = [];
   for (const l of list(doc.links)) {
@@ -685,7 +691,9 @@ export function candidateMapping(doc, mapping, { confirmedOnly = false } = {}) {
     }
     // A Backlog ADR is not a work target, so a feature whose non-retired ADRs are all
     // Backlog has no current decision to realize a step until the user schedules one.
-    const adrs = Array.isArray(entry.adrs) ? entry.adrs : [];
+    const adrs = Array.isArray(held?.categories?.[l.category]?.adrs)
+      ? held.categories[l.category].adrs
+      : [];
     if (adrs.some(backlogRecord) && !adrs.some(currentRecord)) {
       errors.push(
         `links: index category ${l.category} holds only Backlog ADRs; propose no link until the user schedules one`,
@@ -896,7 +904,10 @@ function main(argv) {
   if (modelPath === draft || modelPath.startsWith(draft + path.sep))
     usage("the draft must not contain the model directory");
   const mappingFile = path.resolve(flag("--mapping", "docs/adr/.mapping.json"));
-  const mapping = existsSync(mappingFile) ? JSON.parse(readFileSync(mappingFile, "utf8")) : null;
+  // The draft copies the index file; ADRs register by their files, so whether a
+  // feature holds a current decision is read from disk.
+  const raw = existsSync(mappingFile) ? JSON.parse(readFileSync(mappingFile, "utf8")) : null;
+  const mapping = raw ? withDiskAdrs(raw, { adrDir: path.dirname(mappingFile) }) : null;
 
   const { documents, kept, dropped, unconfirmed, undecided } = mergeDraft(doc, current, {
     confirmedOnly,
@@ -925,7 +936,7 @@ function main(argv) {
     warnings.push(
       `links: ${list(doc.links).length} realization link candidate(s) not drafted, because the project has no ADR index`,
     );
-  const index = mapping ? candidateMapping(doc, mapping, { confirmedOnly }) : null;
+  const index = mapping ? candidateMapping(doc, raw, { confirmedOnly, held: mapping }) : null;
   if (index) errors.push(...index.errors);
   let board = null;
   let questions = null;

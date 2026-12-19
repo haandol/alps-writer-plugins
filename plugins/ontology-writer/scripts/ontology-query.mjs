@@ -49,6 +49,7 @@ export function realizersByStep(mapping) {
 
 /** Findings that make a feature's ADR records untrustworthy for the gates and for realization. */
 const ADR_RECORD_FINDINGS = new Set([
+  "ontology-adr-status-invalid",
   "ontology-adr-status-mismatch",
   "ontology-adr-missing",
   "ontology-adr-unindexed",
@@ -58,10 +59,9 @@ const ADR_RECORD_FINDINGS = new Set([
 /**
  * Realization inputs the reading reports as untrustworthy: the whole ADR index
  * when it cannot be read or holds a link record that is not a list of step ids
- * (any step may be one it links), and the features whose ADR records the files
- * contradict — a body Status that differs, a listed file that cannot be read, a
- * file of the feature the index does not list, or a record that names no ADR file
- * of the feature's own folder.
+ * (any step may be one it links), and the features whose ADRs the gates cannot
+ * count — a body without a valid Status or an ADR file that cannot be read (and,
+ * for records a caller passes itself, a record its files contradict).
  *
  * @returns {{unreadable: boolean, all: boolean, categories: Set<string>}} `unreadable`
  *   when no link can be read at all.
@@ -924,7 +924,7 @@ export function renderContext(r) {
     for (const f of [...features.values()].sort((a, b) => byId(a.category, b.category)))
       say(
         1,
-        `${f.category}: ${adrList(f.adrs)}${f.untrusted ? " — its index records do not match its ADR files" : ""}`,
+        `${f.category}: ${adrList(f.adrs)}${f.untrusted ? " — the alignment gates cannot count its ADR files" : ""}`,
       );
   }
   say(

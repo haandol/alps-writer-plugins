@@ -108,7 +108,8 @@ record `[Code→ADR ref] <file:line> — ADR back-reference in code. Removal tar
 
 ## Mapping and index hygiene
 
-`.mapping.json` is the only ADR index; the structural harness checks entries,
-paths, Status, summaries and the `dependsOn` graph. Reflect key renames and merges made in this sync; ambiguous
+ADRs register by their files and carry their own Status and `Summary:` lines;
+`.mapping.json` holds category metadata. The structural harness checks entries,
+folders, Status, summaries and the `dependsOn` graph. Reflect key renames and merges made in this sync; ambiguous
 dependencies or cycles go under `Contradictions Resolved` or `Suggestions` for a
 ruling.

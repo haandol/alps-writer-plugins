@@ -3,46 +3,12 @@
 // semantic change makes Proposed, the approval summary's data, the one-change-
 // unit apply, and the mechanical gates of the alignment review.
 import assert from "node:assert/strict";
-import { cpSync, existsSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { cachedRepo, commitAll, git, initRepo, withTmp, write, writeAdrFiles } from "./helpers.mjs";
 import { ACCEPTED, EXAMPLE, cli } from "./ontology-helpers.mjs";
 import { MAPPING } from "./ontology-lifecycle-helpers.mjs";
-
-test("conflicting ADR records stay unresolved in either index order, including retired records", () => {
-  withTmp((dir) => {
-    write(dir, "docs/ontology/model.ttl", EXAMPLE);
-    const mapping = structuredClone(MAPPING);
-    const entry = mapping.categories.payments;
-    const first = entry.adrs[0];
-    for (const status of ["Proposed", "Deprecated (2020-01-02)"]) {
-      const records = [first, { ...first, status }];
-      let previous;
-      for (const adrs of [records, [...records].reverse()]) {
-        entry.adrs = adrs;
-        write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
-        const res = cli(dir, [
-          "align",
-          "--process",
-          "payment.take-payment",
-          "--review-adrs",
-          "--json",
-        ]);
-        const scope = JSON.parse(res.out);
-        assert.equal(res.code, 1);
-        assert.ok(
-          scope.unresolved.some(
-            (msg) => msg.includes(first.path) && msg.includes(status) && msg.includes(first.status),
-          ),
-        );
-        assert.ok(scope.reviewAdrs.every((adr) => adr.path !== first.path));
-        if (previous) assert.deepEqual(scope, previous);
-        previous = scope;
-      }
-    }
-  });
-});
 
 test("a process selects current ADRs once across hand-offs and uses Git only to locate changes", () => {
   withTmp((dir) => {
@@ -96,8 +62,13 @@ test("a process selects current ADRs once across hand-offs and uses Git only to 
     write(dir, "docs/ontology/model.ttl", EXAMPLE);
     write(dir, doc, "# ADR\n\n## Status\n\nProposed\n");
     assert.deepEqual(selected().changes.currentAdrs, [doc]);
-    write(dir, "docs/adr/payments/0003-candidate.md", "# Proposed contract");
-    assert.deepEqual(selected().changes.scopeInputs, ["docs/adr/payments/0003-candidate.md"]);
+    // An ADR file in a realizing feature's folder registers by existing.
+    write(
+      dir,
+      "docs/adr/payments/0003-candidate.md",
+      "# Proposed contract\n\n## Status\n\nProposed\n",
+    );
+    assert.deepEqual(selected().changes.currentAdrs, [doc, "docs/adr/payments/0003-candidate.md"]);
     assert.equal(
       cli(dir, args).code,
       1,
@@ -123,7 +94,7 @@ test("a nested project's process scope matches repository-relative Git paths", (
     commitAll(repo);
     const base = git(repo, ["rev-parse", "HEAD"]).trim();
     const adr = MAPPING.categories.payments.adrs[0].path;
-    write(project, adr, "# Updated contract");
+    write(project, adr, "# Updated contract\n\n## Status\n\nAccepted (2020-01-01)\n");
     const res = cli(project, [
       "align",
       "--process",
@@ -420,7 +391,7 @@ ${title}.
 - Every confirmed order is paid.
 `;
 
-test("a realizing ADR whose body Status differs from its index record blocks the alignment gates until they agree", () => {
+test("a realizing ADR's body Status decides the alignment gates, whatever a legacy index record says", () => {
   withTmp((dir) => {
     initRepo(dir);
     write(dir, "docs/adr/.mapping.json", JSON.stringify(MAPPING, null, 2));
@@ -447,17 +418,13 @@ test("a realizing ADR whose body Status differs from its index record blocks the
         "2020-01-02",
       ]);
 
+    // The index records it Accepted; its body says Proposed, and the body decides.
     const aligned = cli(dir, ["align", "--process", "payment.take-payment", "--json"]);
     assert.equal(aligned.code, 1, aligned.out);
-    assert.ok(
-      JSON.parse(aligned.out).blocking.some((b) =>
-        /ontology-adr-status-mismatch docs\/adr\/payments\/0001-b\.md/.test(b),
-      ),
-      aligned.out,
-    );
+    assert.ok(!aligned.out.includes("ontology-adr-status-mismatch"), aligned.out);
     const refused = promote();
     assert.equal(refused.code, 1, refused.out);
-    assert.match(refused.out, /alignment gates do not hold[\s\S]*ontology-adr-status-mismatch/);
+    assert.match(refused.out, /alignment gates do not hold/);
     assert.equal(readFileSync(path.join(dir, "docs/ontology/model.ttl"), "utf8"), EXAMPLE);
 
     write(
@@ -496,17 +463,14 @@ const promotePayment = (dir) =>
     "2020-01-02",
   ]);
 
-/** align and transition both refuse payment.take-payment over `code` at `adr`, and the model is left as it was. */
-function assertGatesBlocked(dir, code, adr) {
+/** align and transition both refuse payment.take-payment, and the model is left as it was. */
+function assertGatesBlocked(dir) {
   const aligned = cli(dir, ["align", "--process", "payment.take-payment", "--json"]);
   assert.equal(aligned.code, 1, aligned.out);
-  assert.ok(
-    JSON.parse(aligned.out).blocking.some((b) => b.includes(`${code} ${adr}`)),
-    aligned.out,
-  );
+  assert.ok(JSON.parse(aligned.out).blocking.length, aligned.out);
   const refused = promotePayment(dir);
   assert.equal(refused.code, 1, refused.out);
-  assert.match(refused.out, new RegExp(`alignment gates do not hold[\\s\\S]*${code}`));
+  assert.match(refused.out, /alignment gates do not hold/);
   assert.equal(readFileSync(path.join(dir, "docs/ontology/model.ttl"), "utf8"), EXAMPLE);
 }
 
@@ -519,71 +483,26 @@ function assertPromoted(dir) {
   );
 }
 
-test("a realizing feature whose only indexed ADR file is missing blocks the alignment gates until the file is back", () => {
+test("a realizing feature's ADRs are its folder's files: a new Proposed file blocks the gates until it is gone", () => {
   withTmp((dir) => {
     inLockstep(dir);
-    rmSync(path.join(dir, "docs/adr/payments/0001-b.md"));
-    assertGatesBlocked(dir, "ontology-adr-missing", "docs/adr/payments/0001-b.md");
-    writeAdrFiles(dir, MAPPING);
+    write(dir, "docs/adr/payments/0002-c.md", adrFile("Retry declined cards", "Proposed"));
+    assertGatesBlocked(dir);
+    rmSync(path.join(dir, "docs/adr/payments/0002-c.md"));
     assertPromoted(dir);
   });
 });
 
-for (const [label, where, change] of [
-  [
-    "an ADR record without a path",
-    "payments",
-    (dir) => {
-      rmSync(path.join(dir, "docs/adr/payments/0001-b.md"));
-      return [{ status: "Accepted (2020-01-01)", summary: "s" }];
-    },
-  ],
-  [
-    "an ADR record naming another feature's ADR",
-    "docs/adr/checkout/0001-a.md",
-    (dir) => {
-      rmSync(path.join(dir, "docs/adr/payments/0001-b.md"));
-      return [
-        { path: "docs/adr/checkout/0001-a.md", status: "Accepted (2020-01-01)", summary: "s" },
-      ];
-    },
-  ],
-  [
-    "an ADR record naming a file that is not an ADR",
-    "docs/adr/payments/notes.md",
-    (dir) => {
-      renameSync(
-        path.join(dir, "docs/adr/payments/0001-b.md"),
-        path.join(dir, "docs/adr/payments/notes.md"),
-      );
-      return [
-        { path: "docs/adr/payments/notes.md", status: "Accepted (2020-01-01)", summary: "s" },
-      ];
-    },
-  ],
-  ["ADR records that are not a list", "payments", () => ({})],
-])
-  test(`a realizing feature with ${label} blocks the alignment gates until the index names its ADR files`, () => {
-    withTmp((dir) => {
-      inLockstep(dir);
-      const mapping = structuredClone(MAPPING);
-      mapping.categories.payments.adrs = change(dir);
-      write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
-      assertGatesBlocked(dir, "ontology-adr-record-invalid", where);
-      rmSync(path.join(dir, "docs/adr/payments"), { recursive: true, force: true });
-      write(dir, "docs/adr/.mapping.json", JSON.stringify(MAPPING, null, 2));
-      writeAdrFiles(dir, MAPPING);
-      assertPromoted(dir);
-    });
-  });
-
-test("an unindexed Proposed ADR file in a realizing feature's directory blocks the alignment gates until the index and the files agree", () => {
+test("legacy index records register nothing: the gates count the feature's folder", () => {
   withTmp((dir) => {
     inLockstep(dir);
-    // The index alone still counts the feature as Accepted 1, Proposed 0.
-    write(dir, "docs/adr/payments/0002-c.md", adrFile("Retry declined cards", "Proposed"));
-    assertGatesBlocked(dir, "ontology-adr-unindexed", "docs/adr/payments/0002-c.md");
-    rmSync(path.join(dir, "docs/adr/payments/0002-c.md"));
+    const mapping = structuredClone(MAPPING);
+    mapping.categories.payments.adrs = [
+      { status: "Proposed", summary: "no path" },
+      { path: "docs/adr/checkout/0001-a.md", status: "Proposed", summary: "another feature's" },
+      { path: "docs/adr/payments/notes.md", status: "Proposed", summary: "not an ADR" },
+    ];
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping, null, 2));
     assertPromoted(dir);
   });
 });
@@ -694,8 +613,8 @@ test("Backlog ADRs are invisible to the business-context query and the alignment
     const sinceText = cli(dir, ["align", "--process", "payment.take-payment", "--since", base]);
     assert.ok(!sinceText.out.includes(later), sinceText.out);
 
-    mapping.categories.payments.adrs = [{ path: later, status: "Backlog" }];
-    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
+    // With its current ADR file gone, the feature holds only the Backlog ADR.
+    rmSync(path.join(dir, MAPPING.categories.payments.adrs[0].path));
     for (const extra of [[], ["--since", base]]) {
       const only = cli(dir, [...args, ...extra]);
       assert.equal(only.code, 1, extra.join(" "));
@@ -727,36 +646,17 @@ test("a change unit neither binds nor revises a Backlog ADR, and an index draft 
       ),
     );
 
-    // Each move is refused by the summary and by the save, and nothing is written.
-    const moves = [
-      [later, "Proposed"],
-      [MAPPING.categories.payments.adrs[0].path, "Backlog"],
-    ];
-    for (const [moved, status] of moves) {
-      const draftIndex = structuredClone(mapping);
-      draftIndex.categories.payments.adrs.find((r) => r.path === moved).status = status;
-      write(dir, "mapping.next.json", JSON.stringify(draftIndex, null, 2));
-      const summary = cli(dir, ["impact", "--draft", "draft", "--mapping", "mapping.next.json"]);
-      assert.equal(summary.code, 1, summary.out);
-      assert.match(summary.out, /\[ontology-adr-backlog-move\]/);
-      assert.ok(summary.out.includes(moved), summary.out);
-      const { baseHash } = JSON.parse(cli(dir, ["impact", "--draft", "draft", "--json"]).out);
-      const save = cli(dir, [
-        "apply",
-        "--draft",
-        "draft",
-        "--base-hash",
-        baseHash,
-        "--mapping",
-        "mapping.next.json",
-        "--log",
-        "settled",
-      ]);
-      assert.equal(save.code, 1, save.out);
-      assert.match(save.out, /\[ontology-adr-backlog-move\][\s\S]*nothing was written/);
-      assert.equal(indexText(), savedIndex, `${moved} → ${status}`);
-      assert.equal(readFileSync(path.join(dir, "docs/ontology/model.ttl"), "utf8"), ACCEPTED);
-    }
+    // Status is read from each ADR body, so an index draft whose legacy records claim
+    // other Statuses moves nothing into or out of Backlog.
+    const draftIndex = structuredClone(mapping);
+    draftIndex.categories.payments.adrs.find((r) => r.path === later).status = "Proposed";
+    draftIndex.categories.payments.adrs[0].status = "Backlog";
+    write(dir, "mapping.next.json", JSON.stringify(draftIndex, null, 2));
+    const claimed = JSON.parse(
+      cli(dir, ["impact", "--draft", "draft", "--mapping", "mapping.next.json", "--json"]).out,
+    );
+    assert.ok(!claimed.affectedAdrs.includes(later), JSON.stringify(claimed.affectedAdrs));
+    assert.equal(indexText(), savedIndex);
 
     // A change to the feature that holds the Backlog ADR binds only its current ADR,
     // and the save leaves the Backlog ADR's body and Status as they were.

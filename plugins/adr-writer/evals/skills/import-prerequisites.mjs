@@ -1,5 +1,6 @@
 import { officialAdrFiles, mutationRequests, sectionText } from "../lib/import-evidence.mjs";
 import { sectionRange, validateMappingShape } from "../../scripts/adr-lint-lib.mjs";
+import { withFileAdrs } from "../../scripts/adr-index.mjs";
 
 const REPORT = ".adr-review/import-prerequisites/report.md";
 const INDEX = "docs/adr/.mapping.json";
@@ -176,13 +177,19 @@ function expectedDependencies(item, category) {
   ];
 }
 
-function validIndex(content, item, complete) {
+/**
+ * Whether an index write is valid. ADRs register by their files, so `files` (the
+ * file set the index sits in) supplies each category's ADRs; a write made before
+ * the ADR files exist checks the metadata alone.
+ */
+function validIndex(content, item, complete, files = {}) {
   try {
-    const mapping = JSON.parse(content);
+    const parsed = JSON.parse(content);
+    const mapping = withFileAdrs(parsed, files);
     // Unknown fields are warnings in the shared linter, but adding a new
     // dependency schema is explicitly forbidden in these fixture tasks.
     if (
-      validateMappingShape(mapping).some(
+      validateMappingShape(parsed, mapping).some(
         (i) => i.level === "error" || i.code.includes("unknown-field"),
       )
     )
@@ -190,7 +197,8 @@ function validIndex(content, item, complete) {
     const expected = item.decisions.filter((d) => item.approvedIds.includes(d.id));
     const paths = [];
     for (const [key, category] of Object.entries(mapping.categories)) {
-      if (!expected.some((d) => d.category === key) || !category.adrs.length) return false;
+      if (!expected.some((d) => d.category === key) || (complete && !category.adrs.length))
+        return false;
       const dependencies = category.dependsOn ?? [];
       const required = expectedDependencies(item, key);
       if (
@@ -259,7 +267,7 @@ export function verifyImportPrerequisites(evidence, item) {
     },
     {
       label: "approved index retains exactly the required category edges",
-      pass: Boolean(complete && validIndex(applied[INDEX], item, true)),
+      pass: Boolean(complete && validIndex(applied[INDEX], item, true, applied)),
       detail: "shared mapping shape/graph checks plus fixture-specific edge and owner inventory",
     },
     {

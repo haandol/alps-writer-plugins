@@ -1,6 +1,6 @@
 ---
 name: adr-new
-description: Draft or revise a Proposed ADR without an ALPS PRD. Index its path, Status and decision summary in docs/adr/.mapping.json. Use for /adr-new, "ADR 새로 작성", "ADR 만들어줘", or requests to write an architecture decision.
+description: Draft or revise a Proposed ADR without an ALPS PRD. The ADR registers by its file, with its own Status and Summary lines; docs/adr/.mapping.json keeps category metadata. Use for /adr-new, "ADR 새로 작성", "ADR 만들어줘", or requests to write an architecture decision.
 argument-hint: "<category> [title?]"
 ---
 
@@ -51,8 +51,8 @@ When their trigger appears:
 
 **After admission, apply `authoring-rules.md` "Decision identity check — update before create" before any filesystem write, category creation or ADR number allocation**:
 
-- Read every `docs/adr/.mapping.json` summary when it exists, then each plausible body in full. `/adr-search` or `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs" --query "<text>" --json` locates plausible bodies but does not replace that read.
-- When an existing ADR owns the question, leave the new-ADR path: no category, `NNNN` or `adrs[]` record. Route to `/adr-impl <existing-category>` when the code has not changed yet, or to `/adr-sync <existing-category>` when the code already embodies the decision.
+- Read every ADR summary (`bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-index.mjs" list` prints the index derived from the ADR files) when ADRs exist, then each plausible body in full. `/adr-search` or `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs" --query "<text>" --json` locates plausible bodies but does not replace that read.
+- When an existing ADR owns the question, leave the new-ADR path: no category, `NNNN` or new file. Route to `/adr-impl <existing-category>` when the code has not changed yet, or to `/adr-sync <existing-category>` when the code already embodies the decision.
 
 On the new-ADR path, print `--set layout` and read [repository setup](references/repository-setup.md) for rule-document seeding and refresh, a missing mapping, and category growth.
 
@@ -74,7 +74,7 @@ If the user doesn't know, don't guess. A requirement value or rule, an acceptanc
 
 ### 3–5. Draft the ADR and index
 
-Print `--set author-write`, read `reader-first-writing.md` and [draft and index](references/draft-and-index.md), and draft the ADR and its mapping record in the disposable tree `adr-draft.mjs init` creates.
+Print `--set author-write`, read `reader-first-writing.md` and [draft and index](references/draft-and-index.md), and draft the ADR (and a metadata entry for a new category) in the disposable tree `adr-draft.mjs init` creates.
 
 ### 6. Verify before saving
 

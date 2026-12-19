@@ -426,20 +426,20 @@ test("a shallow clone marks committed edits unknown, and an unparsable HEAD stil
   });
 });
 
-test("a feature whose ADR body Status differs from its index record leaves its steps' realization unknown and the results showing them incomplete", () => {
+test("a feature whose ADR body has no valid Status leaves its steps' realization unknown and the results showing them incomplete", () => {
   withTmp((dir) => {
     repo(dir);
-    // The index records the ordering ADR as Proposed; its body says otherwise.
+    // The gates read Status from the body, which states none they can count.
     write(
       dir,
       "docs/adr/ordering/0001-confirm.md",
-      "# ADR 0001: confirm\n\n## Status\n\nAccepted (2020-01-01)\n",
+      "# ADR 0001: confirm\n\n## Status\n\nApproved\n",
     );
     const ordering = JSON.parse(cli(dir, ["query", "--category", "ordering", "--json"]).out);
     assert.equal(ordering.complete, false);
     assert.ok(
       ordering.errors.some(
-        (e) => e.code === "ontology-adr-status-mismatch" && e.category === "ordering",
+        (e) => e.code === "ontology-adr-status-invalid" && e.category === "ordering",
       ),
       JSON.stringify(ordering.errors),
     );
@@ -456,7 +456,7 @@ test("a feature whose ADR body Status differs from its index record leaves its s
     );
     assert.match(
       text,
-      /^  ordering: docs\/adr\/ordering\/0001-confirm\.md \[Proposed\] — its index records do not match its ADR files$/m,
+      /^  ordering: docs\/adr\/ordering\/0001-confirm\.md \[Approved\] — the alignment gates cannot count its ADR files$/m,
     );
   });
   // A scope that shows no step of that feature is not affected.

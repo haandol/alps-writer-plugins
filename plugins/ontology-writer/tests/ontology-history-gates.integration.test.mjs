@@ -42,12 +42,12 @@ test("the alignment gates refuse an invalid model and an invalid ADR Status", ()
     assert.equal(invalid.code, 1);
     assert.match(invalid.out, /validation error/);
     model(dir, EXAMPLE);
-    const malformed = structuredClone(MAPPING);
-    malformed.categories.payments.adrs.push({
-      path: "docs/adr/payments/0002-c.md",
-      status: "Proposed (2020-01-01)",
-    });
-    write(dir, "docs/adr/.mapping.json", JSON.stringify(malformed, null, 2));
+    // An ADR file of the feature whose body Status is malformed.
+    write(
+      dir,
+      "docs/adr/payments/0002-c.md",
+      "# ADR 0002: c\n\n## Status\n\nProposed (2020-01-01)\n",
+    );
     const status = cli(dir, [
       "transition",
       "--process",

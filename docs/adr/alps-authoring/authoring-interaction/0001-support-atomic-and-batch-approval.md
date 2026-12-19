@@ -2,6 +2,8 @@
 
 Date: 2026-08-15
 
+Summary: ALPS는 대화형 계약 승인을 유지하고 필요한 용어를 첫 등장에 확인해 문서 끝의 선택적 Glossary Appendix에 보존한다
+
 ## Status
 
 Accepted (2026-09-21)

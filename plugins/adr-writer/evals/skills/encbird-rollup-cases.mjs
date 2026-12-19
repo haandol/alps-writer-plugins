@@ -1,4 +1,5 @@
 import { bodyStatus, sectionRange } from "../../scripts/adr-lint-lib.mjs";
+import { withFileAdrs } from "../../scripts/adr-index.mjs";
 import { mutationRequests } from "../lib/import-evidence.mjs";
 import {
   buildEncbirdCohortRollup,
@@ -56,11 +57,12 @@ export function verifyEncbirdRollup(evidence) {
   );
   let indexAligned = false;
   try {
+    // ADRs register by their files: the index lists the survivor from the file set.
     const original = JSON.parse(before[P.mapping]);
-    const mapping = JSON.parse(after[P.mapping]);
+    const mapping = withFileAdrs(JSON.parse(after[P.mapping]), after);
     const records = mapping.categories.chatbot.adrs;
     indexAligned =
-      JSON.stringify(mapping.categories.pictochat) ===
+      JSON.stringify(JSON.parse(after[P.mapping]).categories.pictochat) ===
         JSON.stringify(original.categories.pictochat) &&
       records.length === 1 &&
       records[0].path === P.survivor &&

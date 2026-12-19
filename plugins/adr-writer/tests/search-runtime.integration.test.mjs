@@ -30,7 +30,7 @@ function setup() {
   const dir = mkdtempSync(path.join(tmpdir(), "bare-bun-search-"));
   const installed = path.join(dir, "installed/scripts");
   mkdirSync(installed, { recursive: true });
-  for (const file of ["adr-search.mjs", "adr-lint-lib.mjs"])
+  for (const file of ["adr-search.mjs", "adr-index.mjs", "adr-lint-lib.mjs"])
     cpSync(path.join(scripts, file), path.join(installed, file));
   cpSync(path.join(scripts, "search"), path.join(installed, "search"), { recursive: true });
   const makeRepo = (name, word) => {

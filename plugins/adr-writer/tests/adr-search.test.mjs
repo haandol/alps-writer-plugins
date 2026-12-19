@@ -131,28 +131,25 @@ test("a section counts as matching only when its own heading and body hold every
   }
 });
 
-test("body and index changes show in the next search without promoting or editing a decision", () => {
+test("body changes show in the next search: ADRs register by their files and Status comes from the body", () => {
   const f = fixture();
   try {
     const old = f.add("orders", "0001-payment.md", "Payment", "결제가 완료되면 주문을 확정한다.");
     f.save();
     assert.equal(f.search("확정 결제").results[0].path, old);
     const newer = "docs/adr/orders/0002-payment.md";
+    // A new file registers by existing; no index record is added.
     f.write(
       newer,
       "# Payment\n\n## Status\n\nAccepted (2026-11-07)\n\n## Decision\n\n환불을 확인한다.\n",
     );
-    f.mapping.categories.orders.adrs = [{ path: newer, status: "Proposed", summary: "Payment" }];
-    f.save();
     rmSync(path.join(f.root, old));
     const before = readFileSync(path.join(f.root, newer));
     const r = f.search("환불");
-    assert.equal(r.complete, false);
-    assert.ok(r.diagnostics.some((d) => d.code === "status-mismatch"));
+    assert.equal(r.complete, true);
     assert.equal(r.results[0].path, newer);
     assert.equal(r.results[0].status, "Accepted (2026-11-07)");
-    assert.equal(r.results[0].indexedStatus, "Proposed");
-    assert.equal(r.results[0].trusted, false);
+    assert.equal(r.results[0].trusted, true);
     assert.equal(f.search("결제").page.total, 0);
     assert.deepEqual(readFileSync(path.join(f.root, newer)), before);
   } finally {
@@ -165,20 +162,24 @@ test("unreadable or unsafe source state is reported rather than silently treated
   try {
     const rel = f.add("orders", "0001-work.md", "Work", "needle");
     f.save();
-    rmSync(path.join(f.root, rel));
-    let r = f.search("needle");
-    assert.equal(r.complete, false);
-    assert.equal(r.diagnostics[0].where, rel);
     f.write("docs/adr/.mapping.json", "{broken");
-    r = f.search("needle");
+    let r = f.search("needle");
     assert.equal(r.found, null);
     assert.equal(r.complete, false);
     assert.equal(r.diagnostics[0].code, "index-unreadable");
+    // A legacy record is still shape-checked until the index is migrated.
     f.mapping.categories.orders.adrs[0].path = "../outside.md";
     f.save();
     r = f.search("needle");
     assert.equal(r.complete, false);
     assert.ok(r.diagnostics.some((d) => d.code === "index-adrs-item-path-unsafe"));
+    // A removed file is no longer a registered ADR.
+    delete f.mapping.categories.orders.adrs;
+    f.save();
+    rmSync(path.join(f.root, rel));
+    r = f.search("needle");
+    assert.equal(r.complete, true);
+    assert.equal(r.page.total, 0);
   } finally {
     f.close();
   }

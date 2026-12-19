@@ -1,10 +1,11 @@
 #!/usr/bin/env bun
 // Copy the ADR Writer scripts that Ontology Writer also runs: reading and checking
-// the ADR index and ADR Status, recording a Status transition, and opening a report.
+// the ADR index (derived from the ADR files) and ADR Status, recording a Status transition, and opening a report.
 // Ontology Writer owns the model file discovery used by both session hooks.
 import { syncFiles } from "./lib/sync-files.mjs";
 
 const FILES = [
+  "adr-index.mjs",
   "adr-lint-lib.mjs",
   "adr-status-transition.mjs",
   "adr-impl-review-open.mjs",

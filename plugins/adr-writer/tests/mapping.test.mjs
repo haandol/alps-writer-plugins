@@ -99,7 +99,7 @@ test("schema pins category keys to ≤2 kebab segments via propertyNames.pattern
   assert.equal(re.test("F1"), false);
 });
 
-test("schema adrs items are {path,status,summary} objects, path+status required", () => {
+test("schema keeps legacy adrs records readable but no longer requires the list", () => {
   const adrs = SCHEMA.properties.categories.additionalProperties.properties.adrs;
   assert.equal(adrs.uniqueItems, true, "adrs must be uniqueItems");
   assert.equal("minItems" in adrs, false, "minItems removed — context entries may have adrs:[]");
@@ -107,11 +107,13 @@ test("schema adrs items are {path,status,summary} objects, path+status required"
   assert.equal(adrs.items.additionalProperties, false, "adr record forbids unknown fields");
   assert.deepEqual(adrs.items.required.sort(), ["path", "status"]);
   assert.ok(adrs.items.properties.summary, "summary is an allowed (optional) field");
-  // adrs stays required (the key must be present, even if empty)
-  assert.ok(
-    SCHEMA.properties.categories.additionalProperties.required.includes("adrs"),
-    "adrs stays required",
+  // ADRs register by their files, so an entry holds metadata only.
+  assert.equal(
+    (SCHEMA.properties.categories.additionalProperties.required ?? []).includes("adrs"),
+    false,
+    "adrs is no longer required",
   );
+  assert.equal(adrs.deprecated, true, "adrs is marked legacy");
 });
 
 test("validateMappingShape flags bad adr records (non-object, missing status, bad enum)", () => {

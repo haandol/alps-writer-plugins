@@ -45,7 +45,7 @@ Show context and subdomain on the category line only when step 2 item 6 was aske
 For requested changes, revise and re-verify the candidates and confirm the changed decision or contract. Reuse an explicit approval that already covers the same decision, contract and scope; validation alone needs no new confirmation. Approving the shown draft as is adopts the text it shows, so save it: a question you raised that the approval leaves unanswered blocks only a contract row the draft left blank, and any other unknown, such as a reason the user did not give, is recorded as unknown and named in the report.
 
 Apply the approved draft with `bun ${CLAUDE_PLUGIN_ROOT}/scripts/adr-draft.mjs apply --run <run>`. It writes the
-approved ADRs, supporting documents and index records together and runs the
+approved ADRs, supporting documents and category metadata together and runs the
 structure lint, or writes nothing and names why. On a refusal, keep the intervening edit, revise and recheck the
 candidate, and ask again only for a changed decision, contract or approval scope.
 Without the command (a host-supplied workspace), make the same checks by hand

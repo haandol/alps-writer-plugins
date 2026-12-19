@@ -43,10 +43,8 @@ test("a new Proposed ADR, its newly defined step and its realization link use on
     assert.ok(preview.affectedAdrs.includes(destination));
     assert.equal(existsSync(path.join(dir, destination)), false);
     assert.equal(git(dir, ["diff", "--", "docs"]), "");
-    assert.equal(
-      cli(dir, ["impact", "--draft", "draft", "--mapping", "mapping.next.json"]).code,
-      1,
-    );
+    // Without the drafts the new category holds no ADR: nothing new is published.
+    assert.deepEqual(impact(dir, ["--mapping", "mapping.next.json"]).newAdrs ?? [], []);
     write(dir, source, body + "\nA different decision.\n");
     const stale = apply(dir, preview.baseHash, options);
     assert.equal(stale.code, 1, stale.out);

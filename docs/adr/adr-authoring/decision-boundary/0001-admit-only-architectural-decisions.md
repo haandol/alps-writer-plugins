@@ -2,6 +2,8 @@
 
 Date: 2026-08-15
 
+Summary: ADR admission gate는 요구사항 계약과 지속적인 아키텍처 경계를 바꾸는 결정만 허용하고 교체 가능한 구현 수단은 코드 수준에 둔다
+
 ## Status
 
 Accepted (2026-08-15)

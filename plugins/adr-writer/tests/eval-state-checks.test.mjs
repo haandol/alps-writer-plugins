@@ -20,12 +20,15 @@ const mapping = (status, extra = {}) =>
     categories: { "gift-wrap": { feature: "g", adrs: [{ path: ADR, status }], ...extra } },
   });
 
-test("an ADR's Status is read from its body section and its index record", () => {
+test("an ADR's Status is read from its body section, which the derived index reflects", () => {
   const files = { [ADR]: body("Proposed"), "docs/adr/.mapping.json": mapping("Proposed") };
   assert.deepEqual(adrStatus(files, ADR), { body: "Proposed", mapping: "Proposed" });
   assert.equal(statusCheck(files, ADR, "Proposed").pass, true);
-  const split = { ...files, "docs/adr/.mapping.json": mapping("Accepted (2026-12-09)") };
-  assert.equal(statusCheck(split, ADR, "Proposed").pass, false, "body and index must agree");
+  // A legacy record's Status decides nothing: the index derives it from the body.
+  const legacy = { ...files, "docs/adr/.mapping.json": mapping("Accepted (2026-12-09)") };
+  assert.equal(statusCheck(legacy, ADR, "Proposed").pass, true);
+  const promoted = { ...files, [ADR]: body("Accepted (2026-12-09)") };
+  assert.equal(statusCheck(promoted, ADR, "Proposed").pass, false);
   assert.equal(statusCheck({}, ADR, "Proposed").pass, false);
   // Formatting around the Status does not change the reading.
   const spaced = { ...files, [ADR]: "# ADR 0001: G\n\n## Status\nProposed\n" };

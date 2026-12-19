@@ -21,9 +21,10 @@ preparing moves; it owns which paths a request approves.
 ### 8. Prepare mapping and cross-reference updates
 
 Align every reference in one pass against the **final numbers** after step 7. The
-ADR index lives only in `.mapping.json` (the README carries no ADR list):
+ADR index is derived from the files, so deleting and renumbering ADRs edits no
+index record:
 
-- In `docs/adr/.mapping.json`, remove the deleted ADR records from the category's `adrs` array, update renumbered records' `path`, and update the survivor record's `summary` and `status` to the current decision.
+- Update the survivor's `Summary:` line and Status to the current decision. A legacy `.mapping.json` that still lists `adrs` drops the deleted records and repoints renumbered paths in the same change (or is migrated first with `adr-index.mjs migrate`).
 - Repoint Related and body links that reference a deleted or renumbered ADR: a removed chain member points to its survivor; a renamed independent decision points to its own new path.
 - Locate the affected citations in the original repository before repointing,
   including same-folder relative links (`./NNNN-title.md`) from independent ADRs

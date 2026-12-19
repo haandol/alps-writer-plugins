@@ -347,45 +347,24 @@ test("CLI: 3-segment nesting is flagged as path-depth error", () => {
   });
 });
 
-test("CLI: mapping adrs path with no file on disk is flagged", () => {
+test("CLI: a legacy record whose file is gone registers nothing and is not an error", () => {
   withTmp((dir) => {
     seedClean(dir);
-    write(
-      dir,
-      "docs/adr/.mapping.json",
-      JSON.stringify({
-        categories: {
-          "identity/login": {
-            feature: "Login",
-            adrs: [
-              {
-                path: "docs/adr/identity/login/0001-password-policy.md",
-                status: "Accepted (2026-07-02)",
-                summary: "bcrypt 최소 12자",
-              },
-              {
-                path: "docs/adr/identity/login/0002-rate-limit.md",
-                status: "Proposed",
-                summary: "토큰 버킷",
-              },
-              {
-                path: "docs/adr/identity/login/0099-ghost.md",
-                status: "Proposed",
-                summary: "존재하지 않는 ADR",
-              },
-            ],
-            dependsOn: [],
-          },
-        },
-      }),
-    );
+    const mappingPath = path.join(dir, "docs/adr/.mapping.json");
+    const mapping = JSON.parse(readFileSync(mappingPath, "utf8"));
+    mapping.categories["identity/login"].adrs = [
+      ...(mapping.categories["identity/login"].adrs ?? []),
+      { path: "docs/adr/identity/login/0099-ghost.md", status: "Proposed", summary: "없는 ADR" },
+    ];
+    write(dir, "docs/adr/.mapping.json", JSON.stringify(mapping));
     const r = parseLint(dir);
-    assert.equal(r.code, 1);
-    assert.ok(r.errors.some((e) => e.rule === "mapping-dangling-adr"));
+    assert.equal(r.code, 0, JSON.stringify(r.errors));
+    assert.ok(!r.errors.some((e) => e.rule === "mapping-dangling-adr"));
+    assert.ok(r.warnings.some((w) => w.rule === "map-legacy-adrs"));
   });
 });
 
-test("CLI: an on-disk ADR absent from mapping is an index orphan", () => {
+test("CLI: an ADR registers by its file; only a new category folder needs a metadata entry", () => {
   withTmp((dir) => {
     seedClean(dir);
     write(
@@ -393,9 +372,57 @@ test("CLI: an on-disk ADR absent from mapping is an index orphan", () => {
       "docs/adr/identity/login/0003-lockout.md",
       `# ADR 0003: x\n\n## Status\nProposed\n\n## Context\nc\n\n## Decision\nd\n\n### 대안 검토\n- a\n- b\n\n## Consequences\nok\n`,
     );
-    const r = parseLint(dir);
-    assert.equal(r.code, 1);
-    assert.ok(r.errors.some((e) => e.rule === "index-orphan-mapping"));
+    let r = parseLint(dir);
+    assert.equal(r.code, 0, JSON.stringify(r.errors));
+    assert.ok(!r.errors.some((e) => e.rule === "index-orphan-mapping"));
+    write(
+      dir,
+      "docs/adr/billing/0001-invoice.md",
+      `# ADR 0003: x\n\n## Status\nProposed\n\n## Context\nc\n\n## Decision\nd\n\n### 대안 검토\n- a\n- b\n\n## Consequences\nok\n`.replace(
+        "0003",
+        "0001",
+      ),
+    );
+    r = parseLint(dir);
+    assert.equal(r.code, 0, JSON.stringify(r.errors));
+    assert.ok(
+      r.warnings.some((w) => w.rule === "category-unindexed" && /"billing"/.test(w.msg)),
+      JSON.stringify(r.warnings),
+    );
+  });
+});
+
+test("CLI: the Summary line is the index summary; a missing or unsafe one is reported", () => {
+  withTmp((dir) => {
+    seedClean(dir);
+    const adr = "docs/adr/identity/login/0003-lockout.md";
+    write(
+      dir,
+      adr,
+      `# ADR 0003: x\n\n## Status\nProposed\n\n## Context\nc\n\n## Decision\nd\n\n### 대안 검토\n- a\n- b\n\n## Consequences\nok\n`,
+    );
+    let r = parseLint(dir);
+    assert.ok(r.warnings.some((w) => w.rule === "summary-missing" && w.where === adr));
+    write(
+      dir,
+      adr,
+      `# ADR 0003: x\n\n## Status\nProposed\n\n## Context\nc\n\n## Decision\nd\n\n### 대안 검토\n- a\n- b\n\n## Consequences\nok\n`.replace(
+        "\n\n## Status",
+        "\n\nSummary: 다섯 번 실패하면 잠근다.\n\n## Status",
+      ),
+    );
+    r = parseLint(dir);
+    assert.ok(!r.warnings.some((w) => w.rule === "summary-missing" && w.where === adr));
+    write(
+      dir,
+      adr,
+      `# ADR 0003: x\n\n## Status\nProposed\n\n## Context\nc\n\n## Decision\nd\n\n### 대안 검토\n- a\n- b\n\n## Consequences\nok\n`.replace(
+        "\n\n## Status",
+        `\n\nSummary: ${"가".repeat(241)}\n\n## Status`,
+      ),
+    );
+    r = parseLint(dir);
+    assert.ok(r.errors.some((e) => e.rule === "summary-unsafe" && e.where === adr));
   });
 });
 
@@ -840,17 +867,15 @@ test("CLI: the shipped template pair passes both layout checks", () => {
 
 test("a report larger than a pipe buffer reaches the reader whole", () => {
   withTmp((dir) => {
-    // A thousand index records of missing files: a report far larger than a pipe buffer.
-    const adrs = Array.from({ length: 1000 }, (_, i) => ({
-      path: `docs/adr/billing/${String(i + 1).padStart(4, "0")}-missing.md`,
-      status: "Proposed",
-      summary: "s",
-    }));
-    write(dir, "docs/adr/.mapping.json", JSON.stringify({ categories: { billing: { adrs } } }));
+    // A thousand categories depending on missing ones: a report far larger than a pipe buffer.
+    const categories = Object.fromEntries(
+      Array.from({ length: 1000 }, (_, i) => [`c-${i + 1}`, { dependsOn: [`ghost-${i + 1}`] }]),
+    );
+    write(dir, "docs/adr/.mapping.json", JSON.stringify({ categories }));
     const { code, stdout } = runStructureLint(dir, ["--no-invariants"]);
     assert.equal(code, 1);
     assert.ok(stdout.length > 65536, `${stdout.length} bytes`);
     const report = JSON.parse(stdout);
-    assert.equal(report.errors.filter((e) => e.rule === "mapping-dangling-adr").length, 1000);
+    assert.equal(report.errors.filter((e) => e.rule === "map-dependson-dangling").length, 1000);
   });
 });
