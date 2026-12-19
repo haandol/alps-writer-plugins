@@ -81,9 +81,9 @@ behavior, use [HTML layout](html-layout.md).
 
 `diagram` has `source` (Mermaid), `explanation`, and optional `required`. Any
 node, including a nested leaf, can carry one; several focused views use
-meaningfully scoped child nodes within the four-child limit. The renderer
-validates syntax with the bundled official Mermaid parser, accepting any type
-that version supports. `required` controls invalid syntax, not whether a diagram
-must exist: by default invalid syntax is rejected; `required: false` keeps the
-source with a visible warning. HTML renders each diagram in the reader's
-browser, so a syntax pass or HTML write is not proof of rendered appearance.
+meaningfully scoped child nodes. The renderer validates syntax with the bundled
+official Mermaid parser, accepting any type that version supports. `required`
+controls invalid syntax, not whether a diagram must exist: by default invalid
+syntax is rejected; `required: false` keeps the source with a visible warning.
+HTML renders each diagram in the reader's browser, so a syntax pass or HTML
+write is not proof of rendered appearance.

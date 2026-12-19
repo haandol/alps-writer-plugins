@@ -151,9 +151,10 @@ Every search reads the current registered files and keeps no index or cache, so
 file changes, moves and deletions show in the next search. No database, embedding
 provider or package installation is required.
 
-Search never edits a source or changes approval. Read diagnostics and full
-candidate documents; an admitted change still reads the full ADR mapping and
-checks prerequisites.
+Search never edits a source or changes approval. For an admitted change, read
+diagnostics, the relevant categories' index entries and full candidate
+documents, then check prerequisites. Widen the lookup when the owner is unclear
+or several boundaries are involved.
 
 ## Adopt an existing project
 
@@ -348,7 +349,7 @@ One hook supports the main session — **no external LLM calls**; the main model
 | -------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SessionStart` | Startup, resume, clear, and compaction | Inject a compact ADR admission directive; admitted work reads `docs/adr/.mapping.json` before code changes. With a business ontology, one more line says that business context is checked through ontology-writer, that a change to business flow, hand-offs, policies, responsibilities, cross-step rules, concepts or terms goes through its model change approval before the ADR, and that work states when it could not be checked |
 
-The directive first applies the ADR admission gate. Requirement contracts, durable boundaries, provider/model choices, key designs, algorithms, and fallback policies enter the cycle and trigger an on-demand read of the full mapping and plausible ADR bodies; replaceable SDKs, libraries, frameworks, and credential/auth adapters stay in code. The hook never blocks an edit, injects mapping contents, or dictates private reasoning or agent topology. Running at session start, resume, clear, and compaction recovery keeps the directive available without executing on every user message.
+The directive first applies the ADR admission gate. Requirement contracts, durable boundaries, provider/model choices, key designs, algorithms, and fallback policies enter the cycle and trigger an on-demand lookup: the category metadata in the mapping, the ADRs of the relevant categories (`adr-index.mjs list --category`), widening when the owner is unclear, then plausible ADR bodies in full with their prerequisites; replaceable SDKs, libraries, frameworks, and credential/auth adapters stay in code. The hook never blocks an edit, injects mapping contents, or dictates private reasoning or agent topology. Running at session start, resume, clear, and compaction recovery keeps the directive available without executing on every user message.
 
 Claude Code discovers `hooks/hooks.json` automatically; its manifest does not register the file a second time. Codex registers the same file once through its client-specific manifest. In both clients the only event is `SessionStart` — there is no `UserPromptSubmit` hook.
 
@@ -399,8 +400,8 @@ and detailed audit disclosures are omitted. The full evidence stays in HTML.
 Use `/report-writer` (or `$report-writer` in Codex) for standalone reports. Review,
 sync, rollup and implementation skills also load it before final human delivery.
 The opening connects the concrete problem, answer, and material limitations.
-Domains have at most four peer units and state their outcome before behavior
-and evidence. The skill uses Mermaid for meaningful relationships and checks
+Organize peer sections by responsibility and state the outcome before behavior
+and evidence. Learning or self-check reports can include a quiz. The skill uses Mermaid for meaningful relationships and checks
 reading order, prose, worked calculations, paragraph breaks, and source support.
 Its helper renders HTML or Markdown without installing packages. Existing
 structured review artifacts remain complete audit inputs.

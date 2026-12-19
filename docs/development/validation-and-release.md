@@ -309,7 +309,8 @@ Unquoted terms all match one unit in any order; quoted phrases remain adjacent.
 Normalize compatibility forms, case and whitespace; preserve short Korean and
 substring matches. The CLIs and the saved-model browser use the same pure
 matching/ranking module. BM25 ranks body relevance below direct
-identifier/title matches. Search does not replace full mapping/ADR reads or
+identifier/title matches. Search does not replace reading the relevant
+index entries, full candidate ADRs and prerequisites for an admitted change, or
 the ontology's mandatory relationships, scope diagnostics and BC-only overview.
 
 Search command tests follow the general rule: one that needs git or another

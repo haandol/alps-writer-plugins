@@ -27,6 +27,8 @@ source locations. A title/summary hit identifies the document; body hits identif
 the section. Relevance does not approve a decision or establish implementation
 completion. Missing matches do not prove the absence of requirements.
 
-Search does not replace the full mapping read, prerequisite traversal or reading
-plausible full ADRs; never act on or record an excerpt or score alone. Source
+Search does not replace reading the relevant categories' index entries,
+prerequisite traversal or reading plausible full ADRs, and an empty result does
+not prove a decision is new; widen across categories when ownership is unclear.
+Never act on or record an excerpt or score alone. Source
 errors mark the search incomplete.

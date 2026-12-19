@@ -42,18 +42,19 @@ verification, follow [final delivery](format-and-layout.md#final-delivery).
   sections, so give every top-level section a `preview` that states the
   question it answers. New reports always include `overview`. Its anchor is
   `#overview`, so no node may use that identifier.
-- `sections`: one to four domain nodes. Each has `id`, `title`, `domain`, `scope`,
+- `sections`: one or more domain nodes. Each has `id`, `title`, `domain`, `scope`,
   optional `preview`, optional `paragraphs`, optional `children`, optional `diagram`, and optional
   `evidence` and `expanded`. A first-level child starts open unless `expanded`
   is `false`; use `false` only for an explicitly requested collapsed view. A
   child at the second level or deeper starts collapsed unless `expanded` is
   `true`; set `true` only when the conclusion cannot be understood without it.
-  Required visible findings stay open. Each parent has at most four child
-  explanation nodes; evidence, quizzes and paragraph groups do not count, so do
-  not invent child nodes to hold them. Preserve the owning workflow's mandatory
-  content without adding empty template sections. Node identifiers are unique
-  across the document and retained as anchors in HTML and Markdown.
-  Report-local fragment links must name an existing node.
+  Required visible findings stay open. Use as many peer sections or children as
+  their distinct responsibilities need; attach evidence and optional questions to
+  their owning explanation instead of inventing child nodes for them. Preserve
+  the owning workflow's mandatory content without adding empty template
+  sections. Node identifiers are unique across the document and retained as
+  anchors in HTML and Markdown. Report-local fragment links must name an
+  existing node.
 - `requiredEvidenceIds`: the report's complete evidence-ID inventory, preserving
   every identifier required by the caller. Include IDs for any additional source
   items the report cites. Every listed ID must occur in exactly one node's
@@ -104,7 +105,8 @@ Read the relevant module only when authoring or checking that content:
 - **Code diffs:** [code evidence](code-evidence.md#diff-data-example) owns
   `kind: "diff"`, complete patch hunks and their presentation.
 - **Quizzes:** [comprehension support](comprehension.md#structured-quiz-data)
-  owns `comprehensionCheck`, question rules and staged disclosure.
+  owns the optional `comprehensionCheck`, reader-level limits and staged
+  disclosure; render a learning or self-check report with `--require-quiz`.
 
 ## Example
 

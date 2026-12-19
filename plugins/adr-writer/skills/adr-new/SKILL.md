@@ -6,7 +6,7 @@ argument-hint: "<category> [title?]"
 
 # adr-new
 
-Record one architecture decision as an ADR that code can be rebuilt from and reviewed against. Done means: the decision passed the ADR admission gate and the decision identity check, the user approved its Decision Digest, `adr-draft.mjs apply` saved the ADR and its `docs/adr/.mapping.json` record with a clean structure lint, and the user knows the first prerequisite or implementation step for that exact owner ([acceptance and next-action guidance](../../references/non-invasive-harness.md#acceptance-and-the-next-action)).
+Record one architecture decision as an ADR that code can be rebuilt from and reviewed against. Done means: the decision passed the ADR admission gate and the decision identity check, the user approved its Decision Digest, `adr-draft.mjs apply` saved the ADR (and any new category's `docs/adr/.mapping.json` metadata) with a clean structure lint, and the user knows the first prerequisite or implementation step for that exact owner ([acceptance and next-action guidance](../../references/non-invasive-harness.md#acceptance-and-the-next-action)).
 
 A handoff from another workflow uses the same steps; reuse the caller's answers and approvals and ask only about new gaps. ALPS Section 7 features convert through `/feature-to-adr` instead.
 
@@ -51,7 +51,7 @@ When their trigger appears:
 
 **After admission, apply `authoring-rules.md` "Decision identity check — update before create" before any filesystem write, category creation or ADR number allocation**:
 
-- Read every ADR summary (`bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-index.mjs" list` prints the index derived from the ADR files) when ADRs exist, then each plausible body in full. `/adr-search` or `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs" --query "<text>" --json` locates plausible bodies but does not replace that read.
+- When ADRs exist, start with the categories that can own the decision: `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-index.mjs" list --category <key>` prints their ADRs with Status and summary. `/adr-search` or `bun "${CLAUDE_PLUGIN_ROOT}/scripts/adr-search.mjs" --query "<text>" --json` finds plausible owners elsewhere; inspect its diagnostics, and do not take an empty result as proof the decision is new. Widen across categories, up to the whole index (`list` without `--category`), while the owner is unclear or the change spans boundaries. Read each plausible body in full.
 - When an existing ADR owns the question, leave the new-ADR path: no category, `NNNN` or new file. Route to `/adr-impl <existing-category>` when the code has not changed yet, or to `/adr-sync <existing-category>` when the code already embodies the decision.
 
 On the new-ADR path, print `--set layout` and read [repository setup](references/repository-setup.md) for rule-document seeding and refresh, a missing mapping, and category growth.

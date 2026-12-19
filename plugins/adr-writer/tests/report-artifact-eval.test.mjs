@@ -61,14 +61,10 @@ test("new saved reports require purpose, context and the whole before detail", (
   }
 });
 
-test("a missing quiz without an exclusion fails new-report artifact validation", () => {
+test("a quiz-free report needs no exclusion record", () => {
   const doc = document();
   delete doc.comprehensionCheck;
-  assert.ok(
-    failures(fixture(doc)).some(
-      (c) => c.label === "native document format" && c.detail.includes("comprehensionCheck"),
-    ),
-  );
+  assert.deepEqual(failures(fixture(doc)), []);
 });
 
 test("the saved artifact follows the request to omit questions", () => {

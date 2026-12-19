@@ -199,8 +199,8 @@ layers, and never make splitting a prerequisite.
 
 ## 4. Transfer a new Feature
 
-Run the adr-writer decision identity check across the full mapping before
-allocating a new ADR. Match by the architectural question and owned requirement
+Run the adr-writer decision identity check before allocating a new ADR,
+widening from the Feature's categories across the index until the owner is clear. Match by the architectural question and owned requirement
 or system/data/security/external boundary, not by the current provider, product
 name, adopted alternative, or direction of change.
 

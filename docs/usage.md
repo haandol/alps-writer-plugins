@@ -96,7 +96,7 @@ flowchart TD
     Hand(["ADR edited by hand<br/>or inherited"]) --> DocRev
     DocRev -.->|"how the ADR is written"| Sync
     Hook -.->|seeds ADR-first session context| Impl
-    Hook -.->|admitted request reads full index| Mapping
+    Hook -.->|admitted request looks up relevant categories| Mapping
     Mapping -.->|owner and prerequisite lookup| Impl
     Impl -.->|"major transition, one line"| Log
     Sync -.->|"major transition, one line"| Log
@@ -120,7 +120,7 @@ flowchart TD
 - **The completion check is row-scoped and completion-gating.** After implementation, `/adr-impl` checks only the contract rows this change implements — every row for a new ADR, the approved semantic diff for a revision — and passes a row only when a test asserting its observable criterion ran and passed. It repairs a missing or failing row and checks it again, then requires the full suite. Rows the change did not touch rely on the full suite; work that changes no contract needs no check at all. The result is one line per row; the adversarial standard/full review with its HTML Evidence Package and quiz runs only when the user asks (`/adr-impl-review --deep`). Intent and regeneration completeness are approved before implementation, so no routine human gate follows.
 - **Maintenance is a separate, repeating phase.** `/adr-sync` reconciles ADRs with shipping code, repairs drift, checks category/`dependsOn` integrity, and proposes canonicalizing any legacy `fN` naming (applied only after you confirm). `/adr-rollup` is reached from sync only when one decision's evolution history is scattered across several ADRs. `/adr-review` sits alongside them on a different axis: it reads ADRs **as documents** against the authoring rules and never opens the code, so it is entered from a hand-edited or inherited ADR rather than from an implementation.
 - **Evolution history lives in the decision log, not in the ADR body.** An ADR body describes the current state, so when the same decision evolves the default is to overwrite it in place — and if the transition is major (replacing the adopted alternative, changing the core algorithm or architecture, inverting a Driver), one line goes newest-first into the per-category `docs/adr/<category>/decision-log.md`. `/adr-impl` and `/adr-sync` write those lines; `/adr-rollup` harvests a scattered chain's history into the log and leaves one current-state ADR. The log is a **convention file** — it is not registered in `.mapping.json`, and the harness checks only that its ADR pointer still resolves on disk (a rollup renumber can orphan it and no other oracle sees it). Three layers preserve different things: ADR body = current state, `decision-log.md` = timeline of major changes, Git = the verbatim diff.
-- **The hook runs underneath all of it.** `SessionStart` injects a compact ADR admission directive on startup, resume, clear, and compaction recovery. This preserves the cycle across replaced context without running on every user message. Only an admitted request reads the full mapping and plausible ADR bodies before code changes.
+- **The hook runs underneath all of it.** `SessionStart` injects a compact ADR admission directive on startup, resume, clear, and compaction recovery. This preserves the cycle across replaced context without running on every user message. Only an admitted request looks up the relevant categories' ADRs, widening when the owner is unclear, and reads plausible ADR bodies in full before code changes.
 
 ## Walkthroughs
 
@@ -183,7 +183,7 @@ opener; browser automation is requested separately.
 1. `/adr-new <category>` → apply the ADR admission gate, then describe a durable requirement or architectural decision directly. Replaceable libraries, SDKs, frameworks, and credential/auth wiring stay in code. No ALPS document required.
 2. `/adr-impl <category>` → continue from a non-blocking plan update, auto-resolve derived obligations and established reversible defaults, request only unresolved product policy, then build it with language-standard why/how function documentation and ideal plus relevant edge tests, run a separate refactor pass only when risk signals justify it, and invoke the report-only adversarial review as the completion gate.
 3. A passing completion check promotes a `Proposed` ADR to `Accepted`. An unchanged existing `Accepted` ADR is not demoted or re-promoted; a must-fix verdict preserves the target's current lifecycle state.
-4. As you keep working, the ADR-first hook restores the compact admission gate when session context starts or is replaced. An admitted request reads the full ADR map before code changes. Run `/adr-sync` when drift evidence or periodic maintenance calls for it.
+4. As you keep working, the ADR-first hook restores the compact admission gate when session context starts or is replaced. An admitted request looks up the ADRs that can own it before code changes. Run `/adr-sync` when drift evidence or periodic maintenance calls for it.
 
 **Apply the ADR admission gate before the cycle.** A pure refactor is exempt, as are replaceable implementation changes such as swapping a library, SDK, framework, credential provider chain, signer, or adapter while preserving the same contracts and boundaries. A bug fix is exempt when it restores already intended behavior. A change to a requirement value, allowed state, transition, permission, key design, provider/model boundary, adopted algorithm, security trust boundary, or external-dependency fallback enters the cycle and updates the relevant ADR first.
 
@@ -226,7 +226,7 @@ One hook supports the main Claude Code session — **with no external LLM calls*
 | -------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SessionStart` | Startup, resume, clear, and compaction | Inject a compact ADR admission directive without mapping contents; admitted work reads `docs/adr/.mapping.json` on demand before code changes |
 
-The directive tells the model to apply the ADR admission gate first. Only changes to durable requirements, boundaries, provider/model choices, key designs, algorithms, trust policies, or fallbacks read the full mapping and plausible ADR bodies before code; replaceable implementation means remain code-level. Classification is left to the main model — the hook never blocks an edit.
+The directive tells the model to apply the ADR admission gate first. Only changes to durable requirements, boundaries, provider/model choices, key designs, algorithms, trust policies, or fallbacks look up the relevant categories' ADRs, widening when ownership is unclear, and read plausible ADR bodies in full before code; replaceable implementation means remain code-level. Classification is left to the main model — the hook never blocks an edit.
 
 Claude Code auto-discovers the hook file and Codex registers it once in its own manifest. Both clients expose only `SessionStart`; there is no per-prompt `UserPromptSubmit` hook.
 

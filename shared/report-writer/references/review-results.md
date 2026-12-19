@@ -31,6 +31,7 @@ reviews identify the passage and its effect on the reader.
 
 Diagram multi-participant or timing-dependent paths when the evidence supports
 them, using [diagrams](diagrams.md); a wording issue or one-step correction can stay in prose. Do not turn a
-hypothetical failure into an observed event. Quiz rules follow
-[comprehension support](comprehension.md); the quiz is separate from the
+hypothetical failure into an observed event. Include a quiz only when the
+review has a comprehension goal or the selected workflow requires it
+([comprehension support](comprehension.md)); the quiz is separate from the
 system's review verdict.

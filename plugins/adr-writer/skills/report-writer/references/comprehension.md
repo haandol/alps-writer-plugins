@@ -1,10 +1,12 @@
 # Comprehension support
 
-Every HTML report includes a quiz of at least one question on its core content,
-unless the user explicitly excluded it for that report: record that as
-`comprehensionCheck: { "excluded": "<the user's request>" }`. Markdown and
-plain-text deliveries, where questions and answers would show together, and chat
-answers carry no quiz and no exclusion record.
+Include a quiz when the report's purpose is learning or checking
+understanding, or when the user or the selected workflow requests it. An
+ordinary HTML report omits `comprehensionCheck`, and an explicit request to
+exclude the quiz wins; existing `{ "excluded": "<the user's request>" }` records
+stay valid. Markdown and plain-text deliveries, where questions and answers would
+show together, and chat answers carry no quiz. An unanswered quiz does not change
+the original task's verdict.
 
 ## Select the core content
 
@@ -33,8 +35,8 @@ semantically; schema validation cannot establish them.
 Place each question after the explanation needed to answer it, including child
 explanations, and before the owning domain's detailed evidence in the HTML
 report. If those explanations can be collapsed, provide a route back to them.
-Assign questions by actual subject, not arbitrary numbered batches; they do not
-use the four child-explanation slots.
+Assign questions by actual subject, not arbitrary numbered batches; they are
+not child explanations.
 
 Mark one or two core questions for a later re-check; if there is only one
 question, mark that one. Preserve a caller's native audit schema through an
@@ -62,7 +64,7 @@ not in an ADR, mapping, repository, or other authoritative registry.
 ## Structured quiz data
 
 Set `comprehensionCheck.readerLevel` to the effective reader level and add the
-questions to `comprehensionCheck.questions` in a newly authored report.
+questions to `comprehensionCheck.questions` when adding a quiz to an HTML report.
 Each question contains:
 
 - `id`: `Q1` onward in order; `sectionId`: the existing node after whose
@@ -72,6 +74,10 @@ Each question contains:
 - `explanation`: why that choice follows; `evidence`: the passage or original
   source supporting the answer.
 - `revisit`: boolean; one or two questions are true, or the sole question is true.
+
+The CLI accepts HTML without `comprehensionCheck` by default; pass
+`--require-quiz` for a learning or self-check report whose quiz must be present.
+Markdown always omits the quiz.
 
 For a complete illustrative input, consult [the report with a quiz](examples/report-with-quiz.json).
 Its facts and source paths are examples to replace, not evidence of a real review.
