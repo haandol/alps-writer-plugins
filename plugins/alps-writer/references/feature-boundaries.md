@@ -73,6 +73,12 @@ which only ADRs link. A providing ADR never names its consumers, and a
 cross-cutting decision never carries one feature's rule. `dependsOn` orders only a
 prerequisite that must be implemented first; a Related link or a
 category key never replaces this content.
+Adding or moving a decision edits no ADR it does not own: no parent or provider
+lists its children or consumers, and the derived index is the only shared update.
+Keep coupling minimal inside a context and remove it across contexts: link no
+other context's ADR, name only the published element under Relied-on boundary,
+translate an element several ADRs share once per context, and propose re-placing
+a decision whose dependencies all point at one other context.
 Apply this when writing or reviewing the dependent ADR; while only grouping
 features, name the dependency and any open question in that feature's grouping.
 

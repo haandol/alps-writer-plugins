@@ -126,4 +126,3 @@ flowchart LR
 ## Related
 
 - [ALPS 작성 승인 방식](../authoring-interaction/0001-support-atomic-and-batch-approval.md)
-- [Full 기술 요구사항을 Lite 비즈니스 요구사항에서 파생](../requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md)

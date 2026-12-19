@@ -14,7 +14,7 @@ Accepted (2026-11-23)
 
 KPI는 의도의 대리 지표라 KPI만 최적화하면 의도가 훼손될 수 있는데, 사용자는 어뷰징·반대 실패 시나리오에서 나오는 tension metric을 떠올리기 어렵다. 출시 가능 여부를 정하는 수용 조건과 출시 뒤 성과를 보는 신호도 서로 다른 질문에 답하며, 데모 통과는 승인된 제품 동작을 확인할 뿐 비즈니스 성과나 시장 타당성을 증명하지 않는다.
 
-Lite는 비즈니스 요구사항의 상위 기준이다. Full ALPS는 Lite를 기술 요구사항으로 전환하되 비즈니스 의미를 바꾸지 않으며, 하위 문서가 손실 없이 추적하도록 요구사항마다 안정적인 식별자가 필요하다. 전환과 추적은 [Full 기술 요구사항을 Lite 비즈니스 요구사항에서 파생](../requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md)이 정한다. 사용자·제품·외부 관계자의 경계는 텍스트만으로 검토하기 어려워, 실행·배포 단위로 내려가지 않는 C4 Context를 비즈니스 역할 용어로 보인다.
+Lite는 비즈니스 요구사항의 상위 기준이다. Full ALPS는 Lite를 기술 요구사항으로 전환하되 비즈니스 의미를 바꾸지 않으며, 하위 문서가 손실 없이 추적하도록 요구사항마다 안정적인 식별자가 필요하다. 사용자·제품·외부 관계자의 경계는 텍스트만으로 검토하기 어려워, 실행·배포 단위로 내려가지 않는 C4 Context를 비즈니스 역할 용어로 보인다.
 
 ## Decision Drivers
 
@@ -289,4 +289,3 @@ AI는 승인된 Section 1~6과 작성된 Section 7에서 가장 짧은 실행 �
 ## Related
 
 - [ALPS 작성 승인 방식](../authoring-interaction/0001-support-atomic-and-batch-approval.md)
-- [Full 기술 요구사항을 Lite 비즈니스 요구사항에서 파생](../requirement-derivation/0001-derive-full-alps-from-lite-business-requirements.md)

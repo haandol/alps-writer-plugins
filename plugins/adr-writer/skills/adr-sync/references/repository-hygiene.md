@@ -66,7 +66,8 @@ and get approval once. If declined, change nothing and record `[Feature-ID namin
 
 ## Cross-ADR contradictions
 
-Follow the Related links of each corrected ADR and look for:
+Follow the Related links and the `dependsOn` edges in both directions of each
+corrected ADR (cross-context ADRs are not linked) and look for:
 
 - conflicting thresholds, error codes or flow rules;
 - an `Accepted` dependent whose authoritative `.mapping.json` prerequisite is still `Proposed`, or holds only `Backlog` ADRs (the resolution is scheduling and implementing the prerequisite, not removing the link);

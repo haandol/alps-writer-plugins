@@ -102,6 +102,17 @@ function supersededTarget(file) {
   return { successor: link ? path.resolve(path.dirname(file), link) : null };
 }
 
+/** Whether an ADR file's Status retires it (Deprecated or Superseded); unreadable files count as current. */
+function retiredFile(file) {
+  try {
+    return ["Deprecated", "Superseded"].includes(
+      statusKind(bodyStatus(readFileSync(file, "utf8")).value ?? ""),
+    );
+  } catch {
+    return false;
+  }
+}
+
 // ── arg parse ─────────────────────────────────────────────────────────────
 /** Select the requested evidence boundary; contradictory scan modes fail before reading files. */
 function parseArgs(argv) {
@@ -372,6 +383,7 @@ function main() {
   // mapping-less repo is still linted.)
   const dataLinks = new Map(); // data document -> [{ adr, where }]
   const reliedOn = new Map(); // repository-relative ADR path -> has a Relied-on boundary
+  const adrLinks = []; // ADR-to-ADR links: { file, where, resolved, retired }
   for (const file of files) {
     const rel = relFromRepo(file);
     const relFromAdr = path.relative(adrRoot, file).split(path.sep).join("/");
@@ -511,6 +523,19 @@ function main() {
         );
     }
 
+    // ADR-to-ADR links, judged for coupling once every file is read.
+    for (const link of [
+      ...relatedLinkTargets(headings).map((t) => ({ target: t, where })),
+      ...bodyMarkdownLinks(headings).map((l) => ({
+        target: l.target,
+        where: `${where}:${l.line}`,
+      })),
+    ]) {
+      const resolved = path.resolve(path.dirname(file), link.target);
+      if (isAdrFile(path.basename(resolved)) && existsSync(resolved))
+        adrLinks.push({ file, where: link.where, resolved, retired });
+    }
+
     // Links to data documents: the dependency declaration from the ADR to the
     // values it needs. A broken one leaves the contract without its values.
     for (const { target, line } of bodyLocalLinks(headings, (t) => dataDocFormat(t) !== null)) {
@@ -595,6 +620,37 @@ function main() {
           link.where,
           `links another context's data document (${relFromRepo(doc)}); rely on that context's published behavior under Relied-on boundary instead`,
         );
+
+  // ── coupling: no path links across contexts, no provider naming consumers ─
+  // Adding or moving a decision must not edit ADRs it does not own, and another
+  // context is relied on through its published element, never its file layout.
+  // Advisory: the reviewer judges and fixes. A retired ADR's lifecycle links
+  // (Superseded and its successor) are exempt.
+  const categoryOf = new Map();
+  for (const [key, entry] of Object.entries(mapping?.categories ?? {}))
+    for (const rec of Array.isArray(entry?.adrs) ? entry.adrs : [])
+      if (typeof rec?.path === "string") categoryOf.set(path.resolve(rec.path), key);
+  for (const link of adrLinks) {
+    if (link.retired || retiredFile(link.resolved)) continue;
+    const target = relFromRepo(link.resolved);
+    if (contextOf(link.file) !== contextOf(link.resolved)) {
+      rep.warn(
+        "cross-context-adr-link",
+        link.where,
+        `links another context's ADR (${target}); name the published element and its context under Relied-on boundary instead, or drop the link when nothing is relied on`,
+      );
+      continue;
+    }
+    const from = categoryOf.get(path.resolve(link.file));
+    const to = categoryOf.get(link.resolved);
+    const consumerDeps = mapping?.categories?.[to]?.dependsOn;
+    if (from && to && from !== to && Array.isArray(consumerDeps) && consumerDeps.includes(from))
+      rep.warn(
+        "provider-links-consumer",
+        link.where,
+        `links its consumer ${target} (category "${to}" depends on "${from}"); a providing ADR states its published contract without naming consumers, so adding a consumer edits no provider — drop the link`,
+      );
+  }
 
   // ── cross-context prerequisites declare what they rely on ──────────────
   // A dependsOn edge into another context orders implementation; what the

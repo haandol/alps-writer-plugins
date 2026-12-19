@@ -73,7 +73,7 @@ Group rows under **Required guarantees**, **Prohibitions**, **Failure guarantees
 
 ## Related
 
-- Related ADRs: [...] (navigation only; what this ADR relies on stays in its Relied-on boundary)
+- Related ADRs: [...] (same-context navigation only; another context's ADR is never linked, and what this ADR relies on stays in its Relied-on boundary)
 - Schema/table documents: [...] (when there is a DB change)
 
 > No PRD link: adr-writer is standalone.
@@ -92,4 +92,4 @@ The ADR list lives only in [`docs/adr/.mapping.json`](./structure.md#the-adr-reg
 - [Michael Nygard — Documenting Architecture Decisions](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions) — the original ADR article
 - [adr-writer plugin](https://github.com/haandol/alps-writer-plugins) — this plugin itself
 
-<!-- adr-writer:rules-version 0.19.8 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.19.9 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

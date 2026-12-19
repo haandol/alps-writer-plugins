@@ -218,8 +218,8 @@
       "adrs": [
         {
           "path": "docs/adr/document-authoring/domain-organization/0001-organize-features-by-bounded-context.md",
-          "status": "Accepted (2026-12-09)",
-          "summary": "제품 기획과 ADR은 바운디드 컨텍스트 안의 버티컬 슬라이스별로 구성하고, 다른 컨텍스트에는 공개 요소만큼 의존해 경계 계약에 기록하며, 반복되는 요구값은 소유 컨텍스트의 데이터 문서로 분리해 ADR에서만 링크하고, 온톨로지가 있으면 문서 리뷰가 경계와 의존 방향을 확인한다"
+          "status": "Accepted (2026-12-19)",
+          "summary": "제품 기획과 ADR은 바운디드 컨텍스트 안의 버티컬 슬라이스별로 구성하고, 결정 추가가 소유하지 않는 ADR을 바꾸지 않게 하며, 다른 컨텍스트에는 경로 링크 없이 공개 요소만큼 의존해 경계 계약에 기록하고, 반복되는 요구값은 소유 컨텍스트의 데이터 문서로 분리해 ADR에서만 링크하고, 온톨로지가 있으면 문서 리뷰가 경계와 의존 방향을 확인한다"
         }
       ],
       "dependsOn": ["adr-authoring/current-state", "adr-authoring/decision-boundary"]
@@ -361,12 +361,12 @@
         }
       ]
     },
-    "adr-authoring/business-context-use": {
+    "ontology/business-context-use": {
       "feature": "Business context use in ADR work",
       "realizes": ["business-change.classify-change", "business-change.revise-contract"],
       "adrs": [
         {
-          "path": "docs/adr/adr-authoring/business-context-use/0001-check-business-context-before-adr-changes.md",
+          "path": "docs/adr/ontology/business-context-use/0001-check-business-context-before-adr-changes.md",
           "status": "Accepted (2026-12-09)",
           "summary": "모델이 있으면 ADR을 만들거나 바꾸기 전에 업무 맥락을 조회하고 연결 없는 기능은 연결 판단을 거치며, 업무 의미의 변경은 온톨로지 승인 전까지 ADR 행을 미정으로 두고 완료는 ADR 계약 행으로만 판정한다"
         }
